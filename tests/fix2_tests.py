@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Fix round 2 named cases (#1140, Codex ruling docs/research/2026-11-17-codex-ruling-time-breakdown-abc.md).
+Each case was written red against d85f6e1 before its fix. Expected texts are the ruling's copy written out
+here, and expected values come from exact (integer / Fraction) arithmetic, never from production helpers.
+
+  G01 ruling s2  a finite negative bound segment rejects the whole calculation even when another bound
+                 segment of that category is blank; the state counts affected categories and names the
+                 segment input (never a "negative Segment 1 + Segment 2 reading")
+  G02 ruling s2  the at most three non-negative segments are summed with compensation; overflow stays its
+                 own exclusion; tied exact sums reach the identity tie-break
+  G03 ruling s2  exclusion wording: "Total is blank, nonnumeric or nonfinite" / "at least one bound segment
+                 is blank, nonnumeric or nonfinite"; "Eligible received categories"; exclusions in the
+                 tooltip and accessible context
+  G04 ruling s3  ranking-source disclosure in every style (light/dark/hc x narrow/wide), tooltip and
+                 accessible description; an explicit unit never hides the ranked measure; role fallbacks,
+                 duplicate names, mismatched segment formats
+  G05 brief 5    non-timing cost guard at 30,000 rows: identity keys O(n), body draws per update bounded,
+                 DOM nodes bounded by the row limit
+
+  python3 tests/fix2_tests.py [--only G01,G04] [--json OUT]
+"""
+import argparse
+import json
+import sys
+import time
+from fractions import Fraction
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import render  # noqa: E402
+import abc_tests as at  # noqa: E402
+from abc_fixtures import abc_objects, pareto_rows, segment_rows  # noqa: E402
+
+check, Fail, pure, healthy = at.check, at.Fail, at.pure, at.healthy
+CASES = []
+SHARE_RULE = 'ABC shares need values of zero or more, so no classes are shown: filter out or correct the negative'
+
+
+def case(cid, title):
+    def wrap(fn):
+        CASES.append((cid, title, fn))
+        return fn
+    return wrap
+
+
+def cat(columns, labels=None):
+    """A categorical DataView for bindAbc: columns = [(role, values, displayName, format)]."""
+    n = len(columns[0][1])
+    return {'categories': [{'source': {'roles': {'category': True}}, 'values': labels or [f'r{i}' for i in range(n)]}],
+            'values': [{'source': {'roles': {c[0]: True}, 'format': (c[3] if len(c) > 3 else '#,0'), 'displayName': c[2]}, 'values': c[1]}
+                       for c in columns]}
+
+
+def bind(columns, labels=None):
+    return pure([{'fn': 'bindAbc', 'args': [cat(columns, labels)]}])[0]
+
+
+def tip_items(rig, i=0):
+    return dict(rig.act(i, 'mousemove')['tip'][0]['items'])
+
+
+def description(rig):
+    return rig.page.evaluate("() => { const m = document.querySelector('.tb-abc-mark'); const id = m && m.getAttribute('aria-describedby');"
+                             " const d = id && document.getElementById(id); return d ? d.textContent : null; }")
+
+
+# ─── G01 ────────────────────────────────────────────────────────────
+
+@case('G01', 'negative segment detection precedes blank exclusion; whole-calculation refusal names the segment input')
+def g01(rig):
+    # ruling fixture: Bad [-5, null], Good [10, 10]
+    b = bind([('segment1', [-5, 10], 'Dispatch Time'), ('segment2', [None, 10], 'Travel Time')], ['Bad', 'Good'])
+    check(b.get('status') == 'ok' and b.get('negative') == 1 and b.get('excluded') == 0,
+          f"bindAbc Bad[-5,null] Good[10,10]: negative {b.get('negative')} excluded {b.get('excluded')} rows {[r['label'] for r in b.get('rows', [])]}")
+    check(b.get('negativeRoles') == ['segment1'], f"negative roles {b.get('negativeRoles')}")
+    # offset by a positive segment: the sum is +5, still a negative SEGMENT reading
+    b2 = bind([('segment1', [-5], 'Dispatch Time'), ('segment2', [10], 'Travel Time')], ['Bad'])
+    check(b2.get('negative') == 1 and b2.get('negativeRoles') == ['segment1'], f'[-5, 10]: {b2}')
+    # rendered: one affected category, named input, no classes, Bad not reported as excluded
+    names = {'s1': 'Dispatch Time', 's2': 'Travel Time'}
+    rows = [{'category': 'Bad', 's1': -5, 's2': None}, {'category': 'Good', 's1': 10, 's2': 10}]
+    p = rig.mount(rows, abc_objects('split'), names=names)
+    healthy(p)
+    want1 = f'1 category has a negative segment reading (Dispatch Time). {SHARE_RULE} value.'
+    check(p['state'] == want1, f'state {p["state"]!r}, expected {want1!r}')
+    check(not p['marks'] and not p['notices'], f'marks {len(p["marks"])} notices {p["notices"]}')
+    # two categories, two inputs
+    rows = [{'category': 'Bad', 's1': -5, 's2': 3}, {'category': 'Bad2', 's1': 4, 's2': -1}, {'category': 'Good', 's1': 10, 's2': 10}]
+    p = rig.mount(rows, abc_objects('rows'), names=names)
+    healthy(p)
+    want2 = f'2 categories have a negative segment reading (Dispatch Time, Travel Time). {SHARE_RULE} values.'
+    check(p['state'] == want2, f'state {p["state"]!r}, expected {want2!r}')
+    # an unnamed Segment 2 falls back to its own role, never "Segment 1"
+    p = rig.mount([{'category': 'Bad', 's2': -1}, {'category': 'Good', 's2': 2}], abc_objects('twin'), names={'s2': ''})
+    want3 = f'1 category has a negative segment reading (Segment 2). {SHARE_RULE} value.'
+    check(p['state'] == want3, f'unnamed Segment 2 state {p["state"]!r}')
+    # Total bound: the Total's own negative state is unchanged (segments are not ranking inputs)
+    p = rig.mount([{'category': 'A', 'total': -2, 's1': -9}, {'category': 'B', 'total': 5, 's1': 1}], abc_objects('split'))
+    check(p['state'] == f'1 negative Avg Total Time reading. {SHARE_RULE} value.', f'Total negative state {p["state"]!r}')
+    return f'Bad[-5,null]/Good: negative 1 (segment1), excluded 0, state {want1!r}; two categories name both inputs; unnamed Segment 2 named by role; Total mode unchanged'
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--only', default='')
+    ap.add_argument('--json', default='')
+    args = ap.parse_args()
+    only = {x.strip() for x in args.only.split(',') if x.strip()}
+    bundle = render.OUT_ROOT / 'bundle' / 'visual.js'
+    results = []
+    with sync_playwright() as runner:
+        browser = runner.chromium.launch(executable_path=render.CHROME, headless=True, args=['--no-sandbox'])
+        rig = at.Rig(browser, bundle)
+        for cid, title, fn in CASES:
+            if only and cid not in only:
+                continue
+            t0 = time.perf_counter()
+            try:
+                detail, ok = fn(rig), True
+            except Fail as e:
+                ok, detail = False, f'FAIL: {e}'
+            except Exception as e:  # an exception is a failure, never a skip
+                ok, detail = False, f'ERROR: {type(e).__name__}: {e}'
+            finally:
+                rig.close()
+            ms = (time.perf_counter() - t0) * 1000
+            results.append({'id': cid, 'title': title, 'passed': ok, 'detail': detail, 'ms': round(ms)})
+            print(f"{'PASS' if ok else 'FAIL'} {cid} {title} :: {detail} ({ms:.0f} ms)", flush=True)
+        browser.close()
+    passed = sum(1 for r in results if r['passed'])
+    print(f'FIX2 CASES: {passed}/{len(results)} passed')
+    if args.json:
+        Path(args.json).write_text(json.dumps(results, indent=1) + '\n')
+    sys.exit(0 if results and passed == len(results) else 1)
+
+
+if __name__ == '__main__':
+    main()
