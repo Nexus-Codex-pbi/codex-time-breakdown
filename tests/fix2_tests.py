@@ -102,6 +102,42 @@ def g01(rig):
     return f'Bad[-5,null]/Good: negative 1 (segment1), excluded 0, state {want1!r}; two categories name both inputs; unnamed Segment 2 named by role; Total mode unchanged'
 
 
+# ─── G02 ────────────────────────────────────────────────────────────
+
+def exact(values):
+    """Correctly rounded double of the exact sum."""
+    return float(sum((Fraction(v) for v in values), Fraction(0)))
+
+
+@case('G02', 'segment sums are compensated (ruling fixture [1e16,1,1] vs [1e16,2,0]); overflow stays its own exclusion')
+def g02(rig):
+    sets = {'A': [1e16, 1, 1], 'B': [1e16, 2, 0], 'C': [2.0 ** 53, 1, 1], 'D': [1, 2.0 ** 53, 1], 'E': [0.1, 0.2, 0.3]}
+    labels = list(sets)
+    cols = [(f'segment{k + 1}', [sets[l][k] for l in labels], f'S{k + 1}') for k in range(3)]
+    b = bind(cols, labels)
+    got = {r['label']: r['value'] for r in b['rows']}
+    want = {l: exact(v) for l, v in sets.items()}
+    bad = {l: (got.get(l), want[l]) for l in labels if got.get(l) != want[l]}
+    check(not bad, f'row values differ from the exact reference: {bad}')
+    check(want['A'] == want['B'] == 10000000000000002.0, 'precondition: A and B exact sums are both 10000000000000002')
+    # tied exact sums: the identity key decides, both ways round
+    ab = [r for r in b['rows'] if r['label'] in ('A', 'B')]
+    for keys, first in ((['k1', 'k0'], 'B'), (['k0', 'k1'], 'A')):
+        key_of = {r['index']: keys[i] for i, r in enumerate(ab)}
+        m = pure([{'fn': 'rankRows', 'args': [ab], 'keyOf': key_of}])[0]
+        check(m[0]['label'] == first, f'keys {keys}: ranked {[r["label"] for r in m]}, expected {first} first (tie broken by identity)')
+    # overflow kept: finite operands whose sum overflows are excluded and counted separately
+    o = bind([('segment1', ['@@MAX', 1], 'S1'), ('segment2', ['@@MAX', 1], 'S2')], ['Big', 'Small'])
+    check(o['excluded'] == 1 and o['overflow'] == 1 and [r['label'] for r in o['rows']] == ['Small'], f'overflow binding {o}')
+    # rendered: A and B tie, so A (lower category index, identity cat:0) ranks first in Rows
+    rows = [{'category': 'A', 's1': 1e16, 's2': 1, 's3': 1}, {'category': 'B', 's1': 1e16, 's2': 2, 's3': 0}]
+    p = rig.mount(rows, abc_objects('rows', abcSettings={'rowLimit': 10}))
+    healthy(p)
+    order = [at.mark_name(m) for m in p['marks']]
+    check(order == ['A', 'B'], f'Rows order {order} (tie: identity cat:0 first)')
+    return f'A..E equal the exact reference {got}; A/B tie broken by identity both ways; MAX+MAX excluded as overflow; Rows order {order}'
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')
