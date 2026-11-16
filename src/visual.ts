@@ -1485,10 +1485,20 @@ export class Visual implements IVisual {
             }
             return id;
         };
-        const keyOf = (row: AbcInputRow): string => {
-            const id = idOf(row.index) as ISelectionId & { getKey?: () => string };
-            return typeof id.getKey === "function" ? String(id.getKey()) : "";
+        // One identity key per category per update (fix round 2, brief item 5): the ranking tie-break
+        // and every mark's member keys (a fold can hold ~30,000 members) read this cache, so no key
+        // is rebuilt per comparison or per draw.
+        const keys = new Map<number, string>();
+        const keyOfIndex = (index: number): string => {
+            let key = keys.get(index);
+            if (key === undefined) {
+                const id = idOf(index) as ISelectionId & { getKey?: () => string };
+                key = typeof id.getKey === "function" ? String(id.getKey()) : "";
+                keys.set(index, key);
+            }
+            return key;
         };
+        const keyOf = (row: AbcInputRow): string => keyOfIndex(row.index);
         const completeness = completenessOf(!!dv.metadata?.segment, binding.received);
         // Ranking source (ruling 2026-11-17 s3): the Total's display name (binding.measureName), or the
         // bound segments by name with role fallbacks; never "Segment 1" for another role.
@@ -1568,7 +1578,7 @@ export class Visual implements IVisual {
                 [this.t("Abc_Tip_Multiple"), multiple(agg.concentration, this.t("Abc_Unavailable"))],
                 ...context,
             ],
-            bindMark: (node, mark, focusable) => this.bindAbcMark(node, mark, idOf, description.id, focusable !== false),
+            bindMark: (node, mark, focusable) => this.bindAbcMark(node, mark, idOf, keyOfIndex, description.id, focusable !== false),
         };
 
         this.renderAbcNotices(binding, completeness, measureName, hc);
@@ -1586,12 +1596,15 @@ export class Visual implements IVisual {
         // One draw of the body at a padding, a shed level and (Rows) an item-row limit. The body
         // is the scroller (it fills the layer's content box below the notices), so a classic
         // scrollbar narrows the width the renderer lays out in.
-        const draw = (applied: Insets, shed: number, limit: number): boolean => {
+        // `reserve`: the scrollbar width to lay out beside; by default what the emptied body shows.
+        let drawnBar = 0;
+        const draw = (applied: Insets, shed: number, limit: number, reserve = -1): boolean => {
             this.abcListeners.splice(listenersBefore).forEach(remove => remove());
             this.abcMarkKeys.clear();
             body.replaceChildren();
             setLayerPadding(applied);
-            const bar = Math.max(0, body.offsetWidth - body.clientWidth);
+            const bar = reserve >= 0 ? reserve : Math.max(0, body.offsetWidth - body.clientWidth);
+            drawnBar = bar;
             const width = Math.max(0, w - applied.left - applied.right - bar);
             palette = this.abcPalette(theme, hc, width);
             // The height the body may fill: the layer's content box below the notices, less
@@ -1615,7 +1628,14 @@ export class Visual implements IVisual {
             let shed = 0;
             let over = draw(applied, shed, limit);
             while (over && shed < maxShed) over = draw(applied, ++shed, limit);
-            if (over) over = draw(applied, shed, limit);
+            // Laid out again beside the scrollbar the overflow caused, only when that scrollbar takes
+            // width the last draw did not reserve (a classic scrollbar). The width used to be measured
+            // on the emptied body, so this redraw repeated the same layout: at 30,000 rows a 500-row
+            // Rows list was drawn three times per update (fix round 2, brief item 5).
+            if (over) {
+                const bar = Math.max(0, body.offsetWidth - body.clientWidth);
+                if (bar !== drawnBar) over = draw(applied, shed, limit, bar);
+            }
             return { over, shed, limit };
         };
         let state = fit(pad);
@@ -1748,7 +1768,8 @@ export class Visual implements IVisual {
      *  Ctrl/Meta adds to the selection exactly as a Time breakdown row does. The context
      *  menu takes one identity in this API, so a group opens the visual's root menu.
      *  Interactions follow the host's allowInteractions, like the rows. */
-    private bindAbcMark(node: HTMLElement, mark: AbcMark, idOf: (index: number) => ISelectionId, describedBy: string, focusable = true): void {
+    private bindAbcMark(node: HTMLElement, mark: AbcMark, idOf: (index: number) => ISelectionId, keyOfIndex: (index: number) => string,
+        describedBy: string, focusable = true): void {
         if (focusable) {
             node.tabIndex = 0;
             node.setAttribute("role", "button");
@@ -1768,7 +1789,7 @@ export class Visual implements IVisual {
         node.dataset.abcName = mark.name;
         node.classList.add("tb-abc-mark");
         const selectionOf = (): ISelectionId[] => mark.members.map(idOf);
-        this.abcMarkKeys.set(node, selectionOf().map(id => String((id as ISelectionId & { getKey?: () => string }).getKey?.() ?? "")));
+        this.abcMarkKeys.set(node, mark.members.map(keyOfIndex));
         const interactive = () => this.host.allowInteractions !== false;
         const select = (multi: boolean) => {
             if (interactive() && mark.members.length) {

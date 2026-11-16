@@ -66,6 +66,12 @@ mutate role-fallback-segment1 $V 'role => this.t(`Abc_Role_${role}`), this.t("Ab
 mutate duplicate-names-merged $A 'raw.filter(m => m === n).length > 1' 'raw.filter(m => m === n).length > 9' G04
 # G04: a segment sum takes the first segment's format again
 mutate first-segment-format $A 'const format = formats.every(f => f === formats[0]) ? formats[0] : undefined;' 'const format = formats[0];' G04
+# G05: no per-update key cache (every draw rebuilds each fold member's identity key)
+mutate no-key-cache $V '                keys.set(index, key);' '                void keys;' G05
+# G05: the mark keys are read from fresh identities again (d85f6e1)
+mutate mark-keys-per-draw $V '        this.abcMarkKeys.set(node, mark.members.map(keyOfIndex));' '        this.abcMarkKeys.set(node, selectionOf().map(id => String((id as ISelectionId & { getKey?: () => string }).getKey?.() ?? "")));' G05
+# G05: the overflow redraw runs even when it would repeat the same layout
+mutate redundant-redraw $V '                if (bar !== drawnBar) over = draw(applied, shed, limit, bar);' '                over = draw(applied, shed, limit, bar);' G05
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src stringResources)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }

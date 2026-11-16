@@ -181,6 +181,10 @@ VIS_JS = """() => {
 STYLES_JS = """() => Array.from(document.querySelectorAll('.tb-abc [style]')).map(e => [e.className, e.getAttribute('style')])"""
 
 
+UPDATE_TIMER = """() => { const P = window.ReviewVisual.Visual.prototype, u = P.update; window.__tbUpdateMs = [];
+  P.update = function (o) { const t = performance.now(); try { return u.call(this, o); } finally { window.__tbUpdateMs.push(Math.round(performance.now() - t)); } }; }"""
+
+
 class Rig:
     def __init__(self, browser, bundle):
         self.browser, self.bundle = browser, bundle
@@ -194,9 +198,13 @@ class Rig:
         self.ctx, self.page, self.errors = render.make_page(self.browser, width, height, self.bundle)
         if before:
             self.page.evaluate(before)
+        # visual.update() time inside the page, apart from the harness's own cost (the config's rows
+        # cross the Playwright channel inside mount_ms: at 30,000 rows that is most of it)
+        self.page.evaluate(UPDATE_TIMER)
         t0 = time.perf_counter()
         self.page.evaluate('c => TBH.mountVisual(c)', config)
         self.mount_ms = (time.perf_counter() - t0) * 1000
+        self.update_ms = self.page.evaluate('window.__tbUpdateMs || []')
         self.page.evaluate('TBH.settle()')
         return self.probe()
 
@@ -780,8 +788,11 @@ def b18(rig):
     check(kinds.count('item') == want_items and kinds.count('fold') == want_folds, f'30000 rows drew {kinds.count("item")} items + {kinds.count("fold")} folds, expected {want_items} + {want_folds}')
     rows_dom = rig.page.evaluate("document.querySelectorAll('.tb-abc-row').length")
     check(rows_dom == want_items + want_folds + 1, f'{rows_dom} row nodes for 30000 categories (expected {want_items + want_folds} + header)')
-    check(rig.mount_ms < 5000, f'30000 rows took {rig.mount_ms:.0f} ms')
-    out.append(f'30000: {rig.mount_ms:.0f} ms, exactly {want_items} items + {want_folds} folds ({rows_dom} row nodes incl. header)')
+    # Fix round 2: the 5,000 ms budget (set in 4493332, no recorded basis) applies to the visual's own
+    # update() calls; mount_ms also carries the harness shipping 30,000 rows over the Playwright channel,
+    # which measured ~4 s of a 4.4 s mount at load ~50. The load-independent gate is fix2 G05.
+    check(sum(rig.update_ms) < 5000, f'30000 rows: visual.update {rig.update_ms} ms (mount {rig.mount_ms:.0f} ms)')
+    out.append(f'30000: {rig.mount_ms:.0f} ms (visual.update {rig.update_ms} ms), exactly {want_items} items + {want_folds} folds ({rows_dom} row nodes incl. header)')
     p = rig.mount(rows_n(29999), abc_objects('rows'))
     check(not p['notices'], f'29999 notices {p["notices"]}')
     p = rig.mount(rows_n(50), abc_objects('split'), segment=True)
@@ -1347,8 +1358,8 @@ def c04(rig):
     nodes = rig.page.evaluate("document.querySelectorAll('.tb-abc-layer *').length")
     items = sum(1 for m in p['marks'] if ((m.get('data') or {}).get('abcKind') or ('fold' if 'tb-abc-row-fold' in m['cls'] else 'item')) == 'item')
     check(items == 500, f'{items} individual rows at limit 500')
-    check(rig.mount_ms < 5000, f'30000 rows at limit 500 took {rig.mount_ms:.0f} ms')
-    return f'checkAbcSettings 1/500/501/30000 -> ok,ok,no,no; a saved 501 renders clamped ({items501} rows, no state); pane description "{slice_["description"]}"; 30,000 rows at limit 500: {rig.mount_ms:.0f} ms, {nodes} nodes, {len(p["marks"])} marks (capabilities rowLimit {cap_desc})'
+    check(sum(rig.update_ms) < 5000, f'30000 rows at limit 500: visual.update {rig.update_ms} ms (mount {rig.mount_ms:.0f} ms)')
+    return f'checkAbcSettings 1/500/501/30000 -> ok,ok,no,no; a saved 501 renders clamped ({items501} rows, no state); pane description "{slice_["description"]}"; 30,000 rows at limit 500: {rig.mount_ms:.0f} ms (visual.update {rig.update_ms} ms), {nodes} nodes, {len(p["marks"])} marks (capabilities rowLimit {cap_desc})'
 
 
 HC_YELLOW = {'hcForeground': '#ffff00', 'hcBackground': '#000000'}
