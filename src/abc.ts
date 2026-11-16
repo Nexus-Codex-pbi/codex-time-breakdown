@@ -128,9 +128,13 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
         readings.forEach((r, k) => { if (r !== null && r < 0) { rowNegative = true; negativeSeen[k] = true; } });
         if (rowNegative) { negative++; continue; }
         if (readings.some(r => r === null)) { excluded++; continue; }
+        // Ruling 2026-11-17 s2: compensated (Neumaier) addition of the at most three non-negative
+        // segments, so [1e16, 1, 1] and [1e16, 2, 0] both reach 10000000000000002 and tie as they
+        // should (sequential addition drops the two 1s). An overflowing sum reads NaN/Infinity here.
         const finite = readings as number[];
-        let value = 0;
-        for (const r of finite) value += r;
+        const sum = new ExactSum();
+        for (const r of finite) sum.add(r);
+        const value = sum.value;
         if (!Number.isFinite(value)) { excluded++; overflow++; continue; }
         rows.push({ index: i, label: labels[i] == null ? "" : String(labels[i]), value });
     }

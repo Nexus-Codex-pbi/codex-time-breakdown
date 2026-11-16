@@ -41,6 +41,10 @@ V=src/visual.ts; A=src/abc.ts; RR=src/abcRenderers.ts
 mutate blank-before-negative $A "        if (rowNegative) { negative++; continue; }" "        if (readings.some(r => r === null)) { excluded++; continue; } if (rowNegative) { negative++; continue; }" G01
 # G01: the negative-segment state names Segment 1 whatever role carried the negative (the d85f6e1 fallback)
 mutate negative-names-segment1 $V ".map(role => this.abcInputLabel(binding.inputs.find(x => x.role === role) ?? { role, name: \"\" })).join(\", \");" ".map(() => this.t(\"Abc_Role_segment1\")).join(\", \");" G01
+# G02: segment sums use sequential addition again ([1e16, 1, 1] loses its two units)
+mutate sequential-segment-sum $A "        const value = sum.value;" "        const value = finite.reduce((t, r) => t + r, 0);" G02
+# G02: compensation kept but an overflowing sum is no longer excluded (ranked as MAX_VALUE)
+mutate overflow-ranked $A "if (!Number.isFinite(value)) { excluded++; overflow++; continue; }" "if (!Number.isFinite(value)) { rows.push({ index: i, label: String(labels[i]), value: Number.MAX_VALUE }); continue; }" G02
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src stringResources)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
