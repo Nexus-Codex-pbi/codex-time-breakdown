@@ -21,7 +21,8 @@ JS = """() => {
   if (!root) return { problems: ['no .tb-abc rendered'], texts: 0, truncatedNames: 0 };
   const cb = card.getBoundingClientRect();
   const problems = [];
-  const leaves = Array.from(root.querySelectorAll('*')).filter(e =>
+  // the body's texts plus the layer's "Ranked by" caption (fix round 2: it sits above the body)
+  const leaves = Array.from(root.querySelectorAll('*')).concat(Array.from(card.querySelectorAll('.tb-abc-source'))).filter(e =>
     Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim()));
   let truncatedNames = 0;
   const boxes = [];

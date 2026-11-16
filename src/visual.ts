@@ -40,7 +40,7 @@ import { ResolvedCodexTheme, resolveCodexTheme, neonColorFor, neonFilter, flareH
 import * as d3 from "d3";
 import { LicenseGate } from "./shared/licensing";
 import { mix } from "./shared/designTokens";
-import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcRankingInput, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows } from "./abc";
+import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcRankingInput, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows, rankingSource } from "./abc";
 import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, clearStrokes, holdRequested, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
 import { ABC_MAX_SHED, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
 
@@ -1490,7 +1490,11 @@ export class Visual implements IVisual {
             return typeof id.getKey === "function" ? String(id.getKey()) : "";
         };
         const completeness = completenessOf(!!dv.metadata?.segment, binding.received);
-        const measureName = binding.measureName || this.t(binding.source === "total" ? "Abc_Role_totalValue" : "Abc_Role_segment1");
+        // Ranking source (ruling 2026-11-17 s3): the Total's display name (binding.measureName), or the
+        // bound segments by name with role fallbacks; never "Segment 1" for another role.
+        const source = rankingSource(binding.source === "total" ? [{ role: "totalValue", name: binding.measureName }] : binding.inputs,
+            role => this.t(`Abc_Role_${role}`), this.t("Abc_Source_Sum"));
+        const measureName = source.names.join(" + ");
         // Ruling 2026-11-17 s2: a finite negative bound segment rejects the whole calculation,
         // counted per category and naming the segment input(s), never a negative "sum".
         if (binding.negative > 0) {
@@ -1520,6 +1524,7 @@ export class Visual implements IVisual {
         const unitObject = (dv.metadata?.objects as any)?.timeBreakdownStyle?.valueUnit;
         const explicitUnit = typeof unitObject === "string" ? unitObject : "";
         const context: Array<[string, string]> = [
+            [this.t("Abc_Tip_RankedBy"), source.caption],
             [this.t("Abc_Tip_Rule"), this.t(settings.rule === "after" ? "Abc_Rule_After" : "Abc_Rule_Before", cutExact(settings.aCut), cutExact(settings.bCut))],
             [this.t("Abc_Tip_Data"), completeness === "partial" ? this.t("Abc_Data_Partial")
                 : completeness === "unverified" ? this.t("Abc_Data_Unverified", this.abcCount(binding.received), this.abcCount(ABC_ROW_CAP))
@@ -1551,14 +1556,9 @@ export class Visual implements IVisual {
                 const text = valueText(v);
                 return explicitUnit ? `${text} ${explicitUnit}` : text;
             },
-            // Legend amounts name what they measure: the explicit unit, else the measure's
-            // own display name (never a role name).
-            amount: v => {
-                if (v === null) return this.t("Abc_ValueTooLarge");
-                const text = valueText(v);
-                const unit = explicitUnit || binding.measureName;
-                return unit ? `${text} ${unit}` : text;
-            },
+            // Legend amounts: the explicit unit only (ruling s3: a measure name is not a unit; the
+            // "Ranked by" caption says what the amounts measure).
+            amount: v => host.value(v),
             contextTooltip: () => context.slice(),
             subgrid: typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("grid-template-columns", "subgrid"),
             classTooltip: agg => [
@@ -1572,6 +1572,13 @@ export class Visual implements IVisual {
         };
 
         this.renderAbcNotices(binding, completeness, measureName, hc);
+        // One "Ranked by" caption above every style's body, outside the scroller so it never scrolls
+        // away; it wraps rather than truncates (the tooltip and description carry it too).
+        const caption = document.createElement("div");
+        caption.className = "tb-abc-source";
+        caption.textContent = this.t("Abc_RankedBy", source.caption);
+        caption.style.color = hc.active ? this.highContrastForeground : mutedInk(this.adaptiveInk(), this.surfaceHex);
+        layer.appendChild(caption);
         const body = document.createElement("div");
         body.className = `tb-abc tb-abc-style-${style}`;
         layer.appendChild(body);
@@ -1748,8 +1755,8 @@ export class Visual implements IVisual {
             // The accessible name carries the tooltip's figures; the rule and data lines, shared
             // by every mark, are its accessible description (the hidden abcDescription node).
             node.setAttribute("aria-describedby", describedBy);
-            const rule = this.t("Abc_Tip_Rule"), data = this.t("Abc_Tip_Data");
-            const figures = mark.tooltip.filter(([k]) => k !== rule && k !== data).map(([k, v]) => `${k} ${v}`);
+            const shared = new Set([this.t("Abc_Tip_Rule"), this.t("Abc_Tip_Data"), this.t("Abc_Tip_RankedBy"), this.t("Abc_Tip_Excluded")]);
+            const figures = mark.tooltip.filter(([k]) => !shared.has(k)).map(([k, v]) => `${k} ${v}`);
             node.setAttribute("aria-label", figures.length ? `${mark.label}: ${figures.join(", ")}` : mark.label);
         } else {
             // A pointer-only duplicate of a focusable mark (review F10: Split had 9 tab stops for

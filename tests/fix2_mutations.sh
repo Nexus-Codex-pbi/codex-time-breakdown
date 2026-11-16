@@ -54,6 +54,18 @@ mutate segment-exclusion-as-total $V '            if (binding.source === "total"
 mutate exclusions-not-in-context $V 'if (exclusions.length) context.push([this.t("Abc_Tip_Excluded"), exclusions.join(" ")]);' 'void exclusions;' G03
 # G03: the normal denominator reads "All received rows" again
 mutate data-all-received $S '"Abc_Data_Complete": "Eligible received categories",' '"Abc_Data_Complete": "All received rows",' G03
+# G04: no "Ranked by" caption in the layer
+mutate no-source-caption $V '        layer.appendChild(caption);' '        void caption;' G04
+# G04: an explicit unit replaces the ranked measure in the caption
+mutate unit-hides-source $V 'caption.textContent = this.t("Abc_RankedBy", source.caption);' 'caption.textContent = this.t("Abc_RankedBy", explicitUnit || source.caption);' G04
+# G04: tooltips / description lose the ranking source
+mutate source-not-in-context $V '            [this.t("Abc_Tip_RankedBy"), source.caption],' '' G04
+# G04: every unnamed input falls back to "Segment 1" (the d85f6e1 fallback)
+mutate role-fallback-segment1 $V 'role => this.t(`Abc_Role_${role}`), this.t("Abc_Source_Sum"));' '() => this.t("Abc_Role_segment1"), this.t("Abc_Source_Sum"));' G04
+# G04: duplicate display names are not told apart by role
+mutate duplicate-names-merged $A 'raw.filter(m => m === n).length > 1' 'raw.filter(m => m === n).length > 9' G04
+# G04: a segment sum takes the first segment's format again
+mutate first-segment-format $A 'const format = formats.every(f => f === formats[0]) ? formats[0] : undefined;' 'const format = formats[0];' G04
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src stringResources)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }

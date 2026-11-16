@@ -124,7 +124,7 @@ TEXT_JS = """() => {
   const ctx = document.createElement('canvas').getContext('2d');
   const problems = [], boxes = [];
   let truncatedNames = 0;
-  const leaves = Array.from(card.querySelectorAll('.tb-abc *, .tb-abc-notice')).filter(e =>
+  const leaves = Array.from(card.querySelectorAll('.tb-abc *, .tb-abc-notice, .tb-abc-source')).filter(e =>
     Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim()));
   for (const e of leaves) {
     const r = e.getBoundingClientRect();
@@ -1693,8 +1693,11 @@ def r06(rig):
     p = rig.mount(rows, abc_objects('split'))
     legend = rig.page.evaluate("() => Array.from(document.querySelectorAll('.tb-abc-legend-line')).map(e => e.textContent)")
     amounts = legend[1::2]
-    # the measure's real display name, never the role name, and never the "min" pane default
-    check(all('Avg Total Time' in a and 'min' not in a and 'totalValue' not in a for a in amounts), f'no-unit legend amounts {amounts}')
+    # fix round 2 (ruling 2026-11-17 s3): amounts carry no measure name standing in for a unit and never the
+    # "min" pane default; the "Ranked by" caption names the measure (its real display name, never the role name)
+    check(all('Avg Total Time' not in a and 'min' not in a and 'totalValue' not in a for a in amounts), f'no-unit legend amounts {amounts}')
+    caption = rig.page.evaluate("() => (document.querySelector('.tb-abc-source') || {}).textContent || null")
+    check(caption == 'Ranked by: Avg Total Time', f'ranking caption {caption!r}')
     p = rig.mount(rows, abc_objects('split', timeBreakdownStyle={'valueUnit': 't'}))
     legend2 = rig.page.evaluate("() => Array.from(document.querySelectorAll('.tb-abc-legend-line')).map(e => e.textContent)")[1::2]
     check(all(' t ' in a and 'Avg Total Time' not in a for a in legend2), f'unit legend amounts {legend2}')

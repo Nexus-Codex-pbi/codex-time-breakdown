@@ -58,6 +58,15 @@
     }
 }
 
+// What the classes are ranked by (every style): one quiet line that wraps, never truncates.
+.tb-abc-source {
+    flex: none;
+    padding: 0 2px 6px;
+    font-size: 11px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
 // The ABC accessible description: read through aria-describedby, never painted.
 .tb-abc-sr {
     position: absolute;

@@ -107,8 +107,8 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
             rows.push({ index: i, label: labels[i] == null ? "" : String(labels[i]), value });
         }
         return { status: "ok", rows, excluded, overflow, received: labels.length, format: totals[0].source.format,
-            measureName: totals[0].source.displayName ?? "", source: "total",
-            inputs: [{ role: "totalValue", name: totals[0].source.displayName ?? "" }], negative: 0, negativeRoles: [] };
+            inputs: [{ role: "totalValue", name: totals[0].source.displayName ?? "" }], negative: 0, negativeRoles: [],
+            measureName: totals[0].source.displayName ?? "", source: "total" };
     }
     const segments: AbcColumnLike[] = [];
     const roles: string[] = [];
@@ -138,10 +138,27 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
         if (!Number.isFinite(value)) { excluded++; overflow++; continue; }
         rows.push({ index: i, label: labels[i] == null ? "" : String(labels[i]), value });
     }
-    return { status: "ok", rows, excluded, overflow, received: labels.length, format: segments[0].source.format,
+    // Ruling 2026-11-17 s3: one segment keeps its model format; several keep the format they all
+    // share, else neutral numbers (a first segment's currency or percent must not label a sum).
+    const formats = segments.map(c => c.source.format);
+    const format = formats.every(f => f === formats[0]) ? formats[0] : undefined;
+    return { status: "ok", rows, excluded, overflow, received: labels.length, format,
         measureName: segments.map(c => c.source.displayName ?? "").filter(n => n).join(" + "), source: "segments",
         inputs: segments.map((c, k) => ({ role: roles[k], name: c.source.displayName ?? "" })),
         negative, negativeRoles: roles.filter((_, k) => negativeSeen[k]) };
+}
+
+/**
+ * What the classes are ranked by, for the caption every style shows, the tooltips and the
+ * accessible description (ruling 2026-11-17 s3). Each input reads as the author's display
+ * name, else its role ("Segment 2", "Total"); a display name used by more than one input is
+ * told apart by role. One input: its name. Several: "<sumLabel> (A + B + C)": a sum is never
+ * presented as one model measure, and a measure name is never presented as a unit.
+ */
+export function rankingSource(inputs: AbcRankingInput[], roleLabel: (role: string) => string, sumLabel: string): { caption: string; names: string[] } {
+    const raw = inputs.map(x => x.name || roleLabel(x.role));
+    const names = raw.map((n, k) => raw.filter(m => m === n).length > 1 ? `${n} (${roleLabel(inputs[k].role)})` : n);
+    return { caption: names.length === 1 ? names[0] : `${sumLabel} (${names.join(" + ")})`, names };
 }
 
 // ─── Settings ──────────────────────────────────────────────────────
