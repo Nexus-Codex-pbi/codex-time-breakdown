@@ -631,6 +631,114 @@
           }
         }
       }
+    },
+    "displayMode": {
+      "displayName": "Display mode",
+      "properties": {
+        "mode": {
+          "displayName": "Mode",
+          "type": {
+            "enumeration": [
+              {
+                "displayName": "Time breakdown",
+                "value": "timeBreakdown"
+              },
+              {
+                "displayName": "ABC Classification",
+                "value": "abc"
+              }
+            ]
+          }
+        }
+      }
+    },
+    "abcSettings": {
+      "displayName": "ABC Classification",
+      "properties": {
+        "style": {
+          "displayName": "Style",
+          "type": {
+            "enumeration": [
+              {
+                "displayName": "Split share bars",
+                "value": "split"
+              },
+              {
+                "displayName": "Class-marked rows",
+                "value": "rows"
+              },
+              {
+                "displayName": "Twin bars",
+                "value": "twin"
+              }
+            ]
+          }
+        },
+        "aCut": {
+          "displayName": "Class A cumulative cutoff (%)",
+          "type": {
+            "numeric": true
+          }
+        },
+        "bCut": {
+          "displayName": "Class B cumulative cutoff (%)",
+          "type": {
+            "numeric": true
+          }
+        },
+        "rowLimit": {
+          "displayName": "Individual rows before folding",
+          "description": "Class-marked rows: a whole number from 1 to 500",
+          "type": {
+            "numeric": true
+          }
+        },
+        "boundaryRule": {
+          "displayName": "Classify crossing item",
+          "type": {
+            "enumeration": [
+              {
+                "displayName": "By share before item",
+                "value": "before"
+              },
+              {
+                "displayName": "By share after item",
+                "value": "after"
+              }
+            ]
+          }
+        },
+        "aColor": {
+          "displayName": "Class A colour",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "bColor": {
+          "displayName": "Class B colour",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        },
+        "cColor": {
+          "displayName": "Class C colour",
+          "type": {
+            "fill": {
+              "solid": {
+                "color": true
+              }
+            }
+          }
+        }
+      }
     }
   },
   "supportsHighlight": false,

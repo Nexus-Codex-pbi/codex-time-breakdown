@@ -1,0 +1,676 @@
+"use strict";
+
+// ABC Classification renderers (#1140, ported from pbiProgressBarCard fb3b3d8): A Split Share Bars, B Class-Marked Rows,
+// C Class Rows, Twin Bars. Plain DOM construction (no innerHTML). Every renderer
+// reads the ONE classified model; B additionally reads the fold view. Interaction
+// (selection, tooltip, context menu, keyboard) is wired by the visual through
+// AbcHost.bindMark, so listeners go through the visual's own disposal path.
+// The body is in the document when a renderer runs, so layout may be measured.
+
+import { AbcClass, AbcClassAggregate, AbcModel, AbcViewRow, ABC_CLASSES } from "./abc";
+
+type OkModel = Extract<AbcModel, { status: "ok" }>;
+
+export interface AbcClassColours {
+    fill: string;
+    ink: string;
+    outline: string;
+    /** High contrast: background-image hatch for class B (non-colour cue). */
+    pattern?: string;
+}
+
+export interface AbcPalette {
+    ink: string;
+    muted: string;
+    track: string;
+    /** Opaque fill for the running share before a row (null: no prior fill, high contrast). */
+    prior: string | null;
+    rule: string;
+    accent: string;
+    hc: boolean;
+    /** Background behind text that sits on a hatched fill (HC only). */
+    hcBg: string;
+    cls: Record<AbcClass, AbcClassColours>;
+    fontSize: number;
+}
+
+export interface AbcMark {
+    kind: "class" | "fold" | "item";
+    cls: AbcClass;
+    /** Category name, fold name, or the class name for a class mark. */
+    name: string;
+    /** Original category indexes of every member (one for an item). */
+    members: number[];
+    label: string;
+    tooltip: Array<[string, string]>;
+}
+
+export interface AbcHost {
+    t(key: string, ...args: Array<string | number>): string;
+    /** A value total in the model format (null = not representable). */
+    value(v: number | null): string;
+    /** A legend amount: the value with the explicit unit, else the measure name. */
+    amount(v: number | null): string;
+    count(n: number): string;
+    bindMark(el: HTMLElement, mark: AbcMark): void;
+    /** Tooltip lines shared by every class mark (figures, then rule and data completeness). */
+    classTooltip(agg: AbcClassAggregate): Array<[string, string]>;
+    /** The rule and data-completeness lines every mark's tooltip ends with. */
+    contextTooltip(): Array<[string, string]>;
+    /** CSS subgrid support (Class-Marked Rows aligns every track through it). */
+    subgrid: boolean;
+}
+
+/** The space the body may use (px). */
+export interface AbcBox {
+    width: number;
+    height: number;
+}
+
+// ─── formatting ─────────────────────────────────────────────────────
+
+/** Share as a percentage with one decimal that never rounds a partial share to 100% or a non-zero share to 0%. */
+export function pct(share: number): string {
+    if (!(share > 0)) return "0%";
+    if (share >= 1) return "100%";
+    const text = (share * 100).toFixed(1);
+    if (text === "100.0") return "99.9%";
+    if (text === "0.0") return "<0.1%";
+    return `${text}%`;
+}
+
+/** Concentration multiple: share of value / share of items. */
+export function multiple(r: number | null, unavailable: string): string {
+    if (r === null || !Number.isFinite(r)) return unavailable;
+    return `${r < 1 ? r.toFixed(2) : r.toFixed(1)}×`;
+}
+
+/** A cutoff exactly as configured, for rule text (tooltip, accessible description): the
+ *  shortest representation that round-trips (String(v): 99.99999999999999 stays itself, never
+ *  100). Below 1e-6 JavaScript writes an exponent; a plain decimal is used only when it still
+ *  round-trips, otherwise the exponent form (1e-21), so a non-zero cutoff never reads as 0. */
+export function cutExact(v: number): string {
+    const text = String(v);
+    if (!/e/i.test(text)) return text;
+    const plain = v.toFixed(20).replace(/\.?0+$/, "");
+    return Number(plain) === v ? plain : text;
+}
+
+/** An ON-CHART cutoff label (percent, 0 < v < 100) with at most one decimal, never shown as
+ *  0 or 100. Rule text uses cutExact: a rounded cutoff there would misstate the rule. */
+export function cutText(v: number): string {
+    const rounded = Math.round(v * 10) / 10;
+    if (rounded <= 0) return "0.1";
+    if (rounded >= 100) return "99.9";
+    return String(rounded);
+}
+
+const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
+
+// ─── DOM helpers ────────────────────────────────────────────────────
+
+function el(tag: string, className: string, parent?: HTMLElement, text?: string): HTMLElement {
+    const node = document.createElement(tag);
+    node.className = className;
+    if (text !== undefined) node.textContent = text;
+    if (parent) parent.appendChild(node);
+    return node;
+}
+
+function paintClass(node: HTMLElement, colours: AbcClassColours, hc: boolean): void {
+    node.style.backgroundColor = colours.fill;
+    if (colours.pattern) node.style.backgroundImage = colours.pattern;
+    node.style.boxShadow = `inset 0 0 0 ${hc ? 2 : 1}px ${colours.outline}`;
+}
+
+/** Square class chip carrying the class letter: the non-colour cue. On a hatched
+ *  (high contrast B) chip the letter sits on an opaque plate inside a 3px hatch frame. */
+function chip(parent: HTMLElement, cls: AbcClass, p: AbcPalette, requested: number): HTMLElement {
+    // High contrast: the hatched chip needs room for its frame and a legible plate,
+    // and every chip matches it.
+    const size = p.hc ? Math.max(20, requested) : requested;
+    const c = el("span", "tb-abc-chip", parent);
+    c.style.width = `${size}px`;
+    c.style.height = `${size}px`;
+    c.style.fontSize = `${Math.max(9, Math.round(size * 0.62))}px`;
+    paintClass(c, p.cls[cls], p.hc);
+    const letter = el("span", "tb-abc-chip-letter", c, cls);
+    letter.style.color = p.cls[cls].ink;
+    if (p.cls[cls].pattern) {
+        c.classList.add("tb-abc-chip-hatched");
+        letter.style.backgroundColor = p.hcBg;
+        c.style.fontSize = `${Math.max(9, Math.round((size - 6) * 0.72))}px`;
+    }
+    c.setAttribute("aria-hidden", "true");
+    return c;
+}
+
+function sizeText(node: HTMLElement, px: number, weight = 400, colour?: string): void {
+    node.style.fontSize = `${px}px`;
+    node.style.fontWeight = String(weight);
+    if (colour) node.style.color = colour;
+}
+
+/** "amount · share": wraps at spaces, never inside a number. */
+function legendLine(parent: HTMLElement, amount: string, share: string, px: number, colour: string): void {
+    const line = el("div", "tb-abc-legend-line", parent);
+    sizeText(line, px, 400, colour);
+    el("span", "tb-abc-amount", line, amount);
+    line.appendChild(document.createTextNode(" · "));
+    el("span", "tb-abc-nowrap", line, share);
+}
+
+function itemsText(host: AbcHost, n: number): string {
+    return n === 1 ? host.t("Abc_Item") : host.t("Abc_Items", host.count(n));
+}
+
+function classMark(model: OkModel, cls: AbcClass, host: AbcHost): AbcMark {
+    const agg = model.classes[cls];
+    const name = host.t("Abc_Class", cls);
+    return { kind: "class", cls, name, members: agg.members, label: name, tooltip: host.classTooltip(agg) };
+}
+
+/** Grow the layout into the card's height: apply(level) sets every height-dependent size
+ *  for a level in [0, 1] (0 = the minimum layout, 1 = the caps, which are fractions of the
+ *  card height); the largest level whose content still fits is kept. */
+function fillLevel(root: HTMLElement, available: number, apply: (level: number) => void): void {
+    apply(0);
+    if (!(available > 0) || root.getBoundingClientRect().height >= available) return;
+    apply(1);
+    if (root.getBoundingClientRect().height <= available) return;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) / 2;
+        apply(mid);
+        if (root.getBoundingClientRect().height <= available) lo = mid; else hi = mid;
+    }
+    apply(lo);
+}
+
+const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+
+const rectOf = (node: HTMLElement) => node.getBoundingClientRect();
+
+// ─── A: Split Share Bars ────────────────────────────────────────────
+
+export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPalette, host: AbcHost, box: AbcBox): void {
+    const root = el("div", "tb-abc-split", parent);
+    const f = p.fontSize;
+    const small = Math.max(10, f - 1);
+    // The bar starts at 12% of the card (never under the label's need) and may grow to 16%.
+    const barMin = Math.round(Math.max(28, f + 14, Math.min(box.height * 0.12, 72)));
+    const barMax = Math.max(barMin, Math.round(box.height * 0.16));
+    const barHeight = barMin;
+    const bars: Array<[string, (a: AbcClassAggregate) => number, string]> = [
+        [host.t("Abc_ShareOfItems"), a => a.itemShare, host.t("Abc_TotalSuffix", itemsText(host, model.itemCount))],
+        [host.t("Abc_ShareOfValue"), a => a.valueShare, host.t("Abc_TotalSuffix", host.value(model.valueTotal))],
+    ];
+    const blocks: HTMLElement[] = [];
+    for (const [title, shareOf, total] of bars) {
+        const block = el("div", "tb-abc-split-block", root);
+        blocks.push(block);
+        const head = el("div", "tb-abc-split-head", block);
+        sizeText(el("span", "tb-abc-split-title", head, title), f, 600, p.ink);
+        sizeText(el("span", "tb-abc-split-total", head, total), small, 400, p.muted);
+        const bar = el("div", "tb-abc-split-bar", block);
+        bar.style.height = `${barHeight}px`;
+        bar.setAttribute("role", "group");
+        bar.setAttribute("aria-label", title);
+        const outside: Array<[AbcClass, number, HTMLElement]> = [];
+        for (const cls of ABC_CLASSES) {
+            const share = shareOf(model.classes[cls]);
+            if (!(share > 0)) continue;                       // empty class: no segment, no negative width
+            const seg = el("div", "tb-abc-seg", bar);
+            seg.style.flexBasis = `${share * 100}%`;
+            seg.style.flexGrow = "0";
+            seg.style.flexShrink = "1";
+            paintClass(seg, p.cls[cls], p.hc);
+            const lab = el("span", "tb-abc-seg-label", seg, `${cls} ${pct(share)}`);
+            sizeText(lab, f, 700, p.cls[cls].ink);
+            if (p.cls[cls].pattern) { lab.style.backgroundColor = p.hcBg; lab.style.padding = "2px 5px"; }
+            host.bindMark(seg, classMark(model, cls, host));
+            outside.push([cls, share, seg]);
+        }
+        // Measured: a label that does not fit inside its segment moves outside it.
+        const out = outside.filter(([, , seg]) => {
+            const lab = seg.querySelector(".tb-abc-seg-label") as HTMLElement;
+            const fits = lab.getBoundingClientRect().right <= seg.getBoundingClientRect().right - 4;
+            if (!fits) lab.remove();
+            return !fits;
+        });
+        if (out.length) placeOutside(block, bar, out, p, small);
+    }
+    const legend = el("div", "tb-abc-legend", root);
+    legend.style.gridTemplateColumns = `repeat(auto-fit, minmax(min(100%, ${Math.round(f * 8.4)}px), 1fr))`;
+    for (const cls of ABC_CLASSES) {
+        const agg = model.classes[cls];
+        const item = el("div", "tb-abc-legend-item", legend);
+        const head = el("div", "tb-abc-legend-head", item);
+        chip(head, cls, p, Math.max(16, f + 4));
+        sizeText(el("span", "tb-abc-legend-name", head, host.t("Abc_Class", cls)), f + 0.5, 700, p.ink);
+        legendLine(item, itemsText(host, agg.count), pct(agg.itemShare), small, p.muted);
+        legendLine(item, host.amount(agg.valueSum), pct(agg.valueShare), small, p.muted);
+        host.bindMark(item, classMark(model, cls, host));
+    }
+    // Spare height goes into the two block gaps (up to 10% of the card each) and the bars (up to 16%).
+    const gapMin = Math.round(clamp(f, 14, 22));
+    const gapMax = Math.max(gapMin, box.height * 0.10);
+    const barEls = Array.from(root.querySelectorAll(".tb-abc-split-bar")) as HTMLElement[];
+    fillLevel(root, box.height, t => {
+        root.style.gap = `${Math.round(lerp(gapMin, gapMax, t))}px`;
+        barEls.forEach(b => { b.style.height = `${Math.round(lerp(barMin, barMax, t))}px`; });
+    });
+    // Narrow cards (TB port fix: the source scrolled by 7px at 176x456 and by 44px at 296x456
+    // with long names while a tighter layout fitted): when even the minimum layout overflows,
+    // give back the 12%-of-card bar allowance down to the label's own need, the block gap down
+    // to 8px and the legend's 10px row gap down to 4px, only as far as needed. Only content that
+    // cannot fit at those floors scrolls.
+    const barFloor = Math.round(Math.max(28, f + 14));
+    const gapFloor = 8;
+    if (box.height > 0 && root.getBoundingClientRect().height > box.height && (barMin > barFloor || gapMin > gapFloor)) {
+        squeezeLevel(root, box.height, s => {
+            root.style.gap = `${Math.round(lerp(gapMin, gapFloor, s))}px`;
+            legend.style.rowGap = `${Math.round(lerp(10, 4, s))}px`;
+            barEls.forEach(b => { b.style.height = `${Math.round(lerp(barMin, barFloor, s))}px`; });
+        });
+    }
+}
+
+/** The inverse of fillLevel: the smallest squeeze s in [0, 1] (0 = minimum layout, 1 = the
+ *  floors) at which `root` fits `available`; s = 1 when nothing fits. */
+function squeezeLevel(root: HTMLElement, available: number, apply: (squeeze: number) => void): void {
+    apply(1);
+    if (root.getBoundingClientRect().height > available) return;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 12; i++) {
+        const mid = (lo + hi) / 2;
+        apply(mid);
+        if (root.getBoundingClientRect().height <= available) hi = mid; else lo = mid;
+    }
+    apply(hi);
+}
+
+const TICK = 6;      // leader length to the first tier, px
+const TICK_PAD = 7;  // callout padding above its content (the leader's lane)
+
+/** Labels for segments too small to hold their own: each hangs from a leader at its own
+ *  segment's right end, extending left under the segment (or right, when the segment sits
+ *  too near the bar's start). A label that would overlap another, or whose leader would
+ *  pass through one, drops a tier: one line further down, its leader longer by the line
+ *  height + 2px. Labels never leave their segment's end. With at most three labels every
+ *  side x tier assignment is scored (crossings, then the deepest tier, then labels moved
+ *  off their preferred side) and the best kept. */
+type Side = "left" | "right";
+type Spot = { left: number; right: number; tickX: number; tier: number; side: Side };
+
+function solveTiers(cands: Array<{ end: number; width: number; sides: Side[] }>): Spot[] {
+    const n = cands.length;
+    const options = cands.map(c => {
+        const opts: Spot[] = [];
+        for (let tier = 0; tier < Math.max(1, n); tier++) {
+            for (const side of c.sides) {
+                const [left, right] = side === "left" ? [c.end - c.width, c.end] : [c.end - 1, c.end - 1 + c.width];
+                opts.push({ left, right, tickX: c.end, tier, side });
+            }
+        }
+        return opts;
+    });
+    // a and b conflict when their labels touch on one tier, or the lower one's label lies
+    // across the upper one's leader (the leader runs from the bar down to its own tier)
+    const conflicts = (a: Spot, b: Spot): boolean => {
+        if (a.tier === b.tier) return a.left < b.right + 4 && b.left < a.right + 4;
+        const [upper, lower] = a.tier < b.tier ? [a, b] : [b, a];
+        return upper.left - 2 < lower.tickX && lower.tickX < upper.right + 2;
+    };
+    let best: Spot[] = options.map(o => o[0]), bestScore = Infinity;
+    const pick: Spot[] = [];
+    const walk = (i: number) => {
+        if (i === n) {
+            let bad = 0;
+            for (let a = 0; a < n; a++) for (let b = a + 1; b < n; b++) if (conflicts(pick[a], pick[b])) bad++;
+            const forcedRight = (k: number) => cands[k].sides[0] === "right";
+            const score = bad * 1e6 + Math.max(...pick.map(x => x.tier)) * 1e3
+                + pick.filter((x, k) => x.side === "right" && !forcedRight(k)).length * 10 + pick.reduce((m, x) => m + x.tier, 0);
+            if (score < bestScore) { bestScore = score; best = pick.slice(); }
+            return;
+        }
+        for (const o of options[i]) { pick[i] = o; walk(i + 1); }
+    };
+    walk(0);
+    return best;
+}
+
+function placeOutside(block: HTMLElement, bar: HTMLElement, out: Array<[AbcClass, number, HTMLElement]>, p: AbcPalette, px: number): void {
+    const layer = el("div", "tb-abc-seg-outs", block);
+    const barBox = rectOf(bar);
+    const made: Array<[HTMLElement, HTMLElement]> = [];
+    const cands: Array<{ end: number; width: number; sides: Side[] }> = [];
+    let lineH = 0;
+    for (const [cls, share, seg] of out) {
+        const s = rectOf(seg);
+        const callout = el("span", "tb-abc-seg-out", layer);
+        callout.dataset.abcClass = cls;
+        const tick = el("span", "tb-abc-seg-tick", callout);
+        tick.style.backgroundColor = p.hc ? p.ink : p.muted;
+        chip(callout, cls, p, Math.max(12, px));
+        sizeText(el("span", "", callout, pct(share)), px, 600, p.muted);
+        const r = rectOf(callout);
+        lineH = Math.max(lineH, r.height - TICK_PAD);
+        // Hang left from the segment end (label ends there); hang right (label starts there)
+        // when hanging left would leave the bar, or as the second choice when it is blocked.
+        const sides: Side[] = [];
+        if (s.right - r.width >= barBox.left) sides.push("left");
+        if (s.right - 1 + r.width <= barBox.right || !sides.length) sides.push("right");
+        cands.push({ end: s.right, width: r.width, sides });
+        made.push([callout, tick]);
+    }
+    const spots = solveTiers(cands);
+    const step = Math.ceil(lineH) + 2;
+    let deepest = 0;
+    made.forEach(([callout, tick], i) => {
+        const sp = spots[i];
+        if (sp.side === "left") {
+            callout.style.right = `${barBox.right - sp.tickX}px`;
+            tick.style.right = "0";
+        } else {
+            callout.style.left = `${sp.tickX - barBox.left - 1}px`;
+            tick.style.left = "0";
+        }
+        const drop = sp.tier * step;
+        callout.style.top = `${drop}px`;
+        tick.style.top = `${-drop}px`;
+        tick.style.height = `${TICK + drop}px`;
+        deepest = Math.max(deepest, sp.tier);
+    });
+    layer.style.height = `${TICK_PAD + Math.ceil(lineH) + deepest * step}px`;
+}
+
+// ─── B: Class-Marked Rows ───────────────────────────────────────────
+
+/** Cut-off labels over the track: centred on their lines when they fit apart; otherwise
+ *  the A label ends at its line and the B label starts after it; merged into one label
+ *  only when even that cannot fit. The scale spans the chip, name and track header cells,
+ *  so a label may use the empty space left of the track but never reaches the Share
+ *  column. "0" drops when it would touch. */
+function placeTicks(scale: HTMLElement, track: HTMLElement | null, ticks: HTMLElement[], cuts: number[], aCut: number, bCut: number): void {
+    const box = rectOf(scale);
+    const lane = track ? rectOf(track) : box;
+    const origin = lane.left - box.left;
+    const width = lane.width;
+    if (!(width > 0)) return;
+    const lo = 0, hi = origin + width;
+    const space = Math.max(6, Math.round(rectOf(ticks[1]).height * 0.4));
+    const w = ticks.map(t => rectOf(t).width);
+    const x = cuts.map(c => origin + c / 100 * width);
+    const fit = (l: number, i: number) => clamp(l, lo, Math.max(lo, hi - w[i]));
+    const left = [fit(origin, 0), fit(x[1] - w[1] / 2, 1), fit(x[2] - w[2] / 2, 2)];
+    if (left[1] + w[1] + space > left[2]) {
+        left[1] = fit(x[1] - 3 - w[1], 1);
+        left[2] = fit(Math.max(x[2] + 3 - w[2] / 2, left[1] + w[1] + space), 2);
+        if (left[1] + w[1] + space > left[2]) left[1] = left[2] - space - w[1];
+        if (left[1] < lo) {
+            ticks[1].style.display = "none";
+            ticks[2].textContent = `${cutText(aCut)} · ${cutText(bCut)}%`;
+            w[2] = rectOf(ticks[2]).width;
+            left[2] = fit(x[2] - w[2] / 2, 2);
+            left[1] = left[2];
+            w[1] = 0;
+        }
+    }
+    const firstLeft = ticks[1].style.display === "none" ? left[2] : left[1];
+    if (left[0] + w[0] + space > firstLeft) ticks[0].style.display = "none";
+    ticks.forEach((t, i) => { t.style.left = `${left[i]}px`; });
+}
+
+export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcViewRow[], p: AbcPalette, host: AbcHost, box: AbcBox): void {
+    const f = p.fontSize;
+    // Compact by characters per line, not pixels: under ~40 em the Running column drops
+    // (it stays in the tooltip and the accessible name).
+    const compact = box.width / f < 40;
+    const small = Math.max(10, f - 1.5);
+    const chipSize = Math.max(p.hc ? 20 : 16, f + 4);
+    const numWidth = Math.ceil(Math.max(48, small * 4.6, f * 3.6));
+    // The inline name column: at most ~34% of the list (48% once Running has dropped, so the
+    // freed width goes to the names, not the track) and what the fixed columns leave.
+    const nameFrac = compact ? 0.48 : 0.34;
+    const nameRoom = Math.min(nameFrac * box.width, box.width - 4 - chipSize - 72 - numWidth * (compact ? 1 : 2) - 8 * (compact ? 3 : 4));
+    // Under ~6 em a name would cut to a letter or two: each name takes its own line instead.
+    const stacked = nameRoom < 6 * f;
+    const grid = host.subgrid;
+    const root = el("div", `tb-abc-rows${grid ? " tb-abc-rows-grid" : ""}${compact ? " tb-abc-rows-compact" : ""}${stacked ? " tb-abc-rows-stacked" : ""}`, parent);
+    const { aCut, bCut } = model.settings;
+    // Stacked drops the name column: chip, track, Share[, Running]; the name spans the line above.
+    const trackCol = stacked ? 2 : 3;
+    if (grid) {
+        root.style.gridTemplateColumns = `${chipSize}px${stacked ? "" : ` fit-content(${Math.round(nameFrac * 100)}%)`} minmax(72px, 1fr) max-content${compact ? "" : " max-content"}`;
+    } else {
+        root.style.setProperty("--tb-abc-num", `${numWidth}px`);
+    }
+    let line = 1;
+    const place = (node: HTMLElement) => { if (grid) node.style.gridRow = String(line); line++; };
+
+    const head = el("div", "tb-abc-row tb-abc-row-head", root);
+    place(head);
+    const scale = el("div", "tb-abc-scale", head);
+    scale.style.gridColumn = `1 / ${trackCol + 1}`;
+    scale.style.height = `${Math.ceil(small * 1.25)}px`;
+    const cuts = [0, aCut, bCut];
+    const ticks = [`0`, `${cutText(aCut)}%`, `${cutText(bCut)}%`].map(text => {
+        const tick = el("span", "tb-abc-scale-tick", scale, text);
+        sizeText(tick, small, 600, p.muted);
+        return tick;
+    });
+    sizeText(el("span", "tb-abc-num", head, host.t("Abc_Col_Share")), small, 600, p.muted);
+    if (!compact) sizeText(el("span", "tb-abc-num", head, host.t("Abc_Col_Running")), small, 600, p.muted);
+
+    const firstBody = line;
+    let folded = false;
+    for (const entry of view) {
+        const isFold = entry.kind === "fold";
+        if (isFold && !folded) {
+            folded = true;
+            const rule = el("div", "tb-abc-fold-rule", root);
+            rule.style.backgroundColor = p.rule;
+            place(rule);
+        }
+        const cls = isFold ? entry.fold.cls : entry.row.cls;
+        const share = isFold ? entry.fold.share : entry.row.share;
+        const before = isFold ? entry.fold.cumBefore : entry.row.cumBefore;
+        const after = isFold ? entry.fold.cumAfter : entry.row.cumAfter;
+        // "N more" only when this class already shows an individual row above the fold.
+        const name = isFold
+            ? (view.some(e => e.kind === "item" && e.row.cls === cls) ? host.t("Abc_More", host.count(entry.fold.count)) : itemsText(host, entry.fold.count))
+            : (entry.row.label || " ");
+
+        const row = el("div", `tb-abc-row${isFold ? " tb-abc-row-fold" : ""}`, root);
+        place(row);
+        chip(row, cls, p, chipSize);
+        const nameEl = el("span", "tb-abc-name", row, name);
+        sizeText(nameEl, f, isFold ? 400 : 600, isFold ? p.muted : p.ink);
+        if (isFold) nameEl.style.fontStyle = "italic";
+
+        const track = el("div", "tb-abc-track", row);
+        track.style.height = `${Math.round(clamp(f * 0.8, 8, 16))}px`;
+        track.style.backgroundColor = p.track;
+        if (p.hc) track.style.boxShadow = `inset 0 0 0 1px ${p.ink}`;
+        if (before > 0 && p.prior) {
+            const prior = el("div", "tb-abc-prior", track);
+            prior.style.width = `${before * 100}%`;
+            prior.style.backgroundColor = p.prior;
+        }
+        const seg = el("div", "tb-abc-own", track);
+        seg.style.left = `${before * 100}%`;
+        seg.style.width = `${Math.max(0, (after - before) * 100)}%`;
+        paintClass(seg, p.cls[cls], p.hc);
+        if (!grid) {
+            for (const cut of [aCut, bCut]) {
+                const cutLine = el("div", "tb-abc-cut", track);
+                cutLine.style.left = `${cut}%`;
+                cutLine.style.borderLeftColor = p.hc ? p.ink : p.muted;
+            }
+        }
+
+        const shareEl = el("span", "tb-abc-num", row, pct(share));
+        sizeText(shareEl, f, 700, p.ink);
+        const runEl = compact ? null : el("span", "tb-abc-num", row, pct(after));
+        if (runEl) sizeText(runEl, small, 400, p.muted);
+        if (stacked) {
+            // name on line 1 beside the chip, full width; track and figures on line 2
+            const at = (node: HTMLElement | null, col: string, line: number) => { if (node) { node.style.gridColumn = col; node.style.gridRow = String(line); } };
+            at(row.querySelector(".tb-abc-chip") as HTMLElement, "1", 1);
+            at(nameEl, "2 / -1", 1);
+            at(track, "2", 2);
+            at(shareEl, "3", 2);
+            at(runEl, "4", 2);
+        }
+
+        const context = host.contextTooltip();
+        if (isFold) {
+            const fold = entry.fold;
+            host.bindMark(row, {
+                kind: "fold", cls, name, members: fold.members, label: `${name} (${host.t("Abc_Class", cls)})`,
+                tooltip: [
+                    [host.t("Abc_Tip_Category"), name],
+                    [host.t("Abc_Tip_Class"), cls],
+                    [host.t("Abc_Tip_Items"), host.count(fold.count)],
+                    [host.t("Abc_Tip_Value"), host.value(fold.valueSum)],
+                    [host.t("Abc_Tip_ShareOfValue"), pct(fold.share)],
+                    [host.t("Abc_Tip_Interval"), `${pct(fold.cumBefore)} – ${pct(fold.cumAfter)}`],
+                    ...context,
+                ],
+            });
+        } else {
+            const r = entry.row;
+            host.bindMark(row, {
+                kind: "item", cls, name, members: [r.index], label: `${name} (${host.t("Abc_Class", cls)})`,
+                tooltip: [
+                    [host.t("Abc_Tip_Category"), name],
+                    [host.t("Abc_Tip_Class"), cls],
+                    [host.t("Abc_Tip_Value"), host.value(r.value)],
+                    [host.t("Abc_Tip_ShareOfValue"), pct(r.share)],
+                    [host.t("Abc_Tip_Running"), pct(r.cumAfter)],
+                    ...context,
+                ],
+            });
+        }
+    }
+    if (grid) {
+        // One continuous dashed guide per cut-off down the whole track column.
+        for (const cut of [aCut, bCut]) {
+            const guide = el("div", "tb-abc-cut-guide", root);
+            guide.style.gridRow = `${firstBody} / ${line}`;
+            if (stacked) guide.style.gridColumn = String(trackCol);
+            guide.style.marginLeft = `${cut}%`;
+            guide.style.borderLeftColor = p.hc ? p.ink : p.muted;
+            guide.setAttribute("aria-hidden", "true");
+        }
+    }
+    placeTicks(scale, root.querySelector(".tb-abc-track") as HTMLElement | null, ticks, cuts, aCut, bCut);
+}
+
+// ─── C: Class Rows, Twin Bars ───────────────────────────────────────
+
+export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPalette, host: AbcHost, box: AbcBox): void {
+    const root = el("div", "tb-abc-twin", parent);
+    const f = p.fontSize;
+    const small = Math.max(10, f - 1);
+    const { aCut, bCut } = model.settings;
+    const ranges: Record<AbcClass, string> = {
+        A: host.t("Abc_Range_First", cutText(aCut)),
+        B: host.t("Abc_Range_Next", cutText(bCut - aCut)),
+        C: host.t("Abc_Range_Last", cutText(100 - bCut)),
+    };
+    const valueTrack = Math.round(clamp(box.height * 0.022, 10, 18));
+    const itemTrack = Math.round(clamp(box.height * 0.013, 6, 11));
+
+    const head = el("div", "tb-abc-twin-head", root);
+    sizeText(el("span", "", head, host.t("Abc_Col_Multiple")), Math.max(10, f - 1.5), 600, p.muted);
+
+    const rows: HTMLElement[] = [];
+    ABC_CLASSES.forEach((cls, i) => {
+        const agg = model.classes[cls];
+        const row = el("div", "tb-abc-twin-row", root);
+        rows.push(row);
+        if (i > 0) row.style.borderTopColor = p.rule;
+        chip(row, cls, p, Math.max(20, f + 10));
+
+        const body = el("div", "tb-abc-twin-body", row);
+        const title = el("div", "tb-abc-twin-title", body);
+        sizeText(el("span", "", title, host.t("Abc_Class", cls)), f + 0.5, 700, p.ink);
+        sizeText(el("span", "tb-abc-twin-range", title, ranges[cls]), small, 400, p.muted);
+
+        const valueLine = el("div", "tb-abc-twin-line", body);
+        const vTrack = el("div", "tb-abc-twin-track tb-abc-twin-track-value", valueLine);
+        vTrack.style.height = `${valueTrack}px`;
+        vTrack.style.backgroundColor = p.track;
+        if (p.hc) vTrack.style.boxShadow = `inset 0 0 0 1px ${p.ink}`;
+        if (agg.valueShare > 0) {
+            const vFill = el("div", "tb-abc-twin-fill", vTrack);
+            vFill.style.width = `${agg.valueShare * 100}%`;
+            paintClass(vFill, p.cls[cls], p.hc);
+        }
+        sizeText(el("span", "tb-abc-twin-label", valueLine, host.t("Abc_OfValue", pct(agg.valueShare))), small, 700, p.ink);
+
+        const itemLine = el("div", "tb-abc-twin-line", body);
+        const iTrack = el("div", "tb-abc-twin-track tb-abc-twin-track-items", itemLine);
+        iTrack.style.height = `${itemTrack}px`;
+        iTrack.style.backgroundColor = p.track;
+        if (p.hc) iTrack.style.boxShadow = `inset 0 0 0 1px ${p.ink}`;
+        if (agg.itemShare > 0) {
+            const iFill = el("div", "tb-abc-twin-fill", iTrack);
+            iFill.style.width = `${agg.itemShare * 100}%`;
+            iFill.style.backgroundColor = p.muted;
+            iFill.style.opacity = p.hc ? "1" : "0.7";
+        }
+        sizeText(el("span", "tb-abc-twin-label", itemLine, host.t("Abc_OfItems", pct(agg.itemShare))), small, 400, p.muted);
+
+        const mult = el("div", "tb-abc-twin-multiple", row, multiple(agg.concentration, host.t("Abc_Unavailable")));
+        sizeText(mult, Math.round(Math.min(f * 1.6, Math.max(f, box.width / 10))), 700, agg.concentration === null ? p.muted : p.ink);
+
+        host.bindMark(row, classMark(model, cls, host));
+    });
+
+    const foot = el("div", "tb-abc-twin-foot", root,
+        host.t("Abc_Footer", host.count(model.itemCount), host.value(model.valueTotal)));
+    sizeText(foot, Math.max(10, f - 1.5), 400, p.muted);
+    placeTwinLabels(root, rows);
+    // Spare height goes into the row padding (up to 6% of the card) and the track heights
+    // (up to 4% and 2.5%), never past the card.
+    const padMax = Math.max(8, box.height * 0.06);
+    const vMax = Math.max(valueTrack, box.height * 0.04);
+    const iMax = Math.max(itemTrack, box.height * 0.025);
+    const vTracks = Array.from(root.querySelectorAll(".tb-abc-twin-track-value")) as HTMLElement[];
+    const iTracks = Array.from(root.querySelectorAll(".tb-abc-twin-track-items")) as HTMLElement[];
+    fillLevel(root, box.height, t => {
+        const pad = Math.round(lerp(8, padMax, t));
+        rows.forEach(r => { r.style.paddingTop = `${pad}px`; r.style.paddingBottom = `${pad}px`; });
+        vTracks.forEach(v => { v.style.height = `${Math.round(lerp(valueTrack, vMax, t))}px`; });
+        iTracks.forEach(v => { v.style.height = `${Math.round(lerp(itemTrack, iMax, t))}px`; });
+    });
+}
+
+/** Twin labels sit beside their tracks while the track keeps at least 40% of the row;
+ *  otherwise every label goes under its track (one decision for all rows, so value and item
+ *  tracks keep one scale). When even a line of its own in the body cannot hold a label, the
+ *  multiple moves up beside the class title and the lines take the row's full width. */
+function placeTwinLabels(root: HTMLElement, rows: HTMLElement[]): void {
+    const labels = Array.from(root.querySelectorAll(".tb-abc-twin-label")) as HTMLElement[];
+    if (!rows.length || !labels.length) return;
+    const need = Math.max(...labels.map(l => l.scrollWidth)) + 1;
+    const rowWidth = rectOf(rows[0]).width;
+    const bodyWidth = rectOf(rows[0].querySelector(".tb-abc-twin-body") as HTMLElement).width;
+    if (bodyWidth - need - 8 >= 0.4 * rowWidth) return;
+    root.classList.add("tb-abc-twin-under");
+    const bodyAfter = rectOf(rows[0].querySelector(".tb-abc-twin-body") as HTMLElement).width;
+    if (need <= bodyAfter && bodyAfter >= 0.4 * rowWidth) return;
+    root.classList.add("tb-abc-twin-stacked");
+    for (const row of rows) {
+        const title = row.querySelector(".tb-abc-twin-title") as HTMLElement;
+        const mult = row.querySelector(".tb-abc-twin-multiple") as HTMLElement;
+        const top = el("div", "tb-abc-twin-top", row);
+        row.insertBefore(top, row.firstChild);
+        top.appendChild(row.querySelector(".tb-abc-chip") as HTMLElement);
+        top.appendChild(title);
+        top.appendChild(mult);
+    }
+}

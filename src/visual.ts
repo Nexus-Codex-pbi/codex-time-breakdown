@@ -39,6 +39,12 @@ import { ResolvedCodexTheme, resolveCodexTheme, neonColorFor, neonFilter, flareH
 
 import * as d3 from "d3";
 import { LicenseGate } from "./shared/licensing";
+import { mix } from "./shared/designTokens";
+import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows } from "./abc";
+import { AbcClassColours, AbcHost, AbcMark, AbcPalette, cutExact, multiple, pct, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
+
+/** Unique ids for the per-render ABC accessible description (aria-describedby target). */
+let abcDescriptionSeq = 0;
 
 /**
  * Shown wherever the data provides no duration to report (NEXUS cycle-13 §3).
@@ -132,6 +138,16 @@ export class Visual implements IVisual {
 
     private lastUpdateOptions: VisualUpdateOptions | null = null;
     private destroyed = false;
+
+    // ─── ABC Classification (#1140) ────────────────────────────────────
+    /** The ABC layer: an HTML box over the SVG surface, present only in ABC mode. */
+    private abcLayer: HTMLDivElement | null = null;
+    /** Visually hidden rule (and incomplete-data) text every ABC mark references via aria-describedby. */
+    private abcDescription: HTMLElement | null = null;
+    /** Member selection keys of every ABC mark this render (selection state, no DOM attribute). */
+    private abcMarkKeys: Map<HTMLElement, string[]> = new Map();
+    /** Removers for every listener bound to an ABC mark (released before each render). */
+    private abcListeners: Array<() => void> = [];
 
 
     constructor(options: VisualConstructorOptions) {
@@ -241,6 +257,9 @@ export class Visual implements IVisual {
             const dv: DataView = options.dataViews?.[0];
             this.formattingSettings = this.formattingSettingsService
                 .populateFormattingSettingsModel(VisualFormattingSettingsModel, dv ?? { metadata: { columns: [] } });
+            // Display Mode (#1140): unknown/missing enum values back to their defaults
+            // (mode Time breakdown); pane visibility changes only in ABC mode.
+            this.formattingSettings.resetUnknownEnums();
 
             // ─── v3 theme pick + single HC fallback rule, computed once
             // and reused everywhere colour is resolved below (§8, D-16:
@@ -283,6 +302,16 @@ export class Visual implements IVisual {
                 glowMix: hc.active ? 0 : this.codex.neon ? this.codex.glow : (theme === "dark" ? 55 : 0),
                 muted: false,
             });
+
+            // ─── ABC Classification (#1140) — dispatched BEFORE the Time breakdown
+            // parse. Time breakdown (absent/invalid mode included) falls through to the
+            // unchanged statements below; the ABC layer exists only after an ABC render.
+            if (this.formattingSettings.isAbc) {
+                this.renderAbc(options, dv, theme, hc);
+                this.events.renderingFinished(options);
+                return;
+            }
+            if (this.abcLayer) this.clearAbc();
 
             const data = parseDataView(dv);
             if (!data || data.rows.length === 0) {
@@ -376,35 +405,41 @@ export class Visual implements IVisual {
             // surface token at the CARD's own Surface Transparency instead
             // of the author's Background fill; Auto is byte-identical to the
             // shipped behaviour (the resolver echoes the fill back).
-            this.backgroundRect
-                .attr("width", w)
-                .attr("height", fillH)
-                .attr("fill", this.isHighContrast ? this.highContrastBackground
-                    : toRgba(this.codex.bgHex, this.codex.transparencyPct));
-
-            // Visual's own Border card — stroke-rect framing the visual; inset
-            // by half the width so the stroke isn't clipped at the tile edge.
-            const b = resolveBorder(this.formattingSettings.visualBorder, {
-                hcActive: this.isHighContrast,
-                hcColor: this.highContrastForeground,
-                palette: this.host.colorPalette,
-                metadataObjects: options.dataViews?.[0]?.metadata?.objects,
-            });
-            if (b) {
-                const inset = b.width / 2;
-                this.borderRect
-                    .attr("x", inset).attr("y", inset)
-                    .attr("width", Math.max(0, w - b.width)).attr("height", Math.max(0, fillH - b.width))
-                    .attr("rx", b.radius).attr("ry", b.radius)
-                    .attr("stroke", b.colorCss).attr("stroke-width", b.width)
-                    .style("display", null);
-            } else {
-                this.borderRect.style("display", "none");
-            }
+            this.paintSurface(w, fillH, options);
 
             this.events.renderingFinished(options);
         } catch (e) {
             this.events.renderingFailed(options, String(e));
+        }
+    }
+
+    /** Background rect + the visual's own Border card, both edge to edge on the SVG
+     *  (shared by Time breakdown and ABC; the ABC layer sits above them). */
+    private paintSurface(w: number, fillH: number, options: VisualUpdateOptions): void {
+        this.backgroundRect
+            .attr("width", w)
+            .attr("height", fillH)
+            .attr("fill", this.isHighContrast ? this.highContrastBackground
+                : toRgba(this.codex.bgHex, this.codex.transparencyPct));
+
+        // Visual's own Border card — stroke-rect framing the visual; inset
+        // by half the width so the stroke isn't clipped at the tile edge.
+        const b = resolveBorder(this.formattingSettings.visualBorder, {
+            hcActive: this.isHighContrast,
+            hcColor: this.highContrastForeground,
+            palette: this.host.colorPalette,
+            metadataObjects: options.dataViews?.[0]?.metadata?.objects,
+        });
+        if (b) {
+            const inset = b.width / 2;
+            this.borderRect
+                .attr("x", inset).attr("y", inset)
+                .attr("width", Math.max(0, w - b.width)).attr("height", Math.max(0, fillH - b.width))
+                .attr("rx", b.radius).attr("ry", b.radius)
+                .attr("stroke", b.colorCss).attr("stroke-width", b.width)
+                .style("display", null);
+        } else {
+            this.borderRect.style("display", "none");
         }
     }
 
@@ -420,6 +455,14 @@ export class Visual implements IVisual {
             d3.select(this).select(".time-breakdown-hit")
                 .attr("stroke", hc && selected ? selectedInk : "none")
                 .attr("stroke-width", hc && selected ? 1 : 0);
+        });
+        // ABC marks (#1140): same dimming as a row; a group mark counts as selected
+        // when any of its members is. No ABC mark exists in Time breakdown mode.
+        this.abcMarkKeys.forEach((members, node) => {
+            const selected = members.some(key => keys.has(key));
+            node.style.opacity = hc || keys.size === 0 || selected ? "" : "0.35";
+            node.setAttribute("aria-pressed", String(selected));
+            node.style.outline = hc && selected ? `1px solid ${selectedInk}` : "";
         });
     }
 
@@ -599,37 +642,7 @@ export class Visual implements IVisual {
         const trackWidth = Math.max(0, width - margin.left - margin.right);
         const rowWidth = Math.max(0, width - margin.left - Math.min(12, width / 2));
 
-        if (showTitle) {
-            const tAlign = textAlignFor(String((titleFmt as any).titleAlign?.value || "left"));
-            const x = tAlign === "center" ? width / 2 : tAlign === "right" ? width - margin.left : margin.left;
-            const anchor = tAlign === "center" ? "middle" : tAlign === "right" ? "end" : "start";
-            // Adaptive default (D-16 sentinel): untouched shared-Title navy
-            // swaps to the dark text token on dark surfaces.
-            // #819 rule 3: guarded, not replaced. A forced mode takes the
-            // mode default when the swatch is untouched, and KEEPS the
-            // author's explicit ink whenever it still reads ≥ 4.5:1 on the
-            // Codex surface. The mode default is always measured against the
-            // shared Title default ink, never against the author's own swatch
-            // — feeding a white swatch back in as the "dark ink" candidate
-            // would leave the title invisible on the Codex light surface.
-            const setTitle = titleFmt.titleColor.value.value;
-            const adaptiveTitle = forcedInk(setTitle, this.adaptiveInk("#1a1a2e"), this.codex, setTitle === "#1a1a2e");
-            this.titleEl
-                .attr("x", x)
-                .attr("y", titleFontSize + 4)
-                .attr("text-anchor", anchor)
-                .style("font-family", titleFmt.titleFontFamily.value || "Segoe UI, sans-serif")
-                .style("font-size", `${titleFontSize}px`)
-                .style("font-weight", titleFmt.titleBold.value ? "700" : "400")
-                .style("font-style", titleFmt.titleItalic.value ? "italic" : "normal")
-                .style("text-decoration", titleFmt.titleUnderline.value ? "underline" : "none")
-                .style("fill", this.isHighContrast ? this.highContrastForeground : adaptiveTitle)
-                .text(String(titleFmt.titleText.value))
-                .style("display", null);
-            this.fitText(this.titleEl.node(), Math.max(0, width - margin.left * 2));
-        } else {
-            this.titleEl.style("display", "none");
-        }
+        this.paintTitle(showTitle, width, margin.left, titleFontSize);
 
         // Legend height — degraded (hidden) before the title as the tile
         // shrinks (§7: callouts -> labels/legend -> title).
@@ -1113,6 +1126,43 @@ export class Visual implements IVisual {
         return yOffset;
     }
 
+    /** Visual Title (iframe-internal, Policy 1180.2.5), shared by Time breakdown and ABC. */
+    private paintTitle(showTitle: boolean, width: number, marginLeft: number, titleFontSize: number): void {
+        const titleFmt = this.formattingSettings.titleSettings;
+        const margin = { left: marginLeft };
+        if (showTitle) {
+            const tAlign = textAlignFor(String((titleFmt as any).titleAlign?.value || "left"));
+            const x = tAlign === "center" ? width / 2 : tAlign === "right" ? width - margin.left : margin.left;
+            const anchor = tAlign === "center" ? "middle" : tAlign === "right" ? "end" : "start";
+            // Adaptive default (D-16 sentinel): untouched shared-Title navy
+            // swaps to the dark text token on dark surfaces.
+            // #819 rule 3: guarded, not replaced. A forced mode takes the
+            // mode default when the swatch is untouched, and KEEPS the
+            // author's explicit ink whenever it still reads ≥ 4.5:1 on the
+            // Codex surface. The mode default is always measured against the
+            // shared Title default ink, never against the author's own swatch
+            // — feeding a white swatch back in as the "dark ink" candidate
+            // would leave the title invisible on the Codex light surface.
+            const setTitle = titleFmt.titleColor.value.value;
+            const adaptiveTitle = forcedInk(setTitle, this.adaptiveInk("#1a1a2e"), this.codex, setTitle === "#1a1a2e");
+            this.titleEl
+                .attr("x", x)
+                .attr("y", titleFontSize + 4)
+                .attr("text-anchor", anchor)
+                .style("font-family", titleFmt.titleFontFamily.value || "Segoe UI, sans-serif")
+                .style("font-size", `${titleFontSize}px`)
+                .style("font-weight", titleFmt.titleBold.value ? "700" : "400")
+                .style("font-style", titleFmt.titleItalic.value ? "italic" : "normal")
+                .style("text-decoration", titleFmt.titleUnderline.value ? "underline" : "none")
+                .style("fill", this.isHighContrast ? this.highContrastForeground : adaptiveTitle)
+                .text(String(titleFmt.titleText.value))
+                .style("display", null);
+            this.fitText(this.titleEl.node(), Math.max(0, width - margin.left * 2));
+        } else {
+            this.titleEl.style("display", "none");
+        }
+    }
+
     /** Model formatting and the author's manual time-unit suffix stay separate. */
     private formatDuration(value: number, format: string | null | undefined): string {
         if (!Number.isFinite(value)) return NO_VALUE;
@@ -1163,6 +1213,363 @@ export class Visual implements IVisual {
             ? ink : contrastInk(this.surfaceHex, "#000000", "#ffffff");
     }
 
+    // ─── ABC Classification (#1140, ported from pbiProgressBarCard fb3b3d8) ──
+
+    /** Localised string with {0}, {1} ... substitution. */
+    private t(key: string, ...args: Array<string | number>): string {
+        let text = this.localizationManager.getDisplayName(key);
+        args.forEach((arg, i) => { text = text.split(`{${i}}`).join(String(arg)); });
+        return text;
+    }
+
+    private abcCount(n: number): string {
+        return n.toLocaleString(this.host.locale || "en-US");
+    }
+
+    /** Removes everything ABC added (layer, hidden description, mark listeners). */
+    private clearAbc(): void {
+        this.abcListeners.splice(0).forEach(remove => remove());
+        this.abcMarkKeys.clear();
+        this.abcLayer?.remove();
+        this.abcLayer = null;
+        this.abcDescription?.remove();
+        this.abcDescription = null;
+    }
+
+    private listenAbc<K extends keyof HTMLElementEventMap>(
+        element: HTMLElement, type: K, listener: (event: HTMLElementEventMap[K]) => void
+    ): void {
+        element.addEventListener(type, listener);
+        this.abcListeners.push(() => element.removeEventListener(type, listener));
+    }
+
+    /**
+     * ABC mode. The SVG keeps the card surface (background, border, title) edge to
+     * edge; the Time breakdown rows are cleared; an HTML layer below the title holds
+     * the classes. Ranking value: the Total when bound, else each row's segment sum
+     * (abc.ts bindAbc). The caller emits renderingFinished; its catch reports failure.
+     */
+    private renderAbc(options: VisualUpdateOptions, dv: DataView | undefined, theme: Theme, hc: ReturnType<typeof applyHighContrast>): void {
+        const w = Math.max(0, options.viewport.width);
+        const h = Math.max(0, options.viewport.height);
+        this.clearAbc();
+        this.container.selectAll("*").on(".timeBreakdown", null).remove();
+        this.rowSelectionIds = [];
+        this.categoricalCategories = undefined;
+        this.categoryColorHelper = this.totalColorHelper = null;
+        this.segmentColorHelpers = [];
+        this.lastTotalByCategory.clear();
+        this.scrollContainer.style("width", w + "px").style("height", h + "px");
+        this.svg.attr("width", w).attr("height", h);
+        this.paintSurface(w, h, options);
+
+        // Title: the same Visual Title as Time breakdown, at the rows' 12px side margin,
+        // hidden on the same rung of the degradation ladder (width < 140).
+        const titleFmt = this.formattingSettings.titleSettings;
+        const showTitle = !!titleFmt.showTitle.value && !!titleFmt.titleText.value && w >= 140;
+        const titleFontSize = titleFmt.titleFontSize.value || 14;
+        const titleH = showTitle ? titleFontSize + 12 : 0;
+        this.paintTitle(showTitle, w, Math.min(w / 2, 12), titleFontSize);
+
+        const layer = document.createElement("div");
+        layer.className = "tb-abc-layer";
+        layer.style.top = `${titleH}px`;
+        layer.style.width = `${w}px`;
+        layer.style.height = `${Math.max(0, h - titleH)}px`;
+        // Above the SVG surface, below the corner signature (appended to the same box first).
+        const svgNode = this.svg.node() as SVGSVGElement;
+        svgNode.parentNode.insertBefore(layer, svgNode.nextSibling);
+        this.abcLayer = layer;
+        const pad = { top: 8, right: 12, bottom: 8, left: 12 };
+
+        const binding: AbcBinding = bindAbc(dv?.categorical as any);
+        if (binding.status !== "ok") {
+            const message = binding.status === "noCategory" ? this.t("Abc_State_NoCategory")
+                : binding.status === "multiCategory" ? this.t("Abc_State_MultiCategory")
+                : binding.status === "noMeasure" ? this.t("Abc_State_NoMeasure")
+                : this.t("Abc_State_MultiMeasure", this.t(`Abc_Role_${(binding as { role: string }).role}`));
+            this.renderAbcState(message, hc);
+            return;
+        }
+
+        const card = this.formattingSettings.abcSettingsCard;
+        const settings: AbcSettingsInput = {
+            aCut: Number(card.aCut.value),
+            bCut: Number(card.bCut.value),
+            rule: card.boundaryRule.value?.value === "after" ? "after" : "before",
+            // A saved value outside the pane validators' 1..500 (or fractional) is held to the
+            // nearest allowed count, never an error state: the author's intent is clear.
+            rowLimit: clampRowLimit(card.rowLimit.value),
+        };
+        const style = String(card.style.value?.value || "split");
+        const check = checkAbcSettings(settings);
+        // rowLimit only governs Class-marked rows; a bad value never blanks the other styles.
+        if (!check.ok && (check.problem === "cutoffs" || style === "rows")) {
+            this.renderAbcState(this.t(check.problem === "cutoffs" ? "Abc_State_Cutoffs" : "Abc_State_RowLimit"), hc);
+            return;
+        }
+
+        const catColumn = dv.categorical.categories[0];
+        // Lazily built, keyed by the ORIGINAL category index carried on every row
+        // (a ranked display position never indexes the category column).
+        const ids = new Map<number, ISelectionId>();
+        const idOf = (index: number): ISelectionId => {
+            let id = ids.get(index);
+            if (!id) {
+                id = this.host.createSelectionIdBuilder().withCategory(catColumn, index).createSelectionId();
+                ids.set(index, id);
+            }
+            return id;
+        };
+        const keyOf = (row: AbcInputRow): string => {
+            const id = idOf(row.index) as ISelectionId & { getKey?: () => string };
+            return typeof id.getKey === "function" ? String(id.getKey()) : "";
+        };
+        const model = classifyAbc(binding.rows, binding.excluded, settings, keyOf);
+        const completeness = completenessOf(!!dv.metadata?.segment, binding.received);
+        const measureName = binding.measureName || this.t(binding.source === "total" ? "Abc_Role_totalValue" : "Abc_Role_segment1");
+
+        if (model.status === "empty" || model.status === "negative" || model.status === "noPositiveTotal") {
+            this.renderAbcNotices(binding.excluded, completeness, binding.received, measureName, hc);
+            const message = model.status === "empty" ? this.t("Abc_State_Empty", measureName)
+                : model.status === "negative" ? (model.negatives === 1 ? this.t("Abc_State_NegativeOne", measureName)
+                    : this.t("Abc_State_Negative", this.abcCount(model.negatives), measureName))
+                : (model.itemCount === 1 ? this.t("Abc_State_NoPositiveTotalOne") : this.t("Abc_State_NoPositiveTotal", this.abcCount(model.itemCount)));
+            this.renderAbcState(message, hc);
+            return;
+        }
+
+        const width = Math.max(0, w - pad.left - pad.right);
+        const palette = this.abcPalette(theme, hc, width);
+        // The Value unit applies only when the author set one explicitly, never the "min"
+        // pane default (a saved report that never set it has no unit object).
+        const unitObject = (dv.metadata?.objects as any)?.timeBreakdownStyle?.valueUnit;
+        const explicitUnit = typeof unitObject === "string" ? unitObject : "";
+        const context: Array<[string, string]> = [
+            [this.t("Abc_Tip_Rule"), this.t(settings.rule === "after" ? "Abc_Rule_After" : "Abc_Rule_Before", cutExact(settings.aCut), cutExact(settings.bCut))],
+            [this.t("Abc_Tip_Data"), completeness === "partial" ? this.t("Abc_Data_Partial")
+                : completeness === "unverified" ? this.t("Abc_Data_Unverified", this.abcCount(binding.received), this.abcCount(ABC_ROW_CAP))
+                : this.t("Abc_Data_Complete")],
+        ];
+        // One visually hidden description per render, outside the card's text layer, that
+        // every mark references: the rule, plus the data line when not all rows arrived.
+        const description = document.createElement("div");
+        description.className = "tb-abc-sr";
+        description.id = `tb-abc-desc-${++abcDescriptionSeq}`;
+        const dataKey = this.t("Abc_Tip_Data");
+        description.textContent = context
+            .filter(([k]) => completeness !== "complete" || k !== dataKey)
+            .map(([k, v]) => `${k}: ${v}`).join(". ");
+        this.target.appendChild(description);
+        this.abcDescription = description;
+        const valueText = (v: number): string => this.formatDuration(v, binding.format);
+        const host: AbcHost = {
+            t: (key, ...args) => this.t(key, ...args),
+            count: n => this.abcCount(n),
+            value: v => {
+                if (v === null) return this.t("Abc_ValueTooLarge");
+                const text = valueText(v);
+                return explicitUnit ? `${text} ${explicitUnit}` : text;
+            },
+            // Legend amounts name what they measure: the explicit unit, else the measure's
+            // own display name (never a role name).
+            amount: v => {
+                if (v === null) return this.t("Abc_ValueTooLarge");
+                const text = valueText(v);
+                const unit = explicitUnit || binding.measureName;
+                return unit ? `${text} ${unit}` : text;
+            },
+            contextTooltip: () => context.slice(),
+            subgrid: typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("grid-template-columns", "subgrid"),
+            classTooltip: agg => [
+                [this.t("Abc_Tip_Class"), agg.cls],
+                [this.t("Abc_Tip_Items"), `${this.abcCount(agg.count)} (${pct(agg.itemShare)})`],
+                [this.t("Abc_Tip_Value"), `${host.value(agg.valueSum)} (${pct(agg.valueShare)})`],
+                [this.t("Abc_Tip_Multiple"), multiple(agg.concentration, this.t("Abc_Unavailable"))],
+                ...context,
+            ],
+            bindMark: (node, mark) => this.bindAbcMark(node, mark, idOf, description.id),
+        };
+
+        this.renderAbcNotices(binding.excluded, completeness, binding.received, measureName, hc);
+        const body = document.createElement("div");
+        body.className = `tb-abc tb-abc-style-${style}`;
+        body.style.setProperty("--tb-abc-focus", palette.accent);
+        layer.appendChild(body);
+        // The height the body may fill: the layer's content box below the notices, less
+        // the body's own 10px of vertical padding.
+        const layerBox = layer.getBoundingClientRect();
+        const height = Math.max(0, layerBox.bottom - pad.bottom - body.getBoundingClientRect().top - 10);
+        const box = { width, height };
+        if (style === "rows") renderClassRows(body, model, foldRows(model.rows, settings.rowLimit), palette, host, box);
+        else if (style === "twin") renderTwinShares(body, model, palette, host, box);
+        else renderSplitShares(body, model, palette, host, box);
+        this.applySelection();
+    }
+
+    /** Class colours: one accent ramp (A strongest, C faintest) composited on the
+     *  surface the viewer sees, from Time breakdown's own accent token; never a
+     *  segment colour. A pane override replaces one class. High contrast: system
+     *  colours only, with a solid / hatched / outlined fill per class plus the letter. */
+    private abcPalette(theme: Theme, hc: ReturnType<typeof applyHighContrast>, width: number): AbcPalette {
+        const surface = this.surfaceHex;
+        // Category label font size, 9..36, and on a narrow card no larger than about a
+        // twelfth of its width, so a large font still leaves whole words on a line.
+        const chosen = Math.min(36, Math.max(9, Number(this.formattingSettings.timeBreakdownCard.categoryFontSize.value) || 12));
+        const fontSize = Math.max(9, Math.min(chosen, Math.floor(width / 12)));
+        if (hc.active) {
+            const fg = this.highContrastForeground;
+            const bg = this.highContrastBackground;
+            return {
+                ink: fg, muted: fg, track: bg, prior: null, rule: fg, accent: fg, hc: true, hcBg: bg, fontSize,
+                cls: {
+                    A: { fill: fg, ink: bg, outline: fg },
+                    B: { fill: bg, ink: fg, outline: fg, pattern: `repeating-linear-gradient(45deg, ${fg} 0px, ${fg} 2px, ${bg} 2px, ${bg} 6px)` },
+                    C: { fill: bg, ink: fg, outline: fg },
+                },
+            };
+        }
+        const accent = accentToken(theme);
+        const tiers: Record<AbcClass, number> = theme === "dark" ? { A: 1, B: 0.38, C: 0.16 } : { A: 0.6, B: 0.3, C: 0.12 };
+        const card = this.formattingSettings.abcSettingsCard;
+        const overrides: Record<AbcClass, string> = {
+            A: card.aColor.value?.value || "", B: card.bColor.value?.value || "", C: card.cColor.value?.value || "",
+        };
+        const tokens = surfaceTokens(theme);
+        const track = mix(surface, tokens.track, theme === "dark" ? 0.9 : 1);
+        const muted = mutedInk(this.adaptiveInk(), surface);
+        const cls = {} as Record<AbcClass, AbcClassColours>;
+        for (const k of ABC_CLASSES) {
+            const fill = /^#[0-9a-f]{6}$/i.test(overrides[k]) ? overrides[k] : mix(surface, accent, tiers[k]);
+            cls[k] = {
+                fill,
+                ink: contrastInk(fill, "#14141f", "#ffffff"),
+                outline: overrides[k] ? mix(fill, contrastInk(surface, "#000000", "#ffffff"), 0.25) : mix(surface, accent, 0.75),
+            };
+        }
+        return {
+            ink: this.adaptiveInk(),
+            muted,
+            track,
+            // Opaque and quieter than any class fill: the running share before a row is context.
+            prior: mix(track, muted, theme === "dark" ? 0.22 : 0.1),
+            rule: mix(surface, contrastInk(surface, "#000000", "#ffffff"), 0.12),
+            accent: neonColorFor(accent, this.codex),
+            hc: false, hcBg: surface, fontSize, cls,
+        };
+    }
+
+    /** Excluded-category count and completeness, above the classes. A display
+     *  fold never clears these: they describe the received population. */
+    private renderAbcNotices(excluded: number, completeness: AbcCompleteness, received: number, measureName: string,
+        hc: ReturnType<typeof applyHighContrast>): void {
+        const lines: Array<[string, boolean]> = [];
+        if (completeness === "partial") lines.push([this.t("Abc_Notice_Partial"), true]);
+        if (completeness === "unverified") lines.push([this.t("Abc_Notice_Unverified", this.abcCount(received), this.abcCount(ABC_ROW_CAP)), true]);
+        if (excluded > 0) lines.push([excluded === 1 ? this.t("Abc_Notice_ExcludedOne", measureName)
+            : this.t("Abc_Notice_Excluded", this.abcCount(excluded), measureName), false]);
+        if (!lines.length) return;
+        const box = document.createElement("div");
+        box.className = "tb-abc-notices";
+        box.setAttribute("role", "status");
+        const strong = hc.active ? this.highContrastForeground : this.adaptiveInk();
+        const muted = hc.active ? this.highContrastForeground : mutedInk(this.adaptiveInk(), this.surfaceHex);
+        for (const [text, prominent] of lines) {
+            const line = document.createElement("div");
+            line.className = prominent ? "tb-abc-notice tb-abc-notice-strong" : "tb-abc-notice";
+            line.textContent = text;
+            line.style.color = prominent ? strong : muted;
+            box.appendChild(line);
+        }
+        this.abcLayer.appendChild(box);
+    }
+
+    /** Selection for a class, fold or item mark. A group selects the ARRAY of its
+     *  members' real identities (never the first member, never an invented id);
+     *  Ctrl/Meta adds to the selection exactly as a Time breakdown row does. The context
+     *  menu takes one identity in this API, so a group opens the visual's root menu.
+     *  Interactions follow the host's allowInteractions, like the rows. */
+    private bindAbcMark(node: HTMLElement, mark: AbcMark, idOf: (index: number) => ISelectionId, describedBy: string): void {
+        node.tabIndex = 0;
+        node.setAttribute("role", "button");
+        // The accessible name carries the tooltip's figures; the rule and data lines, shared
+        // by every mark, are its accessible description (the hidden abcDescription node).
+        node.setAttribute("aria-describedby", describedBy);
+        const rule = this.t("Abc_Tip_Rule"), data = this.t("Abc_Tip_Data");
+        const figures = mark.tooltip.filter(([k]) => k !== rule && k !== data).map(([k, v]) => `${k} ${v}`);
+        node.setAttribute("aria-label", figures.length ? `${mark.label}: ${figures.join(", ")}` : mark.label);
+        node.dataset.abcClass = mark.cls;
+        node.dataset.abcKind = mark.kind;
+        node.dataset.abcName = mark.name;
+        node.classList.add("tb-abc-mark");
+        const selectionOf = (): ISelectionId[] => mark.members.map(idOf);
+        this.abcMarkKeys.set(node, selectionOf().map(id => String((id as ISelectionId & { getKey?: () => string }).getKey?.() ?? "")));
+        const interactive = () => this.host.allowInteractions !== false;
+        const select = (multi: boolean) => {
+            if (interactive() && mark.members.length) {
+                this.selectionManager.select(selectionOf(), multi).then(ids => this.applySelection(ids as ISelectionId[]));
+            }
+        };
+        const menu = (x: number, y: number) => {
+            if (!interactive()) return;
+            const target = mark.kind === "item" && mark.members.length === 1 ? idOf(mark.members[0]) : {} as ISelectionId;
+            this.selectionManager.showContextMenu(target, { x, y });
+        };
+        const showTip = (x: number, y: number) => this.tooltipService.show({
+            coordinates: [x, y],
+            isTouchEvent: false,
+            dataItems: mark.tooltip.map(([displayName, value]) => ({ displayName, value })),
+            identities: mark.kind === "item" ? mark.members.map(idOf) : [],
+        });
+        this.listenAbc(node, "mousemove", (e: MouseEvent) => showTip(e.clientX, e.clientY));
+        this.listenAbc(node, "mouseleave", () => this.tooltipService.hide({ isTouchEvent: false, immediately: false }));
+        // Keyboard: focus opens the same host tooltip, anchored at the mark's bottom centre;
+        // blur closes it.
+        this.listenAbc(node, "focus", () => {
+            const rect = node.getBoundingClientRect();
+            showTip(rect.left + rect.width / 2, rect.bottom);
+        });
+        this.listenAbc(node, "blur", () => this.tooltipService.hide({ isTouchEvent: false, immediately: true }));
+        this.listenAbc(node, "click", (e: MouseEvent) => {
+            select(e.ctrlKey || e.metaKey);
+            e.stopPropagation();
+        });
+        this.listenAbc(node, "contextmenu", (e: MouseEvent) => {
+            menu(e.clientX, e.clientY);
+            e.preventDefault();
+            e.stopPropagation();
+        });
+        this.listenAbc(node, "keydown", (e: KeyboardEvent) => {
+            if (e.key === "Enter" || e.key === " ") {
+                select(e.ctrlKey || e.metaKey);
+            } else if (e.key === "Escape") {
+                // As on a Time breakdown row: Escape clears the selection (and the tooltip).
+                this.tooltipService.hide({ isTouchEvent: false, immediately: true });
+                this.selectionManager.clear().then(() => this.applySelection());
+            } else if (e.key === "ContextMenu" || (e.shiftKey && e.key === "F10")) {
+                const rect = node.getBoundingClientRect();
+                menu(rect.x + rect.width / 2, rect.y + rect.height / 2);
+            } else {
+                return;
+            }
+            e.preventDefault();
+            e.stopPropagation();
+        });
+    }
+
+    /** One centred explanatory state (binding, data or settings problem). */
+    private renderAbcState(message: string, hc: ReturnType<typeof applyHighContrast>): void {
+        const state = document.createElement("div");
+        state.className = "tb-abc-state";
+        state.setAttribute("role", "status");
+        const text = document.createElement("div");
+        text.className = "tb-abc-state-text";
+        text.textContent = message;
+        text.style.color = hc.active ? this.highContrastForeground : mutedInk(this.adaptiveInk(), this.surfaceHex);
+        state.appendChild(text);
+        this.abcLayer.appendChild(state);
+    }
+
     public getFormattingModel(): powerbi.visuals.FormattingModel {
         this.formattingSettings.codexTheme.reveal();
         return this.formattingSettingsService.buildFormattingModel(this.formattingSettings);
@@ -1179,6 +1586,7 @@ export class Visual implements IVisual {
         this.selectionManager.registerOnSelectCallback(() => {});
         this.cornerSignature?.destroy();
         this.cornerSignature = null;
+        this.clearAbc();
         this.container?.selectAll("*").on(".timeBreakdown", null).remove();
         this.svg?.remove();
         this.scrollContainer?.remove();

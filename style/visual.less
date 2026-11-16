@@ -7,3 +7,484 @@
 .time-breakdown {
     display: block;
 }
+
+/* ─── ABC Classification (#1140, ported from pbiProgressBarCard fb3b3d8) — every rule
+   is scoped under a .tb-abc-* class, so no Time breakdown element can match it. */
+// The ABC layer: an HTML box over the SVG surface (background and border stay on the
+// SVG, edge to edge). Its own padding is the content inset: 8px 12px, the Time
+// breakdown rows' top margin and side margins.
+.tb-abc-layer {
+    position: absolute;
+    left: 0;
+    box-sizing: border-box;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    overflow-y: auto;
+    font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.tb-abc-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    min-height: 0;
+    padding: 20px;
+    box-sizing: border-box;
+    text-align: center;
+
+    .tb-abc-state-text {
+        font-size: 12px;
+        line-height: 1.5;
+        max-width: 300px;
+        overflow-wrap: anywhere;
+        text-wrap: balance;
+    }
+}
+
+.tb-abc-notices {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 2px 2px 10px;
+    font-size: 11px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+
+    .tb-abc-notice-strong {
+        font-weight: 700;
+    }
+}
+
+// The ABC accessible description: read through aria-describedby, never painted.
+.tb-abc-sr {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+}
+
+.tb-abc {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 4px 2px 6px;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum";
+}
+
+.tb-abc-mark {
+    cursor: pointer;
+    border-radius: 4px;
+
+    &:focus-visible {
+        outline: 2px solid var(--tb-abc-focus, currentColor);
+        outline-offset: 2px;
+    }
+}
+
+.tb-abc-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 auto;
+    border-radius: 3px;
+    font-weight: 700;
+    line-height: 1;
+    box-sizing: border-box;
+
+    // High contrast B: the letter sits on an opaque plate inside a 3px hatch frame.
+    &.tb-abc-chip-hatched {
+        position: relative;
+
+        .tb-abc-chip-letter {
+            position: absolute;
+            inset: 3px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 1px;
+        }
+    }
+}
+
+/* A: Split Share Bars */
+.tb-abc-split {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.tb-abc-split-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.tb-abc-split-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    flex-wrap: wrap;
+    column-gap: 12px;
+    row-gap: 2px;
+    min-width: 0;
+
+    // A narrow card wraps the total under the title, and each wraps between words;
+    // neither is ever cut (a truncated "40 items total" would misstate the count).
+    .tb-abc-split-title,
+    .tb-abc-split-total {
+        min-width: 0;
+        line-height: 1.25;
+    }
+}
+
+.tb-abc-split-bar {
+    display: flex;
+    gap: 2px;
+    min-width: 0;
+}
+
+.tb-abc-seg {
+    display: flex;
+    align-items: center;
+    min-width: 3px;
+    height: 100%;
+    border-radius: 3px;
+    overflow: hidden;
+    box-sizing: border-box;
+
+    .tb-abc-seg-label {
+        padding-left: 8px;
+        white-space: nowrap;
+        line-height: 1.2;
+    }
+}
+
+// Outside labels: each hangs under its own segment, right edge at the segment end; a
+// clashing label drops a tier (top/height of the label and its leader set by the renderer).
+.tb-abc-seg-outs {
+    position: relative;
+    min-height: 1.6em;
+
+    .tb-abc-seg-out {
+        position: absolute;
+        top: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding-top: 7px;
+        white-space: nowrap;
+    }
+
+    .tb-abc-seg-tick {
+        position: absolute;
+        top: 0;
+        width: 1px;
+        height: 6px;
+    }
+}
+
+.tb-abc-legend {
+    display: grid;
+    gap: 10px 16px;
+    padding-top: 4px;
+
+    .tb-abc-legend-item {
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+        min-width: 0;
+        padding: 2px;
+    }
+
+    .tb-abc-legend-head {
+        display: flex;
+        align-items: center;
+        gap: 7px;
+        margin-bottom: 2px;
+    }
+
+    .tb-abc-legend-line {
+        line-height: 1.35;
+    }
+
+    .tb-abc-nowrap {
+        white-space: nowrap;
+    }
+}
+
+/* B: Class-Marked Rows */
+// Fallback (no CSS subgrid): each row is its own grid. Minimums sum to the narrowest
+// card the overlap check covers (240px wide): the name and track give way first, the
+// Share and Running numbers (sized from the font by the renderer) never do.
+.tb-abc-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 0 2px;
+}
+
+.tb-abc-row {
+    display: grid;
+    grid-template-columns: auto minmax(40px, 1.4fr) minmax(24px, 1fr) var(--tb-abc-num, 48px) var(--tb-abc-num, 50px);
+    align-items: center;
+    column-gap: 8px;
+    min-height: 26px;
+    padding: 1px 0;
+}
+
+.tb-abc-rows-compact .tb-abc-row {
+    grid-template-columns: auto minmax(40px, 1.4fr) minmax(24px, 1fr) var(--tb-abc-num, 48px);
+}
+
+// Stacked (name column would be under ~6em): each name on its own line above its track,
+// wrapping between words, never cut to a letter. No name column; placement set inline.
+.tb-abc-rows-stacked .tb-abc-row {
+    grid-template-columns: auto minmax(24px, 1fr) var(--tb-abc-num, 48px) var(--tb-abc-num, 50px);
+    row-gap: 2px;
+    padding: 3px 0;
+}
+
+.tb-abc-rows-stacked.tb-abc-rows-compact .tb-abc-row {
+    grid-template-columns: auto minmax(24px, 1fr) var(--tb-abc-num, 48px);
+}
+
+.tb-abc-rows-stacked .tb-abc-row .tb-abc-name {
+    white-space: normal;
+    text-overflow: clip;
+    line-height: 1.2;
+}
+
+// Subgrid: the list owns the columns (set inline by the renderer: chip, name
+// fit-content(34%), track minmax(72px, 1fr), Share, Running), every row inherits
+// them, so every track starts at one x and the cut-off guides run straight down.
+.tb-abc-rows.tb-abc-rows-grid {
+    display: grid;
+    column-gap: 8px;
+    row-gap: 2px;
+
+    .tb-abc-row,
+    .tb-abc-fold-rule {
+        grid-column: 1 / -1;
+    }
+
+    .tb-abc-row {
+        grid-template-columns: subgrid;
+    }
+
+    .tb-abc-cut-guide {
+        grid-column: 3;
+        justify-self: start;
+        width: 0;
+        border-left: 1px dashed;
+        pointer-events: none;
+        z-index: 1;
+    }
+}
+
+.tb-abc-row-head {
+    min-height: 18px;
+    align-items: end;
+}
+
+.tb-abc-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.tb-abc-num {
+    text-align: right;
+    white-space: nowrap;
+}
+
+.tb-abc-scale {
+    position: relative;
+    height: 14px;
+
+    .tb-abc-scale-tick {
+        position: absolute;
+        bottom: 0;
+        white-space: nowrap;
+        line-height: 1.2;
+    }
+}
+
+.tb-abc-track {
+    position: relative;
+    border-radius: 5px;
+    overflow: hidden;
+
+    .tb-abc-prior,
+    .tb-abc-own {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+    }
+
+    .tb-abc-own {
+        min-width: 2px;
+        border-radius: 2px;
+        box-sizing: border-box;
+    }
+
+    .tb-abc-cut {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 0;
+        border-left: 1px dashed;
+    }
+}
+
+.tb-abc-fold-rule {
+    height: 1px;
+    margin: 4px 0;
+}
+
+/* C: Class Rows, Twin Bars */
+.tb-abc-twin {
+    display: flex;
+    flex-direction: column;
+}
+
+.tb-abc-twin-head {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0 2px 2px;
+}
+
+.tb-abc-twin-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    padding: 10px 2px;
+    border-top: 1px solid transparent;
+}
+
+.tb-abc-twin-body {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    min-width: 0;
+}
+
+.tb-abc-twin-title {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    min-width: 0;
+    white-space: nowrap;
+    line-height: 1.25;
+}
+
+// Track and its share label share a line while both fit; on a narrow card the
+// label drops under the track and may wrap between words ("82.4%" / "of value"),
+// never inside one, and it is never cut.
+.tb-abc-twin-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 2px;
+
+    .tb-abc-twin-track {
+        flex: 1 1 40px;
+        min-width: 40px;
+    }
+}
+
+.tb-abc-twin-track {
+    position: relative;
+    border-radius: 5px;
+    overflow: hidden;
+
+    .tb-abc-twin-fill {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        min-width: 2px;
+        border-radius: 3px;
+        box-sizing: border-box;
+    }
+}
+
+// One label width for both lines of a class so the value and item tracks end at
+// the same x and their lengths compare on one scale.
+.tb-abc-twin-label {
+    flex: 0 0 auto;
+    min-width: min(8.5em, 100%);
+    text-align: right;
+    line-height: 1.25;
+    white-space: nowrap;
+}
+
+// Under: the label cannot sit beside a track of 40% of the row, so it takes its own line
+// under the track (the renderer decides once for all rows; tracks keep one scale).
+.tb-abc-twin.tb-abc-twin-under {
+    .tb-abc-twin-line {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .tb-abc-twin-line .tb-abc-twin-track {
+        flex: none;
+        width: 100%;
+    }
+
+    .tb-abc-twin-label {
+        align-self: flex-end;
+        min-width: 0;
+    }
+}
+
+// Stacked: even a line of its own in the body is too narrow, so the multiple moves up
+// beside the class title and the lines take the row's full width.
+.tb-abc-twin.tb-abc-twin-stacked {
+    .tb-abc-twin-row {
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        row-gap: 6px;
+    }
+
+    .tb-abc-twin-top {
+        display: flex;
+        align-items: center;
+        column-gap: 10px;
+        min-width: 0;
+    }
+
+    .tb-abc-twin-top .tb-abc-twin-title {
+        flex: 1 1 auto;
+    }
+
+    .tb-abc-twin-top .tb-abc-twin-multiple {
+        flex: none;
+    }
+}
+
+.tb-abc-twin-multiple {
+    text-align: right;
+    min-width: 3.2em;
+    line-height: 1;
+    letter-spacing: -0.01em;
+}
+
+.tb-abc-twin-foot {
+    padding: 8px 2px 0;
+    line-height: 1.4;
+}

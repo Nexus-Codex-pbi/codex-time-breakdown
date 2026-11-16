@@ -27,5 +27,18 @@ plus high contrast wide and light tiny 190x360 = 108.
 | `node tests/schema_check.cjs <main-sha>` | capabilities.json is additive: roles and mappings deep-equal, no pre-existing object or property changed, schema valid. |
 | `bash tests/package_check.sh` | Builds HEAD and main packages and compares them; the harness sentinel must be absent. |
 
+## ABC Classification (Phase 1)
+
+| Script | What it proves |
+| --- | --- |
+| `python3 tests/abc_tests.py [--only B07,S04] [--json OUT]` | The 66 named cases (ported from pbiProgressBarCard fb3b3d8, adapted to Time Breakdown's roles, plus R07). Expected classes come from the independent reference `abc_reference.py`; pure cases call `src/abc.ts` through `abc_pure.cjs`. |
+| `bash tests/abc_mutations.sh` | 36 one-line defects (32 ported, 4 Time Breakdown); the cases named for each must fail. Needs a clean `src`. |
+| `python3 tests/overlap_check.py [OUT.json]` | 3 styles x 6 fixtures x light/dark/HC x narrow/wide: no text overlap, horizontal clip, truncated number or bad geometry (receipt in `$TB_OUT`). |
+| `python3 tests/abc_render.py [--out DIR]` | Screenshots of every style and edge state (default `$TB_OUT/abc-screenshots`). |
+
+Ranking value: the Total when exactly one Total column is bound; otherwise the row's sum of
+its bound segments (a row with any blank/text/non-finite segment is excluded and counted;
+any negative reading rejects the classification). Sort Order is ignored.
+
 Regenerate baselines only from main's source (`render.py --out tests/baselines`, then
 `make_manifest.py`); a baseline rendered from a feature branch proves nothing.

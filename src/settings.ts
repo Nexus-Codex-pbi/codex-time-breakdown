@@ -292,6 +292,132 @@ export class AxisSettingsCard extends formattingSettings.SimpleCard {
     ];
 }
 
+/**
+ * Display Mode Card (ABC Classification, card #1140, ported from Progress Bar Card
+ * feat/abc-classification @ fb3b3d8). Additive: a saved report from before this card
+ * has no `displayMode` object and resolves to Time breakdown, exactly as an invalid
+ * persisted value does (see resetUnknownEnums below).
+ */
+const MODE_ITEMS = [
+    { displayName: "Time breakdown", value: "timeBreakdown" },
+    { displayName: "ABC Classification", value: "abc" }
+];
+const STYLE_ITEMS = [
+    { displayName: "Split share bars", value: "split" },
+    { displayName: "Class-marked rows", value: "rows" },
+    { displayName: "Twin bars", value: "twin" }
+];
+const BOUNDARY_ITEMS = [
+    { displayName: "By share before item", value: "before" },
+    { displayName: "By share after item", value: "after" }
+];
+
+export class DisplayModeCard extends FormattingSettingsCard {
+    mode = new formattingSettings.ItemDropdown({
+        name: "mode",
+        displayName: "Mode",
+        description: "Time breakdown: one stacked bar per category. ABC Classification: rank categories by their Total (or, without a Total, the sum of their segments) and class them by cumulative share",
+        items: MODE_ITEMS,
+        value: MODE_ITEMS[0]
+    });
+
+    name: string = "displayMode";
+    displayName: string = "Display mode";
+    slices: FormattingSettingsSlice[] = [this.mode];
+}
+
+/**
+ * ABC Classification Card. Shown only in ABC mode; hiding a card or slice never
+ * clears its persisted value, so toggling mode or style keeps every setting.
+ * Class colours default to "" = the theme's accent ramp (never a segment colour);
+ * a chosen colour overrides that class only.
+ */
+export class AbcSettingsCard extends FormattingSettingsCard {
+    style = new formattingSettings.ItemDropdown({
+        name: "style",
+        displayName: "Style",
+        description: "Split share bars: share of items over share of value. Class-marked rows: ranked rows with class and running share. Twin bars: one row per class with its concentration",
+        items: STYLE_ITEMS,
+        value: STYLE_ITEMS[0]
+    });
+
+    aCut = new formattingSettings.NumUpDown({
+        name: "aCut",
+        displayName: "Class A cumulative cutoff (%)",
+        description: "Cumulative share of value that closes class A (between 0 and the B cutoff)",
+        value: 80
+    });
+
+    bCut = new formattingSettings.NumUpDown({
+        name: "bCut",
+        displayName: "Class B cumulative cutoff (%)",
+        description: "Cumulative share of value that closes class B (between the A cutoff and 100)",
+        value: 95
+    });
+
+    rowLimit = new formattingSettings.NumUpDown({
+        name: "rowLimit",
+        displayName: "Individual rows before folding",
+        description: "Class-marked rows: how many ranked rows show individually (a whole number from 1 to 500) before the rest fold into one row per class",
+        value: 6,
+        options: {
+            minValue: { type: powerbi.visuals.ValidatorType.Min, value: 1 },
+            maxValue: { type: powerbi.visuals.ValidatorType.Max, value: 500 },
+        }
+    });
+
+    boundaryRule = new formattingSettings.ItemDropdown({
+        name: "boundaryRule",
+        displayName: "Classify crossing item",
+        description: "Before: the item that crosses a cutoff stays in the class it completes. After: it joins the next class when its own share takes the running total past the cutoff",
+        items: BOUNDARY_ITEMS,
+        value: BOUNDARY_ITEMS[0]
+    });
+
+    aColor = new formattingSettings.ColorPicker({
+        name: "aColor",
+        displayName: "Class A colour",
+        description: "Leave empty for the theme accent ramp",
+        value: { value: "" }
+    });
+
+    bColor = new formattingSettings.ColorPicker({
+        name: "bColor",
+        displayName: "Class B colour",
+        description: "Leave empty for the theme accent ramp",
+        value: { value: "" }
+    });
+
+    cColor = new formattingSettings.ColorPicker({
+        name: "cColor",
+        displayName: "Class C colour",
+        description: "Leave empty for the theme accent ramp",
+        value: { value: "" }
+    });
+
+    name: string = "abcSettings";
+    displayName: string = "ABC Classification";
+    slices: FormattingSettingsSlice[] = [
+        this.style,
+        this.aCut,
+        this.bCut,
+        this.boundaryRule,
+        this.rowLimit,
+        this.aColor,
+        this.bColor,
+        this.cColor
+    ];
+}
+
+/** An ItemDropdown resolves a persisted value with items.find and leaves `value`
+ *  undefined when it is absent or unknown (feedback_pbi_dropdown_enum_shrink_undefined);
+ *  put the declared default back so every reader sees a real item. */
+function resetUnknown(slice: formattingSettings.ItemDropdown, items: Array<{ displayName: string; value: string }>, fallback: number): void {
+    const current = slice.value?.value;
+    const match = items.find(item => item.value === current);
+    slice.value = match ?? items[fallback];
+}
+
 export class VisualFormattingSettingsModel extends FormattingSettingsModel {
     cardSignature = new CardSignatureSettings();
     titleSettings = new TitleSettings();
@@ -321,7 +447,37 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
 
     licence = new LicenceSettings();
 
-    cards = [this.titleSettings, this.timeBreakdownCard, this.axisSettingsCard, this.background,
+    displayModeCard = new DisplayModeCard();
+    abcSettingsCard = new AbcSettingsCard();
+
+    /** True when the (reset) Display Mode is ABC Classification. */
+    get isAbc(): boolean {
+        return this.displayModeCard.mode.value?.value === "abc";
+    }
+
+    /**
+     * Call right after populateFormattingSettingsModel. Missing or unknown
+     * mode/style/boundary values fall back to their defaults (mode: Time breakdown).
+     * Visibility then follows the mode, and ONLY in ABC mode does anything change:
+     * the ABC card shows, Axis Titles and the Time Breakdown groups ABC never reads
+     * hide. ABC reads Category label font (its size) and Value unit (when set).
+     * Visibility never touches a persisted value.
+     */
+    resetUnknownEnums(): void {
+        resetUnknown(this.displayModeCard.mode, MODE_ITEMS, 0);
+        resetUnknown(this.abcSettingsCard.style, STYLE_ITEMS, 0);
+        resetUnknown(this.abcSettingsCard.boundaryRule, BOUNDARY_ITEMS, 0);
+        const abc = this.isAbc;
+        this.abcSettingsCard.visible = abc;
+        this.abcSettingsCard.rowLimit.visible = this.abcSettingsCard.style.value?.value === "rows";
+        if (!abc) return;   // Time breakdown: every pre-existing card, group and slice exactly as on main
+        this.axisSettingsCard.visible = false;
+        const tb = this.timeBreakdownCard;
+        for (const group of tb.groups) group.visible = group.name === "tbLabels";
+        for (const slice of [tb.categoryColor, tb.showSegmentLabels, tb.showSegmentValues, tb.valueFont]) slice.visible = false;
+    }
+
+    cards = [this.titleSettings, this.displayModeCard, this.abcSettingsCard, this.timeBreakdownCard, this.axisSettingsCard, this.background,
         this.codexTheme, this.cardSignature, this.visualBorder,
 
         this.licence
