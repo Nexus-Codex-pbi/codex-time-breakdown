@@ -51,6 +51,29 @@ MAIN_REF = 'd0280c1'
 TB_DEFAULTS = {'top': 8, 'right': 12, 'bottom': 0, 'left': 12}
 ABC_DEFAULTS = {'top': 8, 'right': 12, 'bottom': 8, 'left': 12}
 SIDES = ('top', 'right', 'bottom', 'left')
+STROKE = 4   # the default card signature's corner-bracket thickness (fix round 1, F1)
+
+
+def hold_request(req, defaults):
+    """F1: the starvation rule sees every moved side raised to the stroke."""
+    return {k: (req[k] if req[k] == defaults[k] else max(req[k], STROKE)) for k in SIDES}
+
+
+def hold_axis(va, vb, ra, rb, da, db):
+    """Fix round 1 (F1) rule for one axis: a side requested off its default (da/db) is held at the
+    stroke; where the starvation rule yielded the axis (va + vb < ra + rb) the held side takes its
+    room from the opposite side, down to that side's own floor."""
+    fa, fb = (STROKE if ra != da else 0), (STROKE if rb != db else 0)
+    yielded = va + vb < (max(ra, fa) if ra != da else ra) + (max(rb, fb) if rb != db else rb)
+    if va < fa:
+        need, va = fa - va, fa
+        if yielded:
+            vb = max(fb, vb - need)
+    if vb < fb:
+        need, vb = fb - vb, fb
+        if yielded:
+            va = max(fa, va - need)
+    return va, vb
 MIN_W, MIN_H = 120, 60
 LADDER = (260, 200, 140)
 CASES = []
@@ -253,9 +276,14 @@ def p01(rig):
     b = render_set(rig, rig.bundle, jobs, False, root / 'absent')
     c = render_set(rig, rig.bundle, jobs, True, root / 'explicit-default')
     bad = []
+    # fix round 1: the ABC mode itself changed after the padding head (palette, F5 percentages,
+    # F10 tab stops, F2 shedding), so ABC cases compare absent vs explicit default AT HEAD; the
+    # legacy cases still compare against the pre-padding head (saved reports' pixels).
+    legacy_names = {j[0] for j in jobs if j[5] is TB_DEFAULTS}
     for name in a:
-        for label, other in (('absent', b), ('explicit', c)):
-            ra, rb = a[name], other[name]
+        pairs = (('absent', a[name], b[name]), ('explicit', a[name], c[name])) if name in legacy_names \
+            else (('absent=explicit (head)', b[name], c[name]),)
+        for label, ra, rb in pairs:
             for r in (ra, rb):
                 if r.get('exception') or r.get('pageErrors') or r.get('renderingFailed'):
                     bad.append(f'{label} {name} finding {r.get("exception") or r.get("pageErrors") or r.get("failedDetail")}')
@@ -263,16 +291,17 @@ def p01(rig):
                 bad.append(f'{label} {name} DOM')
             if ra.get('pngSha256') != rb.get('pngSha256'):
                 bad.append(f'{label} {name} PNG')
-    check(not bad, f'{len(bad)} differences vs {PAD_BASE}: {bad[:6]}')
-    legacy = sum(1 for j in jobs if j[5] is TB_DEFAULTS)
-    return f'{len(jobs)} cases ({legacy} legacy, {len(jobs) - legacy} ABC) x (absent, explicit default) identical to {PAD_BASE} in DOM and PNG bytes'
+    check(not bad, f'{len(bad)} differences: {bad[:6]}')
+    legacy = len(legacy_names)
+    return (f'{len(jobs)} cases: {legacy} legacy x (absent, explicit default) identical to {PAD_BASE} in DOM and PNG bytes; '
+            f'{len(jobs) - legacy} ABC: absent identical to explicit default at head (ABC changed in fix round 1)')
 
 
 # ─── P02 (T2) ───────────────────────────────────────────────────────
 
 @case('P02', 'T2: each side x mode x N in {0,8,32} moves that content edge by exactly N, others still')
 def p02(rig):
-    bad, checks, skipped = [], 0, []
+    bad, checks, skipped, f3_yields = [], 0, [], []
     for name in modes():
         for vp in ('narrow', 'wide'):
             zero = {s: 0 for s in SIDES}
@@ -284,6 +313,15 @@ def p02(rig):
             bottom_ok = g0['overflow'] or g0.get('fill')
             if not bottom_ok:
                 skipped.append(f'{name} {vp}')
+            # fix round 1 (F1): a side moved off its mode default is held at the stroke extent
+            # (the default corner bracket: 4 px on every side, mirrored), so 0 applies as 4 and the
+            # edge moves by applied(N) - applied(0); a side AT its default is never held
+            defaults = TB_DEFAULTS if surface == 'tb' else ABC_DEFAULTS
+            applied = lambda s, v: v if v == defaults[s] else max(v, STROKE)
+            natural = None
+            if surface == 'tb':
+                mode_mount(rig, name, pad(**dict(zero, top=8)), vp)
+                natural = (rig.geom(surface)['title'] or {}).get('top')
             for side in SIDES:
                 for n in (0, 8, 32):
                     mode_mount(rig, name, pad(**dict(zero, **{side: n})), vp)
@@ -291,21 +329,29 @@ def p02(rig):
                     for s in SIDES:
                         if s == 'bottom' and not bottom_ok:
                             continue
-                        want = g0['gap'][s] + (n if s == side else 0)
+                        want = g0['gap'][s] + ((applied(s, n) - applied(s, 0)) if s == side else 0)
                         tol = 1.0 if (s == 'bottom' and surface == 'abc' and g['overflow'] and not g.get('fill')) else 0.01
                         checks += 1
+                        if surface == 'abc' and s == side and g0['gap'][s] - tol <= g['gap'][s] < want - tol:
+                            # F3: the moved side yielded before the content changed state (recorded)
+                            f3_yields.append(f'{name} {vp} {side}={n}: {g["gap"][s] - g0["gap"][s]:.0f} of {want - g0["gap"][s]:.0f}')
+                            continue
                         if abs(g['gap'][s] - want) > tol:
                             bad.append(f'{name} {vp} {side}={n}: {s} gap {g["gap"][s]:.2f}, want {want:.2f}')
                     if surface == 'tb' and g0['title'] and g['title']:
                         # the title moves with left and with top (top clamp: baseline never above
                         # its font size, so below 4 px the title stops at top - 4)
-                        tl = g0['title']['left'] + (n if side == 'left' else 0)
-                        tt = g0['title']['top'] + ((max(n - 8, -4) + 4) if side == 'top' else 0)
+                        tl = g0['title']['left'] + ((applied('left', n) - applied('left', 0)) if side == 'left' else 0)
+                        req_top = n if side == 'top' else 0
+                        tt = natural + max(applied('top', req_top) - 8, -4)
+                        if req_top != defaults['top']:
+                            tt = max(tt, STROKE)   # a moved top never puts the title under the top stroke
                         checks += 1
                         if abs(g['title']['left'] - tl) > 0.01 or abs(g['title']['top'] - tt) > 0.01:
                             bad.append(f'{name} {vp} {side}={n}: title at {g["title"]}, want left {tl} top {tt}')
     check(not bad, f'{len(bad)} problems: {bad[:6]}')
-    return f'{checks} edge checks exact (6 modes x 2 sizes x 4 sides x 3 values); bottom not content-defined (card taller than its content) in {skipped}'
+    return (f'{checks} edge checks exact (6 modes x 2 sizes x 4 sides x 3 values; zero sides held at the 4 px stroke, F1); '
+            f'bottom not content-defined (card taller than its content) in {skipped}; ABC side yielded (F3) in {f3_yields}')
 
 
 # ─── P03 (T3) ───────────────────────────────────────────────────────
@@ -482,7 +528,7 @@ def p04(rig):
     rig.mount(fx['three-seg']['rows'], {}, 'light', 'wide')
     today = rig.page.evaluate(EMPTY_CLICK)
     check(today['hit'] == 'time-breakdown-bg', f'empty-space reference click hit {today["hit"]}')
-    bad, n = [], 0
+    bad, n, yielded = [], 0, []
     p = {s: 32 for s in SIDES}
     for name in modes():
         for vp in ('narrow', 'wide'):
@@ -492,11 +538,19 @@ def p04(rig):
                 bad.append(f'{name} {vp}: root padding {g["root"]["padding"]} margin {g["root"]["margin"]}')
             if [round(v, 2) for v in g['root']['rect']] != [round(v, 2) for v in g['root']['containerRect']]:
                 bad.append(f'{name} {vp}: scroll box {g["root"]["containerRect"]} does not fill the root {g["root"]["rect"]}')
+            strips = p
             if surface == 'abc' and g['pad'] != p:
-                bad.append(f'{name} {vp}: layer padding {g["pad"]}, want 32 each side')
+                # fix round 1 (F3): padding yields before the content changes state (here a Rows
+                # list that already scrolls at the default padding would scroll further); the strips
+                # are then the applied sides, which must still exceed the defaults
+                if all(ABC_DEFAULTS[k] < g['pad'][k] < 32 for k in SIDES):
+                    yielded.append(f'{name} {vp} {g["pad"]}')
+                    strips = g['pad']
+                else:
+                    bad.append(f'{name} {vp}: layer padding {g["pad"]}, want 32 each side (or a yield above the defaults)')
             if surface == 'tb' and g['translate'] != [20, 24]:
                 bad.append(f'{name} {vp}: content translate {g["translate"]}, want [20, 24]')
-            r = rig.page.evaluate(STRIPS, p)
+            r = rig.page.evaluate(STRIPS, strips)
             for side in SIDES + ('root',):
                 n += 1
                 s = r[side]
@@ -511,7 +565,8 @@ def p04(rig):
                 if s['clickEffects'] != today['effects']:
                     bad.append(f'{name} {vp} {side}: click effects {s["clickEffects"]} != empty-space click today {today["effects"]}')
     check(not bad, f'{len(bad)} problems: {bad[:6]}')
-    return f'{n} contextmenu dispatches (6 modes x 2 sizes x 4 strips + root) reached showContextMenu once each; strip clicks == empty-space click today {today["effects"]}'
+    return (f'{n} contextmenu dispatches (6 modes x 2 sizes x 4 strips + root) reached showContextMenu once each; strip clicks == empty-space click today {today["effects"]}; '
+            f'padding 32 yielded (F3) in {yielded}')
 
 
 # ─── P05 (T5) ───────────────────────────────────────────────────────
@@ -550,7 +605,7 @@ def tb_floor(width):
 @case('P05', 'T5: starvation rule: TB never crosses its ladder rung; ABC keeps min(120x60, today); never below today')
 def p05(rig):
     fx = render.load_fixtures()
-    bad, n = [], 0
+    bad, n, f3_yields = [], 0, []
     requests = [{s: 64 for s in SIDES}, {'top': 0, 'right': 64, 'bottom': 40, 'left': 10}, {'top': 30, 'right': 0, 'bottom': 0, 'left': 30}]
     # Time breakdown: left read back from the translate, the ladder state (visible non-tick texts)
     # must equal the default render's at the same width
@@ -558,12 +613,16 @@ def p05(rig):
         for req in requests:
             rig.mount(fx['styled-a']['rows'], render.deep_merge(fx['styled-a'].get('objects', {}), pad(**req)), 'light', (w, h))
             g = rig.geom('tb')
-            left, right = yield_axis(req['left'], req['right'], w, 24, tb_floor(w))
+            hq = hold_request(req, TB_DEFAULTS)
+            left, right = yield_axis(hq['left'], hq['right'], w, 24, tb_floor(w))
+            # fix round 1 (F1): sides moved off their default are then held at the 4 px stroke
+            left, right = hold_axis(left, right, req['left'], req['right'], TB_DEFAULTS['left'], TB_DEFAULTS['right'])
+            top_want, _ = hold_axis(req['top'], req['bottom'], req['top'], req['bottom'], TB_DEFAULTS['top'], TB_DEFAULTS['bottom'])
             got_left = g['translate'][0] + 12 if g['translate'] else 12
             got_top = g['translate'][1] + 8 if g['translate'] else 8
             n += 1
-            if got_left != left or got_top != req['top']:
-                bad.append(f'tb {w}x{h} {req}: left/top {got_left}/{got_top}, rule says {left}/{req["top"]}')
+            if got_left != left or got_top != top_want:
+                bad.append(f'tb {w}x{h} {req}: left/top {got_left}/{got_top}, rule says {left}/{top_want}')
             if req['left'] + req['right'] > 24 and left + right < 24:
                 bad.append(f'tb {w}x{h} {req}: reference yields below 24')
             # the padded card lays out like a default card as wide as its content box plus today's
@@ -585,12 +644,21 @@ def p05(rig):
                 rig.mount(fixture['rows'], render.deep_merge(objects, pad(**req)), 'light', (w, h))
                 g = rig.geom('abc')
                 room_w, room_h = g['border']['w'], g['border']['h']
-                left, right = yield_axis(req['left'], req['right'], room_w, 24, MIN_W)
-                top, bottom = yield_axis(req['top'], req['bottom'], room_h, 16, MIN_H)
+                hq = hold_request(req, ABC_DEFAULTS)
+                left, right = yield_axis(hq['left'], hq['right'], room_w, 24, MIN_W)
+                top, bottom = yield_axis(hq['top'], hq['bottom'], room_h, 16, MIN_H)
+                left, right = hold_axis(left, right, req['left'], req['right'], ABC_DEFAULTS['left'], ABC_DEFAULTS['right'])
+                top, bottom = hold_axis(top, bottom, req['top'], req['bottom'], ABC_DEFAULTS['top'], ABC_DEFAULTS['bottom'])
+                held = lambda side, v: v if req[side] == ABC_DEFAULTS[side] else max(v, STROKE)
                 want = {'top': top, 'right': right, 'bottom': bottom, 'left': left}
                 n += 1
                 if g['pad'] != want:
-                    bad.append(f'{name} {w}x{h} {req}: applied {g["pad"]}, rule says {want}')
+                    # fix round 1 (F3): the body may yield further, never past min(request, default)
+                    lo = {k: min(want[k], held(k, min(req[k], ABC_DEFAULTS[k]))) for k in SIDES}
+                    if name != 'abc-state' and all(lo[k] <= g['pad'][k] <= want[k] for k in SIDES):
+                        f3_yields.append(f'{name} {w}x{h} {req}')
+                    else:
+                        bad.append(f'{name} {w}x{h} {req}: applied {g["pad"]}, rule says {want}')
                 content_w = room_w - g['pad']['left'] - g['pad']['right']
                 content_h = room_h - g['pad']['top'] - g['pad']['bottom']
                 floor_w = min(MIN_W, max(0, room_w - 24)) if req['left'] + req['right'] > 24 else 0
@@ -623,7 +691,8 @@ def p05(rig):
     bad += [f'tbWidthFloor({w}) = {v}, rule says {tb_floor(w)}' for w, v in zip(widths, gotf) if v != tb_floor(w)]
     check(not bad, f'{len(bad)} problems: {bad[:6]}')
     return (f'{n} applied-padding checks match the rule (TB at 10 widths lays out like a default card of its content width, same rung, same texts); {same}/{total} modes keep the default DOM '
-            f'where 64 px yields back; pure yieldAxis on {len(grid)} points, tbWidthFloor on {len(widths)}')
+            f'where 64 px yields back; pure yieldAxis on {len(grid)} points, tbWidthFloor on {len(widths)}; '
+            f'sides held at the 4 px stroke when moved (F1); body yielded further (F3) in {len(f3_yields)}: {f3_yields[:4]}')
 
 
 # ─── P06 (T6) ───────────────────────────────────────────────────────
@@ -660,8 +729,12 @@ def p06(rig):
                 bad.append(f'{mode} {label}: NaN/Infinity reached the rendered DOM')
             if want == d and (g.get('transform') or g.get('titleTransform') or g.get('inline')):
                 bad.append(f'{mode} {label}: default result wrote an attribute ({g.get("transform")}, {g.get("titleTransform")}, {g.get("inline")})')
-            if surface == 'abc' and g['pad'] != want:
-                bad.append(f'{mode} {label}: layer padding {g["pad"]}, want {want}')
+            # fix round 1: a side moved off its default is held at the 4 px stroke (F1); the body
+            # may yield further toward min(request, default) (F3)
+            held = {k: want[k] if want[k] == d[k] else max(want[k], STROKE) for k in SIDES}
+            lo = {k: held[k] if want[k] <= d[k] else d[k] for k in SIDES}
+            if surface == 'abc' and g['pad'] != held and not all(lo[k] <= g['pad'][k] <= held[k] for k in SIDES):
+                bad.append(f'{mode} {label}: layer padding {g["pad"]}, want {held}')
     pv = [(-1, 8, 0), (0, 8, 0), (0.5, 8, 1), (1.49, 8, 1), (63.5, 8, 64), (64.4, 8, 64), (65, 8, 64), ('@@NaN', 8, 8),
           ('@@Inf', 8, 64), ('@@-Inf', 8, 0), ('5', 12, 12), (None, 12, 12), ('@@undef', 12, 12), ('@@true', 12, 12), (-0.4, 8, 0)]
     got = pure([{'fn': 'clampPadding', 'args': [v, f]} for v, f, _ in pv])
@@ -706,12 +779,16 @@ def p07(rig):
     for value in (0, 32):
         p = {s: value for s in SIDES}
         rig.mount(fx['three-seg']['rows'], render.deep_merge(title, pad(**p)), 'light', 'wide')
+        # fix round 1 (F1): the padded box is the applied one (moved sides held at the 4 px stroke)
+        p = {s: (value if value == TB_DEFAULTS[s] else max(value, STROKE)) for s in SIDES}
         v = rig.page.evaluate(COMPOSE_TB, p)
         if v['rows'] != d['rows']:
             bad.append(f'rows pad {value}: offset from the padded box {v["rows"]} != default {d["rows"]}')
         want_title = dict(d['title'])
-        if value - 8 < -4:  # the title's top clamp: its baseline never rises above its font size
-            want_title['dy'] = round(d['title']['dy'] + (-4 - (value - 8)), 2)
+        if p['top'] - 8 < -4:  # the title's top clamp: its baseline never rises above its font size
+            want_title['dy'] = round(d['title']['dy'] + (-4 - (p['top'] - 8)), 2)
+        if value != TB_DEFAULTS['top']:  # F1: a moved top never puts the title under the top stroke
+            want_title['dy'] = max(want_title['dy'], STROKE - p['top'])
             clamp.append(f'pad {value}: title {want_title["dy"] - d["title"]["dy"]:+.0f} px')
         if v['title'] != want_title:
             bad.append(f'title pad {value}: offset {v["title"]} != {want_title}')

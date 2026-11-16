@@ -53,7 +53,7 @@ mutate completeness-cap src/abc.ts 'if (received >= cap) return "unverified";' '
 # 5. T1: class marks select nothing (S10 must see empty, not fixture-derived, sets)
 mutate select-nothing src/visual.ts 'const selectionOf = (): ISelectionId[] => mark.members.map(idOf);' 'const selectionOf = (): ISelectionId[] => [];' S10
 # 6. T2: Class-Marked Rows draws no rows once there are more than 1,000 items
-mutate rows-empty-over-1000 src/visual.ts 'renderClassRows(body, model, foldRows(model.rows, settings.rowLimit), palette, host, box)' 'renderClassRows(body, model, foldRows(model.rows, settings.rowLimit).filter(() => model.itemCount <= 1000), palette, host, box)' B18
+mutate rows-empty-over-1000 src/visual.ts 'renderClassRows(body, model, foldRows(model.rows, limit), palette, host, box)' 'renderClassRows(body, model, foldRows(model.rows, limit).filter(() => model.itemCount <= 1000), palette, host, box)' B18
 # 7. T3: marks lose the tb-abc-mark class (S15 must count exactly)
 mutate mark-class-dropped src/visual.ts 'node.classList.add("tb-abc-mark");' 'node.classList.add("tb-abc-marked");' S15
 # 8. T4: the ABC body is hidden (B16/S14 must demand visible content before checking overlap)
@@ -73,7 +73,7 @@ mutate no-tiers src/abcRenderers.ts 'for (let tier = 0; tier < Math.max(1, n); t
 # 13. L2: names never stack, so they truncate on a narrow card with a large font
 mutate never-stacked src/abcRenderers.ts 'const stacked = nameRoom < 6 * f;' 'const stacked = false;' F02
 # 14. L3: the compact switch goes back to a fixed 480px
-mutate compact-480 src/abcRenderers.ts 'const compact = box.width / f < 40;' 'const compact = box.width < 480;' F03
+mutate compact-480 src/abcRenderers.ts 'const compact = box.width / f < 40 || (box.shed || 0) >= 1;' 'const compact = box.width < 480 || (box.shed || 0) >= 1;' F03
 # 15. L4: the height fill never grows past the minimum layout
 mutate no-fill src/abcRenderers.ts 'if (!(available > 0) || root.getBoundingClientRect().height >= available) return;' 'if (available > 0) return;' F04,R03
 # 16. L5: twin labels always stay beside the track, however squeezed
@@ -84,7 +84,7 @@ mutate loose-cut-tolerance src/abc.ts 'const tolerance = ABC_CUT_ULPS * Number.E
 # 18. X2: the rule text rounds the configured cut-offs to whole percents
 mutate rule-text-rounded src/visual.ts 'cutExact(settings.aCut), cutExact(settings.bCut))],' 'String(Math.round(settings.aCut)), String(Math.round(settings.bCut)))],' X02
 # 19. X3a: Class-Marked Rows drops every other view row at rowLimit 1 (S15 must count exactly)
-mutate rows-sparse-at-1 src/visual.ts 'renderClassRows(body, model, foldRows(model.rows, settings.rowLimit), palette, host, box)' 'renderClassRows(body, model, foldRows(model.rows, settings.rowLimit).filter((v, i) => settings.rowLimit !== 1 || i % 2 === 0), palette, host, box)' S15
+mutate rows-sparse-at-1 src/visual.ts 'renderClassRows(body, model, foldRows(model.rows, limit), palette, host, box)' 'renderClassRows(body, model, foldRows(model.rows, limit).filter((v, i) => settings.rowLimit !== 1 || i % 2 === 0), palette, host, box)' S15
 # 20. X3b: the ABC body is painted fully transparent (display stays block)
 mutate body-transparent src/visual.ts 'body.style.setProperty("--tb-abc-focus", palette.accent);' 'body.style.setProperty("--tb-abc-focus", palette.accent); body.style.filter = "opacity(0)";' B16,S14
 # 21. X4: marks lose their accessible description

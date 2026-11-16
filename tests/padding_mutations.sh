@@ -40,23 +40,23 @@ V=src/visual.ts
 P=src/padding.ts
 S=src/settings.ts
 TBX='            const dx = pad.left - TB_PADDING_DEFAULTS.left, dy = pad.top - TB_PADDING_DEFAULTS.top;'
-LAYER='        if (padded) layer.style.padding = `${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px`;'
+LAYER='            layer.style.padding = samePadding(applied, ABC_PADDING_DEFAULTS) ? "" : `${applied.top}px ${applied.right}px ${applied.bottom}px ${applied.left}px`;'
 # T1: the defaults write an attribute (the legacy content group always translated)
 mutate t1-default-translates $V '            this.container.attr("transform", padded ? `translate(${dx},${dy})` : null);' '            this.container.attr("transform", `translate(${dx},${dy})`);' P01,P06
 # T2: a side lands on the wrong edge / is dropped
 mutate t2-tb-left-ignored $V "$TBX" '            const dx = 0, dy = pad.top - TB_PADDING_DEFAULTS.top;' P02
 mutate t2-tb-right-ignored $V '            const innerW = Math.max(0, w - dx - (pad.right - TB_PADDING_DEFAULTS.right));' '            const innerW = Math.max(0, w - dx);' P02
 mutate t2-tb-bottom-dropped $V '            const fillH = Math.max(contentH + dy + pad.bottom, h);' '            const fillH = Math.max(contentH + dy, h);' P02
-mutate t2-tb-title-stays $V '            this.titleEl.attr("transform", padded ? `translate(${dx},${Math.max(dy, -4)})` : null);' '            this.titleEl.attr("transform", null);' P02,P07
-mutate t2-abc-left-right-swapped $V "$LAYER" '        if (padded) layer.style.padding = `${pad.top}px ${pad.left}px ${pad.bottom}px ${pad.right}px`;' P02
+mutate t2-tb-title-stays $V '            this.titleEl.attr("transform", padded ? `translate(${dx},${this.titleDy(Math.max(dy, -4), reqPad.top !== TB_PADDING_DEFAULTS.top, strokes.top)})` : null);' '            this.titleEl.attr("transform", null);' P02,P07
+mutate t2-abc-left-right-swapped $V "$LAYER" '            layer.style.padding = samePadding(applied, ABC_PADDING_DEFAULTS) ? "" : `${applied.top}px ${applied.left}px ${applied.bottom}px ${applied.right}px`;' P02
 # T3: layout arithmetic keeps today's constants, so content is sized for a box the padding no longer leaves
 mutate t3-tb-full-width $V '            const contentH = this.render(data, innerW, theme, hc);' '            const contentH = this.render(data, w, theme, hc);' P03
-mutate t3-tb-y-title-follows-left $V '                    .attr("y", 12 + Math.max(0, -this.legacyPadDx))' '                    .attr("y", 12)' P03
-mutate t3-abc-width-ignores-padding $V '        const width = Math.max(0, w - pad.left - pad.right);' '        const width = Math.max(0, w - 24);' P03
-mutate t3-abc-height-ignores-padding $V 'layerBox.bottom - pad.bottom - body.getBoundingClientRect().top - 10' 'layerBox.bottom - 8 - body.getBoundingClientRect().top - 10' P03
+mutate t3-tb-y-title-follows-left $V '                    .attr("y", this.yTitleBaseline ?? 12 + Math.max(0, -this.legacyPadDx))' '                    .attr("y", 12)' P03
+mutate t3-abc-width-ignores-padding $V '            const width = Math.max(0, w - applied.left - applied.right - bar);' '            const width = Math.max(0, w - 24 - bar);' P03
+mutate t3-abc-height-ignores-padding $V 'layerBox.bottom - applied.bottom - body.getBoundingClientRect().top - 10' 'layerBox.bottom - 8 - body.getBoundingClientRect().top - 10' P03
 # T4: the padding lands outside the visual's surface (on the root, or as a margin that uncovers it)
-mutate t4-padding-on-root $V "$LAYER" '        if (padded) this.target.style.padding = `${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px`;' P04
-mutate t4-margin-not-padding $V "$LAYER" '        if (padded) layer.style.margin = `${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px`;' P04
+mutate t4-padding-on-root $V "$LAYER" '            if (!samePadding(applied, ABC_PADDING_DEFAULTS)) this.target.style.padding = `${applied.top}px ${applied.right}px ${applied.bottom}px ${applied.left}px`;' P04
+mutate t4-margin-not-padding $V "$LAYER" '            layer.style.margin = samePadding(applied, ABC_PADDING_DEFAULTS) ? "" : `${applied.top}px ${applied.right}px ${applied.bottom}px ${applied.left}px`;' P04
 # T5: the starvation rule never yields / yields below today's total / ignores the ladder
 mutate t5-never-yields $P '    if (total <= allowed) return [a, b];' '    if (total <= allowed || total > 0) return [a, b];' P05
 mutate t5-yields-below-today $P '    const allowed = Math.max(today, space - least);' '    const allowed = Math.max(0, space - least);' P05

@@ -656,7 +656,11 @@ def b14(rig):
     check(len(menu) == 1 and menu[0]['empty'], f'Shift+F10 {menu}')
     tip = rig.act(seg, 'mousemove')['tip']
     check(len(tip) == 1 and tip[0]['keys'] == [] and dict(tip[0]['items']).get('Class') == 'B', f'group tooltip {tip}')
-    check(all(mk['tab'] == 0 and mk['role'] == 'button' for mk in p['marks']), 'marks are not focusable buttons')
+    # fix round 1 (F10): one tab stop per class (the legend items); the bar segments keep click,
+    # keys, menu and tooltip as pointer-only duplicates (no tab stop, hidden from assistive tech)
+    stops = [mk for mk in p['marks'] if mk['tab'] == 0]
+    check(len(stops) == 3 and all(mk['role'] == 'button' and 'tb-abc-legend-item' in mk['cls'] for mk in stops), f'tab stops {stops}')
+    check(all(mk['tab'] < 0 for mk in p['marks'] if 'tb-abc-seg' in mk['cls']), 'a bar segment is a tab stop')
     p = rig.mount(rows, abc_objects('rows'))
     item = next(i for i, mk in enumerate(p['marks']) if 'tb-abc-row-fold' not in mk['cls'])
     first = m['rows'][0]['index']

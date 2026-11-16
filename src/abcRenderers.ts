@@ -69,8 +69,8 @@ export interface AbcBox {
     /** Review F2: chrome shed so the body fits without scrolling, in a stated order per style
      *  (0 = everything). Split: 1 legend detail lines, 2 the legend (the items bar segments
      *  become the class tab stops), 3 the bar totals, 4 labels too small for their segment move
-     *  from leaders under the bar to the bar's head line (chip + share, in class order). Rows: 1 the Running column (the visual
-     *  then folds item rows). Twin: 1 the footer, 2 the range text, 3 the column header,
+     *  from leaders under the bar to the bar's head line (chip + share, in class order). Rows: 1 the Running column (the item rows
+     *  the author set are kept; a longer list scrolls). Twin: 1 the footer, 2 the range text, 3 the column header,
      *  4 the class title line (the chip's letter names the class), 5 the two share labels join
      *  on one line under both tracks.
      *  Every figure shed stays in the tooltips and accessible names. */
@@ -746,9 +746,11 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
  *  tracks keep one scale). When even a line of its own in the body cannot hold a label, the
  *  multiple moves up beside the class title and the lines take the row's full width. */
 function placeTwinLabels(root: HTMLElement, rows: HTMLElement[]): void {
-    const labels = Array.from(root.querySelectorAll(".tb-abc-twin-label")) as HTMLElement[];
+    // the joined label line (shed 5) counts by its parts: it wraps between them
+    const labels = Array.from(root.querySelectorAll(".tb-abc-twin-label, .tb-abc-twin-pair .tb-abc-nowrap")) as HTMLElement[];
     if (!rows.length || !labels.length) return;
-    const need = Math.max(...labels.map(l => l.scrollWidth)) + 1;
+    // (an inline part of the joined line has no scrollWidth: its box width is its need)
+    const need = Math.max(...labels.map(l => (l.classList.contains("tb-abc-nowrap") ? Math.ceil(l.getBoundingClientRect().width) : l.scrollWidth))) + 1;
     const rowWidth = rectOf(rows[0]).width;
     const bodyWidth = rectOf(rows[0].querySelector(".tb-abc-twin-body") as HTMLElement).width;
     if (bodyWidth - need - 8 >= 0.4 * rowWidth) return;

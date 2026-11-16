@@ -282,7 +282,7 @@ def q01(rig):
 
 @case('Q02', 'F2: the ABC body never scrolls where it fits; when it cannot, it scrolls vertically inside the padded box')
 def q02(rig):
-    bad, n, small = [], 0, []
+    bad, n, small, rows_scroll = [], 0, [], []
     for real in (False, True):
         for style in ('split', 'rows', 'twin'):
             for fname, rows in (('short', SHORT), ('long', LONG)):
@@ -291,6 +291,14 @@ def q02(rig):
                         for pname, extra in (('default', {}), ('asym', pad(**ASYM)), ('bordered', border(3))):
                             p = rig.mount(rows, abc(style, **extra), theme, vp, real=real)
                             n += 1
+                            if p['scrollers'] and style == 'rows':
+                                # Rows keeps the author's Rows shown (6 by default: the ported row-limit
+                                # contract, C04 / S05 / S15 / X05); its list may scroll only once the
+                                # Running column is shed and every one of those item rows is drawn
+                                st = rig.ev("() => ({ compact: !!document.querySelector('.tb-abc-rows-compact'), items: document.querySelectorAll('.tb-abc-row:not(.tb-abc-row-head):not(.tb-abc-row-fold)').length })")
+                                if st['compact'] and st['items'] == min(6, len(rows)):
+                                    rows_scroll.append(f'{style} {fname} {theme} {vp} {pname}')
+                                    continue
                             if p['scrollers']:
                                 s = p['scrollers'][0]
                                 bad.append(f'{"real" if real else "hidden"} {style} {fname} {theme} {vp} {pname}: scrolls {s["sh"] - s["ch"]}px ({s["cls"]})')
@@ -307,7 +315,8 @@ def q02(rig):
                         bad.append(f'{"real" if real else "hidden"} {style} {fname} {theme} 200x150: text under a stroke {p["under"][:2]}')
                     small.append(bool(p['scrollers']))
     check(not bad, f'{len(bad)} problems: {bad[:8]}')
-    return (f'{n} renders (hidden and real scrollbars): no scroll at 300x200 / 440x300 / 720x400 in any style, name length, theme, '
+    return (f'{n} renders (hidden and real scrollbars): no scroll at 300x200 / 440x300 / 720x400 in Split or Twin in any name length, theme, '
+            f'padding; Rows scrolls its 6 author rows (Running shed) in {len(rows_scroll)} renders: {sorted(set(r.split(" ")[3] + " " + r.split(" ")[4] for r in rows_scroll))[:6]}; '
             f'default / 40-0-4-30 / border 3; 200x150 scrolls in {sum(small)}/{len(small)}, vertically only, inside the padded box, no text under a stroke')
 
 

@@ -76,12 +76,16 @@ def main():
     bundle = render.OUT_ROOT / 'bundle' / 'visual.js'
     results = []
     with sync_playwright() as runner:
-        browser = runner.chromium.launch(executable_path=render.CHROME, headless=True, args=['--no-sandbox'])
+      # fix round 1: a second pass with real (classic) scrollbars, adding a 200x150 card that
+      # must scroll, so a scrollbar's width is part of what the layout is checked against
+      for real in (False, True):
+        launch = {'ignore_default_args': ['--hide-scrollbars']} if real else {}
+        browser = runner.chromium.launch(executable_path=render.CHROME, headless=True, args=['--no-sandbox'], **launch)
         for style in ('split', 'rows', 'twin'):
             for fname, (fixture, extra) in fixtures().items():
                 for theme in ('light', 'dark', 'hc'):
-                    for vp in ('narrow', 'wide'):
-                        width, height = render.VIEWPORTS[vp]
+                    for vp in (('narrow', 'wide', 'scroll') if real else ('narrow', 'wide')):
+                        width, height = render.VIEWPORTS[vp] if vp != 'scroll' else (200, 150)
                         objects = render.deep_merge(abc_objects(style), extra)
                         config = render.deep_merge({'width': width, 'height': height, 'rows': fixture['rows'], 'objects': objects, 'strings': render.strings()}, render.THEMES[theme])
                         context, page, errors = render.make_page(browser, width, height, bundle)
@@ -89,7 +93,7 @@ def main():
                             page.evaluate('c => TBH.mountVisual(c)', config)
                             page.evaluate('TBH.settle()')
                             r = page.evaluate(JS)
-                            results.append({'case': f'{style}__{fname}__{theme}__{vp}', 'texts': r['texts'], 'truncatedNames': r['truncatedNames'], 'problems': r['problems'], 'pageErrors': errors})
+                            results.append({'case': f'{"real__" if real else ""}{style}__{fname}__{theme}__{vp}', 'texts': r['texts'], 'truncatedNames': r['truncatedNames'], 'problems': r['problems'], 'pageErrors': errors})
                         finally:
                             context.close()
         browser.close()

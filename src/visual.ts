@@ -41,7 +41,7 @@ import * as d3 from "d3";
 import { LicenseGate } from "./shared/licensing";
 import { mix } from "./shared/designTokens";
 import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows } from "./abc";
-import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, clearStrokes, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
+import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, clearStrokes, holdRequested, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
 import { ABC_MAX_SHED, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
 
 /** Unique ids for the per-render ABC accessible description (aria-describedby target). */
@@ -410,7 +410,7 @@ export class Visual implements IVisual {
             // top - 8). At the defaults nothing below changes and no attribute is written.
             const reqPad = this.requestedPadding(TB_PADDING_DEFAULTS);
             const strokes = this.strokeExtents(options);
-            const pad = clearStrokes(yieldTbPadding(reqPad, w), reqPad, TB_PADDING_DEFAULTS, strokes);
+            const pad = clearStrokes(yieldTbPadding(holdRequested(reqPad, TB_PADDING_DEFAULTS, strokes), w), reqPad, TB_PADDING_DEFAULTS, strokes);
             const padded = !samePadding(pad, TB_PADDING_DEFAULTS);
             const dx = pad.left - TB_PADDING_DEFAULTS.left, dy = pad.top - TB_PADDING_DEFAULTS.top;
             const innerW = Math.max(0, w - dx - (pad.right - TB_PADDING_DEFAULTS.right));
@@ -1390,7 +1390,7 @@ export class Visual implements IVisual {
         const titleH = showTitle ? titleFontSize + 12 : 0;
         const req = this.requestedPadding(ABC_PADDING_DEFAULTS);
         const strokes = this.strokeExtents(options);
-        const pad = clearStrokes(yieldAbcPadding(req, w, Math.max(0, h - titleH)), req, ABC_PADDING_DEFAULTS, strokes);
+        const pad = clearStrokes(yieldAbcPadding(holdRequested(req, ABC_PADDING_DEFAULTS, strokes), w, Math.max(0, h - titleH)), req, ABC_PADDING_DEFAULTS, strokes);
         // The title follows the padding the body settles on (review F3: padding yields before
         // the content changes state), so it is painted once that is known.
         const placeTitle = (applied: Insets): void => {
@@ -1532,7 +1532,6 @@ export class Visual implements IVisual {
         this.renderAbcNotices(binding.excluded, binding.overflow, completeness, binding.received, measureName, hc);
         const body = document.createElement("div");
         body.className = `tb-abc tb-abc-style-${style}`;
-        body.style.setProperty("--tb-abc-focus", palette.accent);
         layer.appendChild(body);
         const listenersBefore = this.abcListeners.length;
         // One draw of the body at a padding, a shed level and (Rows) an item-row limit. The body
@@ -1557,27 +1556,16 @@ export class Visual implements IVisual {
             return body.scrollHeight > body.clientHeight + 1;
         };
         // Review F2: never scroll where the content can fit. Shed chrome in the style's stated
-        // order (AbcBox.shed); Rows then folds item rows (the folds keep every item's data) to
-        // the largest count that fits. Only what cannot fit at the last level scrolls, and then
-        // it is laid out again beside the scrollbar it caused.
+        // order (AbcBox.shed). Rows keeps the author's Rows shown (the ported contract: that many
+        // item rows, then the folds), so a list longer than the card scrolls once its Running
+        // column is shed. Only what cannot fit at the last level scrolls, and then it is laid
+        // out again beside the scrollbar it caused.
         const fit = (applied: Insets): { over: boolean; shed: number; limit: number } => {
             const maxShed = ABC_MAX_SHED[style] ?? 0;
-            let shed = 0, limit = settings.rowLimit;
+            const limit = settings.rowLimit;
+            let shed = 0;
             let over = draw(applied, shed, limit);
             while (over && shed < maxShed) over = draw(applied, ++shed, limit);
-            if (over && style === "rows" && limit > 0) {
-                let lo = 0, hi = limit;            // largest limit that fits lies in [lo, hi)
-                if (!draw(applied, shed, 0)) {
-                    while (hi - lo > 1) {
-                        const mid = (lo + hi) >> 1;
-                        if (draw(applied, shed, mid)) hi = mid; else lo = mid;
-                    }
-                    limit = lo;
-                } else {
-                    limit = 0;
-                }
-                over = draw(applied, shed, limit);
-            }
             if (over) over = draw(applied, shed, limit);
             return { over, shed, limit };
         };
@@ -1593,9 +1581,10 @@ export class Visual implements IVisual {
         };
         let applied = pad;
         if (!samePadding(base, pad)) {
-            // a scroll the reference has may not grow: its overflow is part of the state
+            // a body that already scrolls at the reference (a Rows list longer than the card)
+            // keeps the requested padding: its content is the same, only its viewport is smaller
             const signature = (st: { over: boolean; shed: number; limit: number }): string =>
-                `${st.over ? body.scrollHeight - body.clientHeight : 0}|${st.shed}|${st.limit}|${abcContentSignature(body)}`;
+                `${st.over}|${st.shed}|${st.limit}|${abcContentSignature(body)}`;
             const atPad = signature(state);
             state = fit(base);
             const want = signature(state);

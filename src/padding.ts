@@ -101,9 +101,32 @@ export function yieldAbcPadding(requested: Insets, width: number, height: number
  *  a saved report can be in (Time breakdown's default bottom is 0 and its last tick sits on the
  *  bottom stroke today; that is unchanged). `applied` is the side after the starvation rule,
  *  `requested` decides whether the author moved it. */
-export function clearStrokes(applied: Insets, requested: Insets, defaults: Readonly<Insets>, strokes: Insets): Insets {
-    const side = (k: keyof Insets) => (requested[k] !== defaults[k] ? Math.max(applied[k], Math.ceil(strokes[k])) : applied[k]);
+/** The request with every moved side raised to its stroke extent, so the starvation rule sees
+ *  the sides that will really apply (review F1). */
+export function holdRequested(requested: Insets, defaults: Readonly<Insets>, strokes: Insets): Insets {
+    const side = (k: keyof Insets) => (requested[k] !== defaults[k] ? Math.max(requested[k], Math.ceil(strokes[k])) : requested[k]);
     return { top: side("top"), right: side("right"), bottom: side("bottom"), left: side("left") };
+}
+
+export function clearStrokes(applied: Insets, requested: Insets, defaults: Readonly<Insets>, strokes: Insets): Insets {
+    const floor = (k: keyof Insets) => (requested[k] !== defaults[k] ? Math.ceil(strokes[k]) : 0);
+    const held = holdRequested(requested, defaults, strokes);
+    // Per axis. Where the starvation rule yielded this axis (applied total under the held
+    // request's total), a held side takes its room from the opposite side (down to that side's own floor)
+    // so the total the rule settled on does not grow and the content box keeps its ladder rung;
+    // only when both sides sit at their floors does the stroke win. Elsewhere a side is simply
+    // held at its floor.
+    const axis = (a: keyof Insets, b: keyof Insets): [number, number] => {
+        const fa = floor(a), fb = floor(b);
+        let va = applied[a], vb = applied[b];
+        const yielded = va + vb < held[a] + held[b];
+        if (va < fa) { const need = fa - va; va = fa; if (yielded) vb = Math.max(fb, vb - need); }
+        if (vb < fb) { const need = fb - vb; vb = fb; if (yielded) va = Math.max(fa, va - need); }
+        return [va, vb];
+    };
+    const [left, right] = axis("left", "right");
+    const [top, bottom] = axis("top", "bottom");
+    return { top, right, bottom, left };
 }
 
 export function samePadding(a: Insets, b: Insets): boolean {

@@ -43,8 +43,8 @@ mutate ref-binary tests/abc_reference.py "return Fraction(v) if isinstance(v, in
 mutate outline-unvalidated $V "outline: valid ? mix(fill," "outline: overrides[k] ? mix(fill," Q09
 # F6: the Twin footer always uses the plural string ("1 items")
 mutate footer-plural $RR "model.itemCount === 1
-        ? host.t(\"Abc_FooterOne\"" "false
-        ? host.t(\"Abc_FooterOne\"" Q06
+            ? host.t(\"Abc_FooterOne\"" "false
+            ? host.t(\"Abc_FooterOne\"" Q06
 # F7 (review mutant overflow-sum-not-excluded): an overflowing segment sum is ranked as MAX_VALUE
 mutate overflow-sum-not-excluded $A "if (!Number.isFinite(value)) { excluded++; overflow++; continue; }" "if (!Number.isFinite(value)) { value = Number.MAX_VALUE; }" Q07
 # F7: the overflow keeps the non-finite wording
@@ -60,13 +60,13 @@ mutate lr-ties-later $RR "(raw[b] - units[b]) - (raw[a] - units[a]) || a - b);" 
 # palette decision: the class ramp is the accent (Segment 1 cyan in dark mode) again
 mutate accent-ramp $V "const fill = valid ? overrides[k] : mix(surface, pole, tiers[k]);" "const fill = valid ? overrides[k] : mix(surface, accent, tiers[k]);" Q14
 # F10: Split bar segments are tab stops again (9 for 3 classes)
-mutate split-segments-focusable $RR "host.bindMark(seg, classMark(model, cls, host), false);" "host.bindMark(seg, classMark(model, cls, host));" Q10
+mutate split-segments-focusable $RR "const segStops = shed >= 2 && itemsBar;" "const segStops = true;" Q10
 # F8: the empty state ignores the bottom side again
 mutate empty-no-bottom $V "const boxH = h - dy - pad.bottom;" "const boxH = h - dy;" Q08
 # review surviving mutant empty-no-hcentre: the message is not moved between the sides
 mutate empty-no-hcentre $V '`translate(${(pad.left - pad.right) / 2},${dy})`);' '`translate(0,${dy})`);' Q08
-# F1: a side moved off its default may sit under the stroke again
-mutate stroke-floor-off $P "(requested[k] !== defaults[k] ? Math.max(applied[k], Math.ceil(strokes[k])) : applied[k])" "applied[k]" Q01
+# F1: the strokes are not measured (no side is held at them): content may sit under a stroke again
+mutate stroke-floor-off $V "const out: Insets = { top: 0, right: 0, bottom: 0, left: 0 };" "const out: Insets = { top: 0, right: 0, bottom: 0, left: 0 }; if (out) return out;" Q01
 # F1: the title may rise under the top stroke again
 mutate title-under-stroke $V "return Math.max(wanted, Math.ceil(strokeTop - top));" "return wanted;" Q01
 # F2: no chrome is shed; the body scrolls instead
