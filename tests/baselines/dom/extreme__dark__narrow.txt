@@ -1,0 +1,43 @@
+<div id="host" style="width: 360px; height: 520px;">
+  <div class="time-breakdown-scroll" style="width: 360px; height: 520px; overflow: auto; position: relative;">
+    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="520" role="listbox" style="display: block;" width="360">
+      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="520" width="360">
+      <text class="time-breakdown-title" style="display: none;">
+      <g>
+        <g transform="translate(12, 8)">
+          <rect fill="#00d9ff" height="10" opacity="0.75" rx="2" width="10" x="0" y="0">
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="10px" x="14" y="5">
+            "Dispatch"
+        <g aria-label="Category: huge, Dispatch: 100,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000min, Total: 100,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000min" aria-selected="false" data-key="cat:0" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 32)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "huge"
+          <g>
+            <path d="M 4 16 H 182.91 A 4 4 0 0 1 186.91 20 V 32 A 4 4 0 0 1 182.91 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="0" y="48">
+            "100,000,000,000,000,000,000,000,000,000,000,000,000,000…"
+            <title>
+              "100,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="58.4" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: max, Dispatch: 179,769,313,486,231,570,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000min, Total: 179,769,313,486,231,570,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000min" aria-selected="false" data-key="cat:1" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 122.4)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "max"
+          <g>
+            <path d="M 4 16 H 332 A 4 4 0 0 1 336 20 V 32 A 4 4 0 0 1 332 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="0" y="48">
+            "179,769,313,486,231,570,000,000,000,000,000,000,000,000…"
+            <title>
+              "179,769,313,486,231,570,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000,000 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="58.4" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: tiny, Dispatch: 0min, Total: 0min" aria-selected="false" data-key="cat:2" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 212.8)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "tiny"
+          <g>
+            <path d="M 0 16 H 0 A 0 0 0 0 1 0 16 V 36 A 0 0 0 0 1 0 36 H 0 A 0 0 0 0 1 0 36 V 16 A 0 0 0 0 1 0 16 Z" fill="#00d9ff" opacity="0.75">
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="0" y="48">
+            "0 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="58.4" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <text fill="#8e8da3" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="start" x="12" y="315.2">
+          "0"
+      <rect class="time-breakdown-border" fill="none" style="display: none;">
+    <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(0, 217, 255) currentcolor currentcolor rgb(0, 217, 255); border-image: none; width: 52px; height: 52px; opacity: 1; filter: drop-shadow(color-mix(in srgb, rgb(0, 217, 255) 55%, transparent) 0px 0px 6px); border-radius: 10px 0px 0px; top: 0px; left: 0px;">
+    <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(0, 217, 255) rgb(0, 217, 255) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: drop-shadow(color-mix(in srgb, rgb(0, 217, 255) 55%, transparent) 0px 0px 6px); border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">

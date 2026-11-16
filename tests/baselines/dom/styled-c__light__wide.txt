@@ -1,0 +1,106 @@
+<div id="host" style="width: 1024px; height: 560px;">
+  <div class="time-breakdown-scroll" style="width: 1024px; height: 560px; overflow: auto; position: relative;">
+    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="560" role="listbox" style="display: block;" width="1024">
+      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="560" width="1024">
+      <text class="time-breakdown-title" style="font-family: "Segoe UI", sans-serif; font-size: 14px; font-weight: 700; font-style: normal; text-decoration: none; fill: rgb(26, 26, 46);" text-anchor="start" x="12" y="18">
+        "Left title"
+      <g>
+        <g transform="translate(12, 34)">
+          <rect fill="#d04a02" height="10" opacity="0.75" rx="2" width="10" x="0" y="0">
+          <text dy="0.35em" fill="#5b2a86" font-family="Segoe UI, sans-serif" font-size="10px" x="14" y="5">
+            "Dispatch"
+          <rect fill="#b9a7ff" height="10" opacity="0.75" rx="2" width="10" x="68.91" y="0">
+          <text dy="0.35em" fill="#5b2a86" font-family="Segoe UI, sans-serif" font-size="10px" x="82.91" y="5">
+            "Travel"
+          <rect fill="#8aff2b" height="10" opacity="0.75" rx="2" width="10" x="126.33" y="0">
+          <text dy="0.35em" fill="#5b2a86" font-family="Segoe UI, sans-serif" font-size="10px" x="140.33" y="5">
+            "At scene"
+        <g aria-label="Category: Battery Not Available, Dispatch: 12min, Travel: 25min, At scene: 40min, Total: 77min" aria-selected="false" data-key="cat:0" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 58)">
+          <text dy="0.9em" fill="#5b2a86" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: italic; text-decoration: none;" x="0" y="0">
+            "Battery Not Available"
+          <g>
+            <path d="M 4 16 H 114.59 A 2 2 0 0 1 116.59 18 V 34 A 2 2 0 0 1 114.59 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#d04a02" opacity="0.75">
+            <path d="M 119.59 16 H 359.57 A 2 2 0 0 1 361.57 18 V 34 A 2 2 0 0 1 359.57 36 H 119.59 A 2 2 0 0 1 117.59 34 V 18 A 2 2 0 0 1 119.59 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 364.57 16 H 750.55 A 4 4 0 0 1 754.55 20 V 32 A 4 4 0 0 1 750.55 36 H 364.57 A 2 2 0 0 1 362.57 34 V 18 A 2 2 0 0 1 364.57 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="58.3" y="26">
+            "Dispatch"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="239.58" y="26">
+            "Travel"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="558.56" y="26">
+            "At scene"
+          <text dy="0.35em" fill="#2a6f2b" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="762.55" y="26">
+            "77.0 min"
+          <rect fill="rgba(102,89,154,0.14)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="56.03" x="816.58" y="18">
+          <text dy="0.35em" fill="#66599a" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="822.58" y="26">
+            "baseline"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
+        <g aria-label="Category: Battery Sold, Dispatch: 8min, Travel: 18min, At scene: 30min, Total: 70min, Data quality: Total 70min differs from segment sum 56min." aria-selected="false" data-key="cat:1" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 126)">
+          <text dy="0.9em" fill="#5b2a86" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: italic; text-decoration: none;" x="0" y="0">
+            "Battery Sold"
+          <g>
+            <path d="M 4 16 H 75.39 A 2 2 0 0 1 77.39 18 V 34 A 2 2 0 0 1 75.39 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#d04a02" opacity="0.75">
+            <path d="M 80.39 16 H 251.78 A 2 2 0 0 1 253.78 18 V 34 A 2 2 0 0 1 251.78 36 H 80.39 A 2 2 0 0 1 78.39 34 V 18 A 2 2 0 0 1 80.39 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 256.78 16 H 544.76 A 4 4 0 0 1 548.76 20 V 32 A 4 4 0 0 1 544.76 36 H 256.78 A 2 2 0 0 1 254.78 34 V 18 A 2 2 0 0 1 256.78 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="38.7" y="26">
+            "Dispatch"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="166.09" y="26">
+            "Travel"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="401.77" y="26">
+            "At scene"
+          <text dy="0.35em" fill="#2a6f2b" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="556.76" y="26">
+            "70.0 min !"
+          <rect fill="rgba(31,138,59,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="34.54" x="618.12" y="18">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="624.12" y="26">
+            "−9%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
+        <g aria-label="Category: Battery Swapped, Dispatch: 10min, Travel: 22min, At scene: 35min, Total: 0min, Data quality: Total 0min differs from segment sum 67min." aria-selected="false" data-key="cat:2" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 194)">
+          <text dy="0.9em" fill="#5b2a86" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: italic; text-decoration: none;" x="0" y="0">
+            "Battery Swapped"
+          <g>
+            <path d="M 4 16 H 94.99 A 2 2 0 0 1 96.99 18 V 34 A 2 2 0 0 1 94.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#d04a02" opacity="0.75">
+            <path d="M 99.99 16 H 310.58 A 2 2 0 0 1 312.58 18 V 34 A 2 2 0 0 1 310.58 36 H 99.99 A 2 2 0 0 1 97.99 34 V 18 A 2 2 0 0 1 99.99 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 315.58 16 H 652.55 A 4 4 0 0 1 656.55 20 V 32 A 4 4 0 0 1 652.55 36 H 315.58 A 2 2 0 0 1 313.58 34 V 18 A 2 2 0 0 1 315.58 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="48.5" y="26">
+            "Dispatch"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="205.29" y="26">
+            "Travel"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="485.07" y="26">
+            "At scene"
+          <text dy="0.35em" fill="#2a6f2b" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="664.55" y="26">
+            "0.0 min !"
+          <rect fill="rgba(31,138,59,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="719.24" y="18">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="725.24" y="26">
+            "−100%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
+        <g aria-label="Category: Battery Repaired, Dispatch: 15min, Travel: 30min, At scene: 45min, Total: 90min" aria-selected="false" data-key="cat:3" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 262)">
+          <text dy="0.9em" fill="#5b2a86" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: italic; text-decoration: none;" x="0" y="0">
+            "Battery Repaired"
+          <g>
+            <path d="M 4 16 H 143.99 A 2 2 0 0 1 145.99 18 V 34 A 2 2 0 0 1 143.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#d04a02" opacity="0.75">
+            <path d="M 148.99 16 H 437.97 A 2 2 0 0 1 439.97 18 V 34 A 2 2 0 0 1 437.97 36 H 148.99 A 2 2 0 0 1 146.99 34 V 18 A 2 2 0 0 1 148.99 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 442.97 16 H 877.94 A 4 4 0 0 1 881.94 20 V 32 A 4 4 0 0 1 877.94 36 H 442.97 A 2 2 0 0 1 440.97 34 V 18 A 2 2 0 0 1 442.97 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="72.99" y="26">
+            "Dispatch"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="293.48" y="26">
+            "Travel"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="13px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="661.45" y="26">
+            "At scene"
+          <text dy="0.35em" fill="#2a6f2b" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="889.94" y="26">
+            "90.0 min"
+          <rect fill="rgba(200,29,107,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="40.66" x="943.97" y="18">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="949.97" y="26">
+            "+17%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="start" x="12" y="342">
+          "0.0"
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="207.99" y="342">
+          "20.0"
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="403.97" y="342">
+          "40.0"
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="599.96" y="342">
+          "60.0"
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="795.94" y="342">
+          "80.0"
+      <rect class="time-breakdown-border" fill="none" style="display: none;">
+    <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(3, 132, 163) currentcolor currentcolor rgb(3, 132, 163); border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 10px 0px 0px; top: 0px; left: 0px;">
+    <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(3, 132, 163) rgb(3, 132, 163) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">

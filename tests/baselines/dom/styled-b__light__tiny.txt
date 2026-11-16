@@ -1,0 +1,41 @@
+<div id="host" style="width: 190px; height: 360px;">
+  <div class="time-breakdown-scroll" style="width: 190px; height: 360px; overflow: auto; position: relative;">
+    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="360" role="listbox" style="display: block;" width="190">
+      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="360" width="190">
+      <text class="time-breakdown-title" style="display: none;">
+      <g>
+        <g aria-label="Category: Battery Not Available, Dispatch: 12min, Travel: 25min, At scene: 40min, Total: 77min" aria-selected="false" data-key="cat:0" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 8)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Not Available"
+          <g>
+            <path d="M 0 16 H 21.13 A 0 0 0 0 1 21.13 16 V 30 A 0 0 0 0 1 21.13 30 H 0 A 0 0 0 0 1 0 30 V 16 A 0 0 0 0 1 0 16 Z" fill="#00d9ff" opacity="1">
+            <path d="M 22.13 16 H 67.24 A 0 0 0 0 1 67.24 16 V 30 A 0 0 0 0 1 67.24 30 H 22.13 A 0 0 0 0 1 22.13 30 V 16 A 0 0 0 0 1 22.13 16 Z" fill="#5b5b74" opacity="1">
+            <path d="M 68.24 16 H 142.02 A 0 0 0 0 1 142.02 16 V 30 A 0 0 0 0 1 142.02 30 H 68.24 A 0 0 0 0 1 68.24 30 V 16 A 0 0 0 0 1 68.24 16 Z" fill="#8aff2b" opacity="1">
+          <rect class="time-breakdown-hit" fill="transparent" height="30" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Battery Sold, Dispatch: 8min, Travel: 18min, At scene: 30min, Total: 56min" aria-selected="false" data-key="cat:1" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 42)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Sold"
+          <g>
+            <path d="M 0 16 H 13.76 A 0 0 0 0 1 13.76 16 V 30 A 0 0 0 0 1 13.76 30 H 0 A 0 0 0 0 1 0 30 V 16 A 0 0 0 0 1 0 16 Z" fill="#00d9ff" opacity="1">
+            <path d="M 14.76 16 H 46.96 A 0 0 0 0 1 46.96 16 V 30 A 0 0 0 0 1 46.96 30 H 14.76 A 0 0 0 0 1 14.76 30 V 16 A 0 0 0 0 1 14.76 16 Z" fill="#5b5b74" opacity="1">
+            <path d="M 47.96 16 H 103.29 A 0 0 0 0 1 103.29 16 V 30 A 0 0 0 0 1 103.29 30 H 47.96 A 0 0 0 0 1 47.96 30 V 16 A 0 0 0 0 1 47.96 16 Z" fill="#8aff2b" opacity="1">
+          <rect class="time-breakdown-hit" fill="transparent" height="30" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Battery Swapped, Dispatch: 11min, Travel: 22min, At scene: 35min, Total: 68min" aria-selected="false" data-key="cat:2" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 76)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Swapped"
+          <g>
+            <path d="M 0 16 H 18.37 A 0 0 0 0 1 18.37 16 V 30 A 0 0 0 0 1 18.37 30 H 0 A 0 0 0 0 1 0 30 V 16 A 0 0 0 0 1 0 16 Z" fill="#00d9ff" opacity="1">
+            <path d="M 19.37 16 H 58.94 A 0 0 0 0 1 58.94 16 V 30 A 0 0 0 0 1 58.94 30 H 19.37 A 0 0 0 0 1 19.37 30 V 16 A 0 0 0 0 1 19.37 16 Z" fill="#5b5b74" opacity="1">
+            <path d="M 59.94 16 H 124.5 A 0 0 0 0 1 124.5 16 V 30 A 0 0 0 0 1 124.5 30 H 59.94 A 0 0 0 0 1 59.94 30 V 16 A 0 0 0 0 1 59.94 16 Z" fill="#8aff2b" opacity="1">
+          <rect class="time-breakdown-hit" fill="transparent" height="30" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Battery Repaired, Dispatch: 15min, Travel: 30min, At scene: 45min, Total: 90min" aria-selected="false" data-key="cat:3" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 110)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Repaired"
+          <g>
+            <path d="M 0 16 H 26.67 A 0 0 0 0 1 26.67 16 V 30 A 0 0 0 0 1 26.67 30 H 0 A 0 0 0 0 1 0 30 V 16 A 0 0 0 0 1 0 16 Z" fill="#00d9ff" opacity="1">
+            <path d="M 27.67 16 H 82 A 0 0 0 0 1 82 16 V 30 A 0 0 0 0 1 82 30 H 27.67 A 0 0 0 0 1 27.67 30 V 16 A 0 0 0 0 1 27.67 16 Z" fill="#5b5b74" opacity="1">
+            <path d="M 83 16 H 166 A 0 0 0 0 1 166 16 V 30 A 0 0 0 0 1 166 30 H 83 A 0 0 0 0 1 83 30 V 16 A 0 0 0 0 1 83 16 Z" fill="#8aff2b" opacity="1">
+          <rect class="time-breakdown-hit" fill="transparent" height="30" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+      <rect class="time-breakdown-border" fill="none" style="display: none;">
+    <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(3, 132, 163) currentcolor currentcolor rgb(3, 132, 163); border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 10px 0px 0px; top: 0px; left: 0px;">
+    <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(3, 132, 163) rgb(3, 132, 163) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">

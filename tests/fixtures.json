@@ -1,0 +1,836 @@
+{
+ "three-seg": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12,
+    "s2": 25,
+    "s3": 40
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8,
+    "s2": 18,
+    "s3": 30
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10.5,
+    "s2": 22,
+    "s3": 35
+   },
+   {
+    "category": "Battery Repaired",
+    "s1": 15,
+    "s2": 30,
+    "s3": 45
+   }
+  ]
+ },
+ "two-seg": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12,
+    "s2": 25
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8,
+    "s2": 18
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10.5,
+    "s2": 22
+   }
+  ]
+ },
+ "one-seg": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10.5
+   }
+  ]
+ },
+ "total-bound": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12,
+    "s2": 25,
+    "s3": 40,
+    "total": 77
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8,
+    "s2": 18,
+    "s3": 30,
+    "total": 70
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10,
+    "s2": 22,
+    "s3": 35,
+    "total": "0"
+   },
+   {
+    "category": "Battery Repaired",
+    "s1": 15,
+    "s2": 30,
+    "s3": 45,
+    "total": null
+   }
+  ]
+ },
+ "total-only": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "total": 77
+   },
+   {
+    "category": "Battery Sold",
+    "total": 56
+   },
+   {
+    "category": "Battery Swapped",
+    "total": 67.5
+   },
+   {
+    "category": "Battery Repaired",
+    "total": 90
+   }
+  ]
+ },
+ "sort-order": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12,
+    "s2": 25,
+    "s3": 40,
+    "sortOrder": 3
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8,
+    "s2": 18,
+    "s3": 30,
+    "sortOrder": null
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10.5,
+    "s2": 22,
+    "s3": 35,
+    "sortOrder": "0"
+   },
+   {
+    "category": "Battery Repaired",
+    "s1": 15,
+    "s2": 30,
+    "s3": 45,
+    "sortOrder": 1
+   }
+  ]
+ },
+ "nocat": {
+  "rows": [
+   {
+    "s1": 12,
+    "s2": 25,
+    "s3": 40
+   },
+   {
+    "s1": 8,
+    "s2": 18,
+    "s3": 30
+   },
+   {
+    "s1": 10.5,
+    "s2": 22,
+    "s3": 35
+   },
+   {
+    "s1": 15,
+    "s2": 30,
+    "s3": 45
+   }
+  ]
+ },
+ "nodata": {
+  "rows": [],
+  "noDataView": true
+ },
+ "battery-seg": {
+  "rows": [
+   {
+    "category": "r0",
+    "s1": null,
+    "s2": 10,
+    "s3": 0
+   },
+   {
+    "category": "r1",
+    "s1": "@@undef",
+    "s2": 10,
+    "s3": 5
+   },
+   {
+    "category": "r2",
+    "s1": "",
+    "s2": 10,
+    "s3": 10
+   },
+   {
+    "category": "r3",
+    "s1": " ",
+    "s2": 10,
+    "s3": 15
+   },
+   {
+    "category": "r4",
+    "s1": "abc",
+    "s2": 10,
+    "s3": 0
+   },
+   {
+    "category": "r5",
+    "s1": "@@false",
+    "s2": 10,
+    "s3": 5
+   },
+   {
+    "category": "r6",
+    "s1": 0,
+    "s2": 10,
+    "s3": 10
+   },
+   {
+    "category": "r7",
+    "s1": -5,
+    "s2": 10,
+    "s3": 15
+   },
+   {
+    "category": "r8",
+    "s1": "12",
+    "s2": 10,
+    "s3": 0
+   },
+   {
+    "category": "r9",
+    "s1": 42,
+    "s2": 10,
+    "s3": 5
+   },
+   {
+    "category": "r10",
+    "s1": "@@Inf",
+    "s2": 10,
+    "s3": 10
+   },
+   {
+    "category": "r11",
+    "s1": "@@NaN",
+    "s2": 10,
+    "s3": 15
+   }
+  ]
+ },
+ "battery-total": {
+  "rows": [
+   {
+    "category": "r0",
+    "s1": 5,
+    "s2": 10,
+    "total": null
+   },
+   {
+    "category": "r1",
+    "s1": 5,
+    "s2": 10,
+    "total": "@@undef"
+   },
+   {
+    "category": "r2",
+    "s1": 5,
+    "s2": 10,
+    "total": ""
+   },
+   {
+    "category": "r3",
+    "s1": 5,
+    "s2": 10,
+    "total": " "
+   },
+   {
+    "category": "r4",
+    "s1": 5,
+    "s2": 10,
+    "total": "abc"
+   },
+   {
+    "category": "r5",
+    "s1": 5,
+    "s2": 10,
+    "total": "@@false"
+   },
+   {
+    "category": "r6",
+    "s1": 5,
+    "s2": 10,
+    "total": 0
+   },
+   {
+    "category": "r7",
+    "s1": 5,
+    "s2": 10,
+    "total": -5
+   },
+   {
+    "category": "r8",
+    "s1": 5,
+    "s2": 10,
+    "total": "12"
+   },
+   {
+    "category": "r9",
+    "s1": 5,
+    "s2": 10,
+    "total": 42
+   },
+   {
+    "category": "r10",
+    "s1": 5,
+    "s2": 10,
+    "total": "@@Inf"
+   },
+   {
+    "category": "r11",
+    "s1": 5,
+    "s2": 10,
+    "total": "@@NaN"
+   }
+  ]
+ },
+ "many-rows": {
+  "rows": [
+   {
+    "category": "Station 00",
+    "s1": 5,
+    "s2": 10,
+    "s3": 8
+   },
+   {
+    "category": "Station 01",
+    "s1": 12,
+    "s2": 15,
+    "s3": 11
+   },
+   {
+    "category": "Station 02",
+    "s1": 6,
+    "s2": 20,
+    "s3": 14
+   },
+   {
+    "category": "Station 03",
+    "s1": 13,
+    "s2": 25,
+    "s3": 17
+   },
+   {
+    "category": "Station 04",
+    "s1": 7,
+    "s2": 13,
+    "s3": 9
+   },
+   {
+    "category": "Station 05",
+    "s1": 14,
+    "s2": 18,
+    "s3": 12
+   },
+   {
+    "category": "Station 06",
+    "s1": 8,
+    "s2": 23,
+    "s3": 15
+   },
+   {
+    "category": "Station 07",
+    "s1": 15,
+    "s2": 11,
+    "s3": 18
+   },
+   {
+    "category": "Station 08",
+    "s1": 9,
+    "s2": 16,
+    "s3": 10
+   },
+   {
+    "category": "Station 09",
+    "s1": 16,
+    "s2": 21,
+    "s3": 13
+   },
+   {
+    "category": "Station 10",
+    "s1": 10,
+    "s2": 26,
+    "s3": 16
+   },
+   {
+    "category": "Station 11",
+    "s1": 17,
+    "s2": 14,
+    "s3": 8
+   },
+   {
+    "category": "Station 12",
+    "s1": 11,
+    "s2": 19,
+    "s3": 11
+   },
+   {
+    "category": "Station 13",
+    "s1": 5,
+    "s2": 24,
+    "s3": 14
+   },
+   {
+    "category": "Station 14",
+    "s1": 12,
+    "s2": 12,
+    "s3": 17
+   },
+   {
+    "category": "Station 15",
+    "s1": 6,
+    "s2": 17,
+    "s3": 9
+   },
+   {
+    "category": "Station 16",
+    "s1": 13,
+    "s2": 22,
+    "s3": 12
+   },
+   {
+    "category": "Station 17",
+    "s1": 7,
+    "s2": 10,
+    "s3": 15
+   },
+   {
+    "category": "Station 18",
+    "s1": 14,
+    "s2": 15,
+    "s3": 18
+   },
+   {
+    "category": "Station 19",
+    "s1": 8,
+    "s2": 20,
+    "s3": 10
+   },
+   {
+    "category": "Station 20",
+    "s1": 15,
+    "s2": 25,
+    "s3": 13
+   },
+   {
+    "category": "Station 21",
+    "s1": 9,
+    "s2": 13,
+    "s3": 16
+   },
+   {
+    "category": "Station 22",
+    "s1": 16,
+    "s2": 18,
+    "s3": 8
+   },
+   {
+    "category": "Station 23",
+    "s1": 10,
+    "s2": 23,
+    "s3": 11
+   },
+   {
+    "category": "Station 24",
+    "s1": 17,
+    "s2": 11,
+    "s3": 14
+   },
+   {
+    "category": "Station 25",
+    "s1": 11,
+    "s2": 16,
+    "s3": 17
+   },
+   {
+    "category": "Station 26",
+    "s1": 5,
+    "s2": 21,
+    "s3": 9
+   },
+   {
+    "category": "Station 27",
+    "s1": 12,
+    "s2": 26,
+    "s3": 12
+   },
+   {
+    "category": "Station 28",
+    "s1": 6,
+    "s2": 14,
+    "s3": 15
+   },
+   {
+    "category": "Station 29",
+    "s1": 13,
+    "s2": 19,
+    "s3": 18
+   },
+   {
+    "category": "Station 30",
+    "s1": 7,
+    "s2": 24,
+    "s3": 10
+   },
+   {
+    "category": "Station 31",
+    "s1": 14,
+    "s2": 12,
+    "s3": 13
+   },
+   {
+    "category": "Station 32",
+    "s1": 8,
+    "s2": 17,
+    "s3": 16
+   },
+   {
+    "category": "Station 33",
+    "s1": 15,
+    "s2": 22,
+    "s3": 8
+   },
+   {
+    "category": "Station 34",
+    "s1": 9,
+    "s2": 10,
+    "s3": 11
+   },
+   {
+    "category": "Station 35",
+    "s1": 16,
+    "s2": 15,
+    "s3": 14
+   },
+   {
+    "category": "Station 36",
+    "s1": 10,
+    "s2": 20,
+    "s3": 17
+   },
+   {
+    "category": "Station 37",
+    "s1": 17,
+    "s2": 25,
+    "s3": 9
+   },
+   {
+    "category": "Station 38",
+    "s1": 11,
+    "s2": 13,
+    "s3": 12
+   },
+   {
+    "category": "Station 39",
+    "s1": 5,
+    "s2": 18,
+    "s3": 15
+   }
+  ]
+ },
+ "long-names": {
+  "rows": [
+   {
+    "category": "Battery not available at the time of the initial dispatch request from the regional centre",
+    "s1": 12,
+    "s2": 25,
+    "s3": 40
+   },
+   {
+    "category": "Battery sold to the customer on site after diagnosis and a full replacement fitting",
+    "s1": 8,
+    "s2": 18,
+    "s3": 30
+   },
+   {
+    "category": "Batterieaustauschverfahrensbeschreibungsdokument",
+    "s1": 10,
+    "s2": 22,
+    "s3": 35
+   }
+  ]
+ },
+ "styled-a": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12,
+    "s2": 25,
+    "s3": 40
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8,
+    "s2": 18,
+    "s3": 30
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10.5,
+    "s2": 22,
+    "s3": 35
+   },
+   {
+    "category": "Battery Repaired",
+    "s1": 15,
+    "s2": 30,
+    "s3": 45
+   }
+  ],
+  "objects": {
+   "titleSettings": {
+    "showTitle": true,
+    "titleText": "Response time by outcome",
+    "titleAlign": "center",
+    "titleFontSize": 16
+   },
+   "axisSettings": {
+    "showAxisTitles": true,
+    "xAxisTitle": "Minutes",
+    "yAxisTitle": "Outcome"
+   },
+   "timeBreakdownStyle": {
+    "legendAlign": "right",
+    "barHeight": 28,
+    "barRadius": 10,
+    "rowSpacing": 12,
+    "categoryFontSize": 15,
+    "categoryBold": true,
+    "totalFontSize": 16,
+    "valueUnit": "s"
+   }
+  }
+ },
+ "styled-b": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12,
+    "s2": 25,
+    "s3": 40
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8,
+    "s2": 18,
+    "s3": 30
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10.5,
+    "s2": 22,
+    "s3": 35
+   },
+   {
+    "category": "Battery Repaired",
+    "s1": 15,
+    "s2": 30,
+    "s3": 45
+   }
+  ],
+  "objects": {
+   "timeBreakdownStyle": {
+    "showSegmentLabels": false,
+    "showTotalLabel": false,
+    "showLegend": false,
+    "showDeltaChip": false,
+    "deadTimeSegment": "segment2",
+    "segmentOpacity": 100,
+    "barRadius": 0,
+    "barHeight": 14,
+    "rowSpacing": 4
+   }
+  }
+ },
+ "styled-c": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12,
+    "s2": 25,
+    "s3": 40,
+    "total": 77
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8,
+    "s2": 18,
+    "s3": 30,
+    "total": 70
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10,
+    "s2": 22,
+    "s3": 35,
+    "total": "0"
+   },
+   {
+    "category": "Battery Repaired",
+    "s1": 15,
+    "s2": 30,
+    "s3": 45,
+    "total": null
+   }
+  ],
+  "formats": {
+   "s1": "0.00",
+   "s2": "0.00",
+   "s3": "0.00",
+   "total": "0.0"
+  },
+  "objects": {
+   "titleSettings": {
+    "showTitle": true,
+    "titleText": "Left title",
+    "titleAlign": "left"
+   },
+   "timeBreakdownStyle": {
+    "showSegmentValues": false,
+    "segment1Color": {
+     "solid": {
+      "color": "#d04a02"
+     }
+    },
+    "totalColor": {
+     "solid": {
+      "color": "#2a6f2b"
+     }
+    },
+    "categoryColor": {
+     "solid": {
+      "color": "#5b2a86"
+     }
+    },
+    "valueFontSize": 13,
+    "categoryItalic": true
+   }
+  }
+ },
+ "codex-dark": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12,
+    "s2": 25,
+    "s3": 40
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8,
+    "s2": 18,
+    "s3": 30
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10.5,
+    "s2": 22,
+    "s3": 35
+   },
+   {
+    "category": "Battery Repaired",
+    "s1": 15,
+    "s2": 30,
+    "s3": 45
+   }
+  ],
+  "objects": {
+   "codexTheme": {
+    "mode": "dark"
+   },
+   "visualBorder": {
+    "show": true,
+    "width": 2,
+    "radius": 8
+   },
+   "background": {
+    "backgroundColor": {
+     "solid": {
+      "color": "#f4f1ea"
+     }
+    },
+    "transparency": 0
+   }
+  }
+ },
+ "dup-seg": {
+  "rows": [
+   {
+    "category": "Battery Not Available",
+    "s1": 12,
+    "s1b": 24,
+    "s2": 25
+   },
+   {
+    "category": "Battery Sold",
+    "s1": 8,
+    "s1b": 16,
+    "s2": 18
+   },
+   {
+    "category": "Battery Swapped",
+    "s1": 10.5,
+    "s1b": 21.0,
+    "s2": 22
+   }
+  ]
+ },
+ "extreme": {
+  "rows": [
+   {
+    "category": "huge",
+    "s1": 1e+308
+   },
+   {
+    "category": "max",
+    "s1": "@@MAX"
+   },
+   {
+    "category": "tiny",
+    "s1": 1e-300
+   }
+  ]
+ }
+}

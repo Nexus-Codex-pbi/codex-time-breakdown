@@ -1,0 +1,33 @@
+<div id="host" style="width: 190px; height: 360px;">
+  <div class="time-breakdown-scroll" style="width: 190px; height: 360px; overflow: auto; position: relative;">
+    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="360" role="listbox" style="display: block;" width="190">
+      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="360" width="190">
+      <text class="time-breakdown-title" style="display: none;">
+      <g>
+        <g aria-label="Category: Battery Not Available, Dispatch: 12min, Total: 12min" aria-selected="false" data-key="cat:0" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 8)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Not Available"
+          <g>
+            <path d="M 4 16 H 115.98 A 4 4 0 0 1 119.98 20 V 32 A 4 4 0 0 1 115.98 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="127.98" y="26">
+            "12 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Battery Sold, Dispatch: 8min, Total: 8min" aria-selected="false" data-key="cat:1" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 76)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Sold"
+          <g>
+            <path d="M 4 16 H 75.99 A 4 4 0 0 1 79.99 20 V 32 A 4 4 0 0 1 75.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="87.99" y="26">
+            "8 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Battery Swapped, Dispatch: 11min, Total: 11min" aria-selected="false" data-key="cat:2" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 144)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Swapped"
+          <g>
+            <path d="M 4 16 H 100.99 A 4 4 0 0 1 104.99 20 V 32 A 4 4 0 0 1 100.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="112.99" y="26">
+            "11 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+      <rect class="time-breakdown-border" fill="none" style="display: none;">
+    <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(3, 132, 163) currentcolor currentcolor rgb(3, 132, 163); border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 10px 0px 0px; top: 0px; left: 0px;">
+    <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(3, 132, 163) rgb(3, 132, 163) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">

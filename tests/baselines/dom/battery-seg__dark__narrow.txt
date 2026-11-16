@@ -1,0 +1,205 @@
+<div id="host" style="width: 360px; height: 520px;">
+  <div class="time-breakdown-scroll" style="width: 360px; height: 520px; overflow: auto; position: relative;">
+    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="868" role="listbox" style="display: block;" width="360">
+      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="868" width="360">
+      <text class="time-breakdown-title" style="display: none;">
+      <g>
+        <g transform="translate(12, 8)">
+          <rect fill="#b9a7ff" height="10" opacity="0.75" rx="2" width="10" x="0" y="0">
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="10px" x="14" y="5">
+            "Travel"
+          <rect fill="#8aff2b" height="10" opacity="0.75" rx="2" width="10" x="57.42" y="0">
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="10px" x="71.42" y="5">
+            "At scene"
+          <rect fill="#00d9ff" height="10" opacity="0.75" rx="2" width="10" x="126.77" y="0">
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="10px" x="140.77" y="5">
+            "Dispatch"
+        <g aria-label="Category: r0, Travel: 10min, At scene: 0min, Total: 10min" aria-selected="false" data-key="cat:0" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 32)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r0"
+          <g>
+            <path d="M 4 16 H 35.99 A 4 4 0 0 1 39.99 20 V 32 A 4 4 0 0 1 35.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#b9a7ff" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="20" y="26">
+            "10min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="47.99" y="26">
+            "10 min"
+          <rect fill="rgba(142,141,163,0.14)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="56.03" x="92.01" y="18">
+          <text dy="0.35em" fill="#8e8da3" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="98.01" y="26">
+            "baseline"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r1, Travel: 10min, At scene: 5min, Total: 15min" aria-selected="false" data-key="cat:1" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 100)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r1"
+          <g>
+            <path d="M 4 16 H 36.99 A 2 2 0 0 1 38.99 18 V 34 A 2 2 0 0 1 36.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 41.99 16 H 55.99 A 4 4 0 0 1 59.99 20 V 32 A 4 4 0 0 1 55.99 36 H 41.99 A 2 2 0 0 1 39.99 34 V 18 A 2 2 0 0 1 41.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="19.5" y="26">
+            "10min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="67.99" y="26">
+            "15 min"
+          <rect fill="rgba(255,59,82,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="40.66" x="112" y="18">
+          <text dy="0.35em" fill="#ff3b52" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="118" y="26">
+            "+50%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r2, Travel: 10min, At scene: 10min, Total: 20min" aria-selected="false" data-key="cat:2" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 168)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r2"
+          <g>
+            <path d="M 4 16 H 36.99 A 2 2 0 0 1 38.99 18 V 34 A 2 2 0 0 1 36.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 41.99 16 H 75.98 A 4 4 0 0 1 79.98 20 V 32 A 4 4 0 0 1 75.98 36 H 41.99 A 2 2 0 0 1 39.99 34 V 18 A 2 2 0 0 1 41.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="19.5" y="26">
+            "10min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="59.99" y="26">
+            "10min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="87.98" y="26">
+            "20 min"
+          <rect fill="rgba(255,59,82,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="132" y="18">
+          <text dy="0.35em" fill="#ff3b52" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="138" y="26">
+            "+100%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r3, Travel: 10min, At scene: 15min, Total: 25min" aria-selected="false" data-key="cat:3" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 236)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r3"
+          <g>
+            <path d="M 4 16 H 36.99 A 2 2 0 0 1 38.99 18 V 34 A 2 2 0 0 1 36.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 41.99 16 H 95.98 A 4 4 0 0 1 99.98 20 V 32 A 4 4 0 0 1 95.98 36 H 41.99 A 2 2 0 0 1 39.99 34 V 18 A 2 2 0 0 1 41.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="19.5" y="26">
+            "10min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="69.99" y="26">
+            "15min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="107.98" y="26">
+            "25 min"
+          <rect fill="rgba(255,59,82,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="152" y="18">
+          <text dy="0.35em" fill="#ff3b52" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="158" y="26">
+            "+150%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r4, Travel: 10min, At scene: 0min, Total: 10min" aria-selected="false" data-key="cat:4" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 304)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r4"
+          <g>
+            <path d="M 4 16 H 35.99 A 4 4 0 0 1 39.99 20 V 32 A 4 4 0 0 1 35.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#b9a7ff" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="20" y="26">
+            "10min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="47.99" y="26">
+            "10 min"
+          <rect fill="rgba(142,141,163,0.14)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="28.12" x="92.01" y="18">
+          <text dy="0.35em" fill="#8e8da3" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="98.01" y="26">
+            "0%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r5, Travel: 10min, At scene: 5min, Total: 15min" aria-selected="false" data-key="cat:5" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 372)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r5"
+          <g>
+            <path d="M 4 16 H 36.99 A 2 2 0 0 1 38.99 18 V 34 A 2 2 0 0 1 36.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 41.99 16 H 55.99 A 4 4 0 0 1 59.99 20 V 32 A 4 4 0 0 1 55.99 36 H 41.99 A 2 2 0 0 1 39.99 34 V 18 A 2 2 0 0 1 41.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="19.5" y="26">
+            "10min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="67.99" y="26">
+            "15 min"
+          <rect fill="rgba(255,59,82,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="40.66" x="112" y="18">
+          <text dy="0.35em" fill="#ff3b52" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="118" y="26">
+            "+50%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r6, Dispatch: 0min, Travel: 10min, At scene: 10min, Total: 20min" aria-selected="false" data-key="cat:6" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 440)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r6"
+          <g>
+            <path d="M 4 16 H 36.99 A 2 2 0 0 1 38.99 18 V 34 A 2 2 0 0 1 36.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 41.99 16 H 75.98 A 4 4 0 0 1 79.98 20 V 32 A 4 4 0 0 1 75.98 36 H 41.99 A 2 2 0 0 1 39.99 34 V 18 A 2 2 0 0 1 41.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="19.5" y="26">
+            "10min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="59.99" y="26">
+            "10min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="87.98" y="26">
+            "20 min"
+          <rect fill="rgba(255,59,82,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="132" y="18">
+          <text dy="0.35em" fill="#ff3b52" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="138" y="26">
+            "+100%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r7, Dispatch: -5min, Travel: 10min, At scene: 15min, Total: —, Data quality: Negative duration: the stack is not drawn and no segment total is derived." aria-selected="false" data-key="cat:7" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 508)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r7"
+          <g>
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="8" y="26">
+            "Invalid duration"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r8, Dispatch: 12min, Travel: 10min, At scene: 0min, Total: 22min" aria-selected="false" data-key="cat:8" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 576)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r8"
+          <g>
+            <path d="M 4 16 H 44.99 A 2 2 0 0 1 46.99 18 V 34 A 2 2 0 0 1 44.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 49.99 16 H 83.98 A 4 4 0 0 1 87.98 20 V 32 A 4 4 0 0 1 83.98 36 H 49.99 A 2 2 0 0 1 47.99 34 V 18 A 2 2 0 0 1 49.99 16 Z" fill="#b9a7ff" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="23.5" y="26">
+            "12min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="67.99" y="26">
+            "10min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="95.98" y="26">
+            "22 min"
+          <rect fill="rgba(255,59,82,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="140" y="18">
+          <text dy="0.35em" fill="#ff3b52" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="146" y="26">
+            "+120%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r9, Dispatch: 42min, Travel: 10min, At scene: 5min, Total: 57min" aria-selected="false" data-key="cat:9" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 644)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r9"
+          <g>
+            <path d="M 4 16 H 164.97 A 2 2 0 0 1 166.97 18 V 34 A 2 2 0 0 1 164.97 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 169.97 16 H 204.96 A 2 2 0 0 1 206.96 18 V 34 A 2 2 0 0 1 204.96 36 H 169.97 A 2 2 0 0 1 167.97 34 V 18 A 2 2 0 0 1 169.97 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 209.96 16 H 223.95 A 4 4 0 0 1 227.95 20 V 32 A 4 4 0 0 1 223.95 36 H 209.96 A 2 2 0 0 1 207.96 34 V 18 A 2 2 0 0 1 209.96 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="83.48" y="26">
+            "Dispatch 42min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="187.46" y="26">
+            "10min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="235.95" y="26">
+            "57 min"
+          <rect fill="rgba(255,59,82,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="279.97" y="18">
+          <text dy="0.35em" fill="#ff3b52" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="285.97" y="26">
+            "+470%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r10, Travel: 10min, At scene: 10min, Total: 20min" aria-selected="false" data-key="cat:10" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 712)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r10"
+          <g>
+            <path d="M 4 16 H 36.99 A 2 2 0 0 1 38.99 18 V 34 A 2 2 0 0 1 36.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 41.99 16 H 75.98 A 4 4 0 0 1 79.98 20 V 32 A 4 4 0 0 1 75.98 36 H 41.99 A 2 2 0 0 1 39.99 34 V 18 A 2 2 0 0 1 41.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="19.5" y="26">
+            "10min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="59.99" y="26">
+            "10min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="87.98" y="26">
+            "20 min"
+          <rect fill="rgba(255,59,82,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="132" y="18">
+          <text dy="0.35em" fill="#ff3b52" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="138" y="26">
+            "+100%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <g aria-label="Category: r11, Travel: 10min, At scene: 15min, Total: 25min" aria-selected="false" data-key="cat:11" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 780)">
+          <text dy="0.9em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r11"
+          <g>
+            <path d="M 4 16 H 36.99 A 2 2 0 0 1 38.99 18 V 34 A 2 2 0 0 1 36.99 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 41.99 16 H 95.98 A 4 4 0 0 1 99.98 20 V 32 A 4 4 0 0 1 95.98 36 H 41.99 A 2 2 0 0 1 39.99 34 V 18 A 2 2 0 0 1 41.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="19.5" y="26">
+            "10min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="69.99" y="26">
+            "15min"
+          <text dy="0.35em" fill="#e8e6ff" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="107.98" y="26">
+            "25 min"
+          <rect fill="rgba(255,59,82,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="152" y="18">
+          <text dy="0.35em" fill="#ff3b52" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="158" y="26">
+            "+150%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="336" x="0" y="0">
+        <text fill="#8e8da3" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="start" x="12" y="860">
+          "0"
+        <text fill="#8e8da3" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="51.99" y="860">
+          "10"
+        <text fill="#8e8da3" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="91.98" y="860">
+          "20"
+        <text fill="#8e8da3" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="131.98" y="860">
+          "30"
+        <text fill="#8e8da3" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="171.97" y="860">
+          "40"
+        <text fill="#8e8da3" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="211.96" y="860">
+          "50"
+      <rect class="time-breakdown-border" fill="none" style="display: none;">
+    <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(0, 217, 255) currentcolor currentcolor rgb(0, 217, 255); border-image: none; width: 52px; height: 52px; opacity: 1; filter: drop-shadow(color-mix(in srgb, rgb(0, 217, 255) 55%, transparent) 0px 0px 6px); border-radius: 10px 0px 0px; top: 0px; left: 0px;">
+    <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(0, 217, 255) rgb(0, 217, 255) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: drop-shadow(color-mix(in srgb, rgb(0, 217, 255) 55%, transparent) 0px 0px 6px); border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">

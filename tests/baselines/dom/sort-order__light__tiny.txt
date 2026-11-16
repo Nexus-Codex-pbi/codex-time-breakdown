@@ -1,0 +1,49 @@
+<div id="host" style="width: 190px; height: 360px;">
+  <div class="time-breakdown-scroll" style="width: 190px; height: 360px; overflow: auto; position: relative;">
+    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="360" role="listbox" style="display: block;" width="190">
+      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="360" width="190">
+      <text class="time-breakdown-title" style="display: none;">
+      <g>
+        <g aria-label="Category: Battery Swapped, Dispatch: 11min, Travel: 22min, At scene: 35min, Total: 68min" aria-selected="false" data-key="cat:2" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 8)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Swapped"
+          <g>
+            <path d="M 4 16 H 11 A 2 2 0 0 1 13 18 V 34 A 2 2 0 0 1 11 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 16 16 H 40.33 A 2 2 0 0 1 42.33 18 V 34 A 2 2 0 0 1 40.33 36 H 16 A 2 2 0 0 1 14 34 V 18 A 2 2 0 0 1 16 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 45.33 16 H 85.99 A 4 4 0 0 1 89.99 20 V 32 A 4 4 0 0 1 85.99 36 H 45.33 A 2 2 0 0 1 43.33 34 V 18 A 2 2 0 0 1 45.33 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="97.99" y="26">
+            "68 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Battery Repaired, Dispatch: 15min, Travel: 30min, At scene: 45min, Total: 90min" aria-selected="false" data-key="cat:3" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 76)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Repaired"
+          <g>
+            <path d="M 4 16 H 17 A 2 2 0 0 1 19 18 V 34 A 2 2 0 0 1 17 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 22 16 H 56.99 A 2 2 0 0 1 58.99 18 V 34 A 2 2 0 0 1 56.99 36 H 22 A 2 2 0 0 1 20 34 V 18 A 2 2 0 0 1 22 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 61.99 16 H 115.98 A 4 4 0 0 1 119.98 20 V 32 A 4 4 0 0 1 115.98 36 H 61.99 A 2 2 0 0 1 59.99 34 V 18 A 2 2 0 0 1 61.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="127.98" y="26">
+            "90 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Battery Not Available, Dispatch: 12min, Travel: 25min, At scene: 40min, Total: 77min" aria-selected="false" data-key="cat:0" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 144)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Not Available"
+          <g>
+            <path d="M 4 16 H 13 A 2 2 0 0 1 15 18 V 34 A 2 2 0 0 1 13 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 18 16 H 46.33 A 2 2 0 0 1 48.33 18 V 34 A 2 2 0 0 1 46.33 36 H 18 A 2 2 0 0 1 16 34 V 18 A 2 2 0 0 1 18 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 51.33 16 H 98.65 A 4 4 0 0 1 102.65 20 V 32 A 4 4 0 0 1 98.65 36 H 51.33 A 2 2 0 0 1 49.33 34 V 18 A 2 2 0 0 1 51.33 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="110.65" y="26">
+            "77 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Battery Sold, Dispatch: 8min, Travel: 18min, At scene: 30min, Total: 56min" aria-selected="false" data-key="cat:1" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 212)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Battery Sold"
+          <g>
+            <path d="M 4 16 H 7.67 A 2 2 0 0 1 9.67 18 V 34 A 2 2 0 0 1 7.67 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 12.67 16 H 31.66 A 2 2 0 0 1 33.66 18 V 34 A 2 2 0 0 1 31.66 36 H 12.67 A 2 2 0 0 1 10.67 34 V 18 A 2 2 0 0 1 12.67 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 36.66 16 H 70.66 A 4 4 0 0 1 74.66 20 V 32 A 4 4 0 0 1 70.66 36 H 36.66 A 2 2 0 0 1 34.66 34 V 18 A 2 2 0 0 1 36.66 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="82.66" y="26">
+            "56 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+      <rect class="time-breakdown-border" fill="none" style="display: none;">
+    <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(3, 132, 163) currentcolor currentcolor rgb(3, 132, 163); border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 10px 0px 0px; top: 0px; left: 0px;">
+    <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(3, 132, 163) rgb(3, 132, 163) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">
