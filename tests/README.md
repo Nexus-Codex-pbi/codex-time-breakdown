@@ -40,5 +40,18 @@ Ranking value: the Total when exactly one Total column is bound; otherwise the r
 its bound segments (a row with any blank/text/non-finite segment is excluded and counted;
 any negative reading rejects the classification). Sort Order is ignored.
 
+## Content padding (Phase 2)
+
+| Script | What it proves |
+| --- | --- |
+| `python3 tests/padding_tests.py [--only P02] [--json OUT]` | P01-P08: defaults identical to the pre-padding head (`TB_PAD_BASE`, default 4493332), each side moves its edge by exactly N, nothing crosses the padded box, padding strips reach the context menu, the starvation rule, clamping, composition, the pane card. Pure checks call `src/padding.ts` through `padding_pure.cjs`. |
+| `bash tests/padding_mutations.sh` | 19 one-line defects; the cases named for each must fail. Needs a clean `src`. |
+| `python3 tests/padding_render.py [--out DIR]` | Captures: 7 modes x light/dark/HC x narrow/wide x padding default/0/32. |
+
+Defaults are today's spacing: Time breakdown 8/12/0/12 (rows 8 px under the title band, 12 px
+sides, content ends at the last axis line), ABC 8/12/8/12 (the layer's own padding). Time
+breakdown applies padding as layout arithmetic (rows laid out in a width narrowed by the sides'
+change from 12, content moved by left - 12 / top - 8); at the defaults no attribute is written.
+
 Regenerate baselines only from main's source (`render.py --out tests/baselines`, then
 `make_manifest.py`); a baseline rendered from a feature branch proves nothing.
