@@ -138,6 +138,36 @@ def g02(rig):
     return f'A..E equal the exact reference {got}; A/B tie broken by identity both ways; MAX+MAX excluded as overflow; Rows order {order}'
 
 
+# ─── G03 ────────────────────────────────────────────────────────────
+
+@case('G03', 'exclusion wording "blank, nonnumeric or nonfinite"; "Eligible received categories"; exclusions in tooltip and description')
+def g03(rig):
+    rows = pareto_rows(12) + [{'category': 'x1', 'total': None}, {'category': 'x2', 'total': 'abc'}, {'category': 'x3', 'total': '@@Inf'}]
+    p = rig.mount(rows, abc_objects('split'))
+    healthy(p)
+    want = '3 categories excluded: Avg Total Time is blank, nonnumeric or nonfinite.'
+    check(p['notices'] == [want], f'Total notices {p["notices"]}, expected [{want!r}]')
+    items = tip_items(rig)
+    check(items.get('Data') == 'Eligible received categories', f"Data line {items.get('Data')!r}")
+    check(items.get('Excluded') == want, f"tooltip Excluded {items.get('Excluded')!r}")
+    d = description(rig) or ''
+    check(want in d, f'description {d!r} lacks the exclusion')
+    p = rig.mount(pareto_rows(12) + [{'category': 'x1', 'total': ' '}], abc_objects('rows'))
+    one = '1 category excluded: Avg Total Time is blank, nonnumeric or nonfinite.'
+    check(p['notices'] == [one], f'one-category notice {p["notices"]}')
+    seg = segment_rows(pareto_rows(12)) + [{'category': 'y1', 's1': 1, 's2': None, 's3': 1}, {'category': 'y2', 's1': 'n/a', 's2': 1, 's3': 1}]
+    p = rig.mount(seg, abc_objects('twin'))
+    healthy(p)
+    want_seg = '2 categories excluded: at least one bound segment (Avg Dispatch, Avg Travel, Avg At Scene) is blank, nonnumeric or nonfinite.'
+    check(p['notices'] == [want_seg], f'segment notices {p["notices"]}, expected [{want_seg!r}]')
+    check(all('text' not in n for n in p['notices']), 'notice still says "text"')
+    # no exclusions: Data still the eligible denominator, no Excluded line
+    p = rig.mount(pareto_rows(12), abc_objects('rows'))
+    items = tip_items(rig)
+    check(items.get('Data') == 'Eligible received categories' and 'Excluded' not in items, f'clean tooltip {items}')
+    return f'{want!r}; {one!r}; {want_seg!r}; tooltip Data "Eligible received categories" + Excluded line; description carries the exclusion'
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')
