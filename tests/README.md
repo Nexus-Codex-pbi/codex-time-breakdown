@@ -36,9 +36,20 @@ plus high contrast wide and light tiny 190x360 = 108.
 | `python3 tests/overlap_check.py [OUT.json]` | 3 styles x 6 fixtures x light/dark/HC x narrow/wide: no text overlap, horizontal clip, truncated number or bad geometry (receipt in `$TB_OUT`). |
 | `python3 tests/abc_render.py [--out DIR]` | Screenshots of every style and edge state (default `$TB_OUT/abc-screenshots`). |
 
-Ranking value: the Total when exactly one Total column is bound; otherwise the row's sum of
-its bound segments (a row with any blank/text/non-finite segment is excluded and counted;
-any negative reading rejects the classification). Sort Order is ignored.
+Ranking value: the Total when exactly one Total column is bound; otherwise the row's compensated
+sum of its bound segments (a finite negative segment rejects the classification, checked before a
+blank sibling could exclude the row; a row with any blank, nonnumeric or nonfinite segment is
+excluded and counted; a negative Total rejects the classification). Sort Order is ignored.
+
+## Fix rounds
+
+| Script | What it proves |
+| --- | --- |
+| `python3 tests/fix1_tests.py [--only Q02]` / `bash tests/fix1_mutations.sh` | Review findings F1-F10 and the test items (Q01-Q14). |
+| `python3 tests/fix2_tests.py [--only G04]` / `bash tests/fix2_mutations.sh` | Codex ruling 2026-11-17 (G01 negative segment before blank exclusion, G02 compensated segment sums, G03 exclusion wording, G04 "Ranked by" source in every style / tooltip / description) and G05, the load-independent 30,000-row cost guard (identity keys O(rows) per update, body draws per update, DOM nodes bounded by the row limit). Expected texts are the ruling's copy; expected sums are exact Fraction arithmetic. |
+
+B18 and C04 report `mount_ms` (includes the harness sending the rows over the Playwright channel)
+and gate the visual's own `update()` time at 5,000 ms; G05 is the gate that does not depend on load.
 
 ## Content padding (Phase 2)
 
