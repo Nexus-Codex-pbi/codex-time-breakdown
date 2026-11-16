@@ -227,6 +227,41 @@ def g04(rig):
     return f'{n} renders (3 styles x light/dark/hc x narrow/wide, unit "t") caption "Ranked by: Avg Total Time" visible + tooltip + description; legend amounts carry no measure name; fallbacks Segment 2 / Total; three-segment and duplicate-name expressions; formats same kept, mixed neutral'
 
 
+# ─── G05 ────────────────────────────────────────────────────────────
+
+COUNT_JS = """() => { const P = Element.prototype, rc = P.replaceChildren; window.__draws = 0;
+  P.replaceChildren = function (...a) { if (this.classList && this.classList.contains('tb-abc')) window.__draws++; return rc.apply(this, a); }; }"""
+
+
+def rows_n(n, equal=False):
+    return [{'category': f'item {i:05d}', 'total': 7 if equal else (n - i) * 3 + 1} for i in range(n)]
+
+
+@case('G05', 'cost guard at 30,000 rows (no timing): identity keys O(n), at most shed+1 body draws per update, DOM bounded by the row limit')
+def g05(rig):
+    out = []
+    n = 30000
+    for label, data, style, limit, node_cap, draw_cap in (
+            ('rows/500 distinct', rows_n(n), 'rows', 500, 9 * 500 + 120, 2),
+            ('rows/6 equal', rows_n(n, True), 'rows', 6, 200, 2),
+            ('split distinct', rows_n(n), 'split', 6, 200, 5),
+            ('twin equal', rows_n(n, True), 'twin', 6, 200, 6)):
+        p = rig.mount(data, abc_objects(style, abcSettings={'rowLimit': limit}), before=COUNT_JS)
+        healthy(p)
+        r = rig.page.evaluate("""() => { const r = TBH.instances.host.receipts;
+          return { keys: r.keyCalls, builds: r.idBuilds, updates: r.started, draws: window.__draws,
+                   nodes: document.querySelectorAll('.tb-abc-layer *').length }; }""")
+        check(r['keys'] is not None and r['builds'] is not None, f'harness lacks key counters {r}')
+        per = r['updates'] or 1
+        # one identity key per category per update (plus the drawn marks' own lookups), never per comparison
+        check(r['keys'] <= per * (n + 4 * limit + 50), f'{label}: {r["keys"]} getKey calls over {per} updates for {n} rows')
+        check(r['builds'] <= per * (n + 4 * limit + 50), f'{label}: {r["builds"]} selection ids built over {per} updates')
+        check(r['nodes'] <= node_cap, f'{label}: {r["nodes"]} layer nodes (cap {node_cap})')
+        check(r['draws'] <= per * draw_cap, f'{label}: {r["draws"]} body draws over {per} updates (cap {draw_cap} per update)')
+        out.append(f'{label}: keys {r["keys"]}, ids {r["builds"]}, draws {r["draws"]} / {per} updates, {r["nodes"]} nodes')
+    return '; '.join(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')

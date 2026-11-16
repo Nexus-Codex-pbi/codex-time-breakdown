@@ -60,7 +60,7 @@ const TB_HARNESS_SENTINEL = "TB_HARNESS_SENTINEL_9c1d";
         const keyOf = index => constant ? 'row0' : `cat:${index}`;
         const makeIdentity = (index, measure) => ({
             index,
-            getKey: () => measure ? `measure:${measure}` : keyOf(index),
+            getKey: () => { receipts.keyCalls++; return measure ? `measure:${measure}` : keyOf(index); },
             equals: o => !!o && o.getKey() === (measure ? `measure:${measure}` : keyOf(index)),
             includes: o => !!o && o.getKey() === (measure ? `measure:${measure}` : keyOf(index)),
             hasIdentity: () => true,
@@ -77,7 +77,7 @@ const TB_HARNESS_SENTINEL = "TB_HARNESS_SENTINEL_9c1d";
                 withTable: () => builder, withSeries: () => builder,
                 withMeasure: (m) => { measure = m; return builder; },
                 withCategory: (column, i) => { index = i; return builder; },
-                createSelectionId: () => makeIdentity(index, measure),
+                createSelectionId: () => { receipts.idBuilds++; return makeIdentity(index, measure); },
             };
             return builder;
         };
@@ -165,7 +165,7 @@ const TB_HARNESS_SENTINEL = "TB_HARNESS_SENTINEL_9c1d";
         root.style.width = `${config.width || 480}px`;
         root.style.height = `${config.height || 260}px`;
         document.body.style.background = config.pageBackground || '#ffffff';
-        const receipts = { failed: [], started: 0, finished: 0, selectCalls: [], clearCalls: 0, tooltipShows: [], tooltipHides: 0, contextMenus: [], persistCalls: 0, licenceCalls: 0, licenceNotices: 0 };
+        const receipts = { failed: [], started: 0, finished: 0, selectCalls: [], clearCalls: 0, tooltipShows: [], tooltipHides: 0, contextMenus: [], persistCalls: 0, licenceCalls: 0, licenceNotices: 0, keyCalls: 0, idBuilds: 0 };
         const host = makeHost(config, receipts);
         const visual = new window.ReviewVisual.Visual({ element: root, host });
         const inst = { root, receipts, visual, config, host };
