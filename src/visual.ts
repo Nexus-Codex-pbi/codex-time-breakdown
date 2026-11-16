@@ -1345,6 +1345,30 @@ export class Visual implements IVisual {
         return n.toLocaleString(this.host.locale || "en-US");
     }
 
+    /** The exclusion notices (also the tooltip / accessible "Excluded" line). Ruling 2026-11-17 s2:
+     *  "Total is blank, nonnumeric or nonfinite" / "at least one bound segment (...) is blank,
+     *  nonnumeric or nonfinite"; review F7: finite segments whose sum overflows get their own
+     *  line and are never called nonfinite. */
+    private abcExclusionTexts(binding: Extract<AbcBinding, { status: "ok" }>, measureName: string): string[] {
+        const out: string[] = [];
+        const excluded = binding.excluded;
+        let overflow = binding.overflow;   // eslint has no prefer-const here; kept assignable like the pre-fix locals
+        const unreadable = excluded - overflow;
+        if (unreadable > 0) {
+            if (binding.source === "total") {
+                out.push(unreadable === 1 ? this.t("Abc_Notice_ExcludedOne", measureName)
+                    : this.t("Abc_Notice_Excluded", this.abcCount(unreadable), measureName));
+            } else {
+                const inputs = binding.inputs.map(x => this.abcInputLabel(x)).join(", ");
+                out.push(unreadable === 1 ? this.t("Abc_Notice_ExcludedSegmentsOne", inputs)
+                    : this.t("Abc_Notice_ExcludedSegments", this.abcCount(unreadable), inputs));
+            }
+        }
+        if (overflow > 0) out.push(overflow === 1 ? this.t("Abc_Notice_OverflowOne", measureName)
+            : this.t("Abc_Notice_Overflow", this.abcCount(overflow), measureName));
+        return out;
+    }
+
     /** A ranking input as the author named it, else its own role ("Segment 2", never "Segment 1"). */
     private abcInputLabel(input: AbcRankingInput): string {
         return input.name || this.t(`Abc_Role_${input.role}`);
@@ -1470,7 +1494,7 @@ export class Visual implements IVisual {
         // Ruling 2026-11-17 s2: a finite negative bound segment rejects the whole calculation,
         // counted per category and naming the segment input(s), never a negative "sum".
         if (binding.negative > 0) {
-            this.renderAbcNotices(binding.excluded, binding.overflow, completeness, binding.received, measureName, hc);
+            this.renderAbcNotices(binding, completeness, measureName, hc);
             const inputs = binding.negativeRoles
                 .map(role => this.abcInputLabel(binding.inputs.find(x => x.role === role) ?? { role, name: "" })).join(", ");
             this.renderAbcState(binding.negative === 1 ? this.t("Abc_State_NegativeSegmentOne", inputs)
@@ -1480,7 +1504,7 @@ export class Visual implements IVisual {
         const model = classifyAbc(binding.rows, binding.excluded, settings, keyOf);
 
         if (model.status === "empty" || model.status === "negative" || model.status === "noPositiveTotal") {
-            this.renderAbcNotices(binding.excluded, binding.overflow, completeness, binding.received, measureName, hc);
+            this.renderAbcNotices(binding, completeness, measureName, hc);
             const message = model.status === "empty" ? this.t("Abc_State_Empty", measureName)
                 : model.status === "negative" ? (model.negatives === 1 ? this.t("Abc_State_NegativeOne", measureName)
                     : this.t("Abc_State_Negative", this.abcCount(model.negatives), measureName))
@@ -1501,6 +1525,9 @@ export class Visual implements IVisual {
                 : completeness === "unverified" ? this.t("Abc_Data_Unverified", this.abcCount(binding.received), this.abcCount(ABC_ROW_CAP))
                 : this.t("Abc_Data_Complete")],
         ];
+        // Exclusions travel with every tooltip and the accessible description, not only the notice.
+        const exclusions = this.abcExclusionTexts(binding, measureName);
+        if (exclusions.length) context.push([this.t("Abc_Tip_Excluded"), exclusions.join(" ")]);
         // One visually hidden description per render, outside the card's text layer, that
         // every mark references: the rule, plus the data line when not all rows arrived.
         const description = document.createElement("div");
@@ -1544,7 +1571,7 @@ export class Visual implements IVisual {
             bindMark: (node, mark, focusable) => this.bindAbcMark(node, mark, idOf, description.id, focusable !== false),
         };
 
-        this.renderAbcNotices(binding.excluded, binding.overflow, completeness, binding.received, measureName, hc);
+        this.renderAbcNotices(binding, completeness, measureName, hc);
         const body = document.createElement("div");
         body.className = `tb-abc tb-abc-style-${style}`;
         layer.appendChild(body);
@@ -1687,18 +1714,12 @@ export class Visual implements IVisual {
 
     /** Excluded-category count and completeness, above the classes. A display
      *  fold never clears these: they describe the received population. */
-    private renderAbcNotices(excluded: number, overflow: number, completeness: AbcCompleteness, received: number, measureName: string,
+    private renderAbcNotices(binding: Extract<AbcBinding, { status: "ok" }>, completeness: AbcCompleteness, measureName: string,
         hc: ReturnType<typeof applyHighContrast>): void {
         const lines: Array<[string, boolean]> = [];
         if (completeness === "partial") lines.push([this.t("Abc_Notice_Partial"), true]);
-        if (completeness === "unverified") lines.push([this.t("Abc_Notice_Unverified", this.abcCount(received), this.abcCount(ABC_ROW_CAP)), true]);
-        // Review F7: finite segments whose sum overflows get their own line; the other exclusions
-        // keep the "blank, text or not a finite number" wording.
-        const unreadable = excluded - overflow;
-        if (unreadable > 0) lines.push([unreadable === 1 ? this.t("Abc_Notice_ExcludedOne", measureName)
-            : this.t("Abc_Notice_Excluded", this.abcCount(unreadable), measureName), false]);
-        if (overflow > 0) lines.push([overflow === 1 ? this.t("Abc_Notice_OverflowOne", measureName)
-            : this.t("Abc_Notice_Overflow", this.abcCount(overflow), measureName), false]);
+        if (completeness === "unverified") lines.push([this.t("Abc_Notice_Unverified", this.abcCount(binding.received), this.abcCount(ABC_ROW_CAP)), true]);
+        for (const text of this.abcExclusionTexts(binding, measureName)) lines.push([text, false]);
         if (!lines.length) return;
         const box = document.createElement("div");
         box.className = "tb-abc-notices";

@@ -486,12 +486,12 @@ def q07(rig):
     notes = rig.ev("() => [...document.querySelectorAll('.tb-abc-notice')].map(e => e.textContent)")
     marks = rig.ev("() => document.querySelectorAll('.tb-abc-mark').length")
     check(len(notes) == 1, f'notices {notes}')
-    check('blank, text or not a finite number' not in notes[0], f'overflow notice uses the non-finite wording: "{notes[0]}"')
+    check('nonfinite' not in notes[0] and 'not a finite number' not in notes[0], f'overflow notice uses the non-finite wording: "{notes[0]}"')
     check(re.search(r'too large', notes[0]), f'overflow notice does not say the sum is too large: "{notes[0]}"')
     mixed = [{'category': 'huge', 's1': 1e308, 's2': 1e308}, {'category': 'blank', 's1': None, 's2': 1}, {'category': 'b', 's1': 3, 's2': 4}]
     rig.mount(mixed, abc('split'), 'light', (720, 400))
     both = rig.ev("() => [...document.querySelectorAll('.tb-abc-notice')].map(e => e.textContent)")
-    check(len(both) == 2 and any('blank, text or not a finite number' in x for x in both) and any('too large' in x for x in both), f'mixed notices {both}')
+    check(len(both) == 2 and any('blank, nonnumeric or nonfinite' in x for x in both) and any('too large' in x for x in both), f'mixed notices {both}')
     return f'overflow only: "{notes[0]}" ({marks} marks); overflow + blank: {both}'
 
 

@@ -45,6 +45,15 @@ mutate negative-names-segment1 $V ".map(role => this.abcInputLabel(binding.input
 mutate sequential-segment-sum $A "        const value = sum.value;" "        const value = finite.reduce((t, r) => t + r, 0);" G02
 # G02: compensation kept but an overflowing sum is no longer excluded (ranked as MAX_VALUE)
 mutate overflow-ranked $A "if (!Number.isFinite(value)) { excluded++; overflow++; continue; }" "if (!Number.isFinite(value)) { rows.push({ index: i, label: String(labels[i]), value: Number.MAX_VALUE }); continue; }" G02
+S=stringResources/en-US/resources.resjson
+# G03: the Total exclusion notice says "blank, text or not a finite number" again
+mutate excluded-old-wording $S '"Abc_Notice_Excluded": "{0} categories excluded: {1} is blank, nonnumeric or nonfinite.",' '"Abc_Notice_Excluded": "{0} categories excluded (blank, text or not a finite number in {1}).",' G03
+# G03: segment exclusions use the Total wording (no "at least one bound segment")
+mutate segment-exclusion-as-total $V '            if (binding.source === "total") {' '            if (binding.source === "total" || true) {' G03
+# G03: exclusions only in the notice, not in the tooltip / accessible context
+mutate exclusions-not-in-context $V 'if (exclusions.length) context.push([this.t("Abc_Tip_Excluded"), exclusions.join(" ")]);' 'void exclusions;' G03
+# G03: the normal denominator reads "All received rows" again
+mutate data-all-received $S '"Abc_Data_Complete": "Eligible received categories",' '"Abc_Data_Complete": "All received rows",' G03
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src stringResources)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }

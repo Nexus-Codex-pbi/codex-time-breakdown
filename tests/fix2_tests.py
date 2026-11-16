@@ -62,7 +62,7 @@ def tip_items(rig, i=0):
 
 
 def description(rig):
-    return rig.page.evaluate("() => { const m = document.querySelector('.tb-abc-mark'); const id = m && m.getAttribute('aria-describedby');"
+    return rig.page.evaluate("() => { const m = document.querySelector('.tb-abc-mark[aria-describedby]'); const id = m && m.getAttribute('aria-describedby');"
                              " const d = id && document.getElementById(id); return d ? d.textContent : null; }")
 
 

@@ -470,7 +470,7 @@ def b04(rig):
     healthy(p)
     labels = sorted((mark_name(m), mark_class(m)) for m in p['marks'])
     check(labels == [('r6', 'C'), ('r8', 'A'), ('r9', 'A')], f'ABC segment battery marks {labels}')
-    check(STR['Abc_Notice_Excluded'].replace('{0}', '10').replace('{1}', 'Avg Dispatch + Avg Travel') in p['notices'], f'segment notices {p["notices"]}')
+    check(STR['Abc_Notice_ExcludedSegments'].replace('{0}', '10').replace('{1}', 'Avg Dispatch, Avg Travel') in p['notices'], f'segment notices {p["notices"]}')
     return 'time breakdown battery identical; bindAbc Total keeps r6=0 r7=-5 r8=12 r9=42 (excluded 9), segments keep 1/13/43 (excluded 9, r7 negative in segment2); ABC states and notices name the measure'
 
 
