@@ -1622,12 +1622,32 @@ export class Visual implements IVisual {
         // item rows, then the folds), so a list longer than the card scrolls once its Running
         // column is shed. Only what cannot fit at the last level scrolls, and then it is laid
         // out again beside the scrollbar it caused.
+        // The body's overflow as laid out without a scrollbar (a classic scrollbar narrows the
+        // content while it shows, which overstates what hiding the caption would leave over).
+        const overflowWithoutScrollbar = (): number => {
+            body.style.overflowY = "hidden";
+            const over = body.scrollHeight - body.clientHeight;
+            body.style.overflowY = "";
+            return over;
+        };
         const fit = (applied: Insets): { over: boolean; shed: number; limit: number } => {
             const maxShed = ABC_MAX_SHED[style] ?? 0;
             const limit = settings.rowLimit;
+            caption.style.display = "";
             let shed = 0;
             let over = draw(applied, shed, limit);
             while (over && shed < maxShed) over = draw(applied, ++shed, limit);
+            // The "Ranked by" caption yields last, and only where hiding it lets the body fit
+            // without scrolling (F2); every tooltip and the accessible description still name the
+            // ranking source (ruling s3: full details stay there when visible text must shorten).
+            if (over && body.scrollHeight - body.clientHeight <= body.clientHeight && overflowWithoutScrollbar() <= caption.offsetHeight) {
+                caption.style.display = "none";
+                shed = 0;
+                over = draw(applied, shed, limit);
+                while (over && shed < maxShed) over = draw(applied, ++shed, limit);
+                if (over) caption.style.display = "";   // it scrolls anyway: keep the caption
+                if (over) over = draw(applied, shed, limit);
+            }
             // Laid out again beside the scrollbar the overflow caused, only when that scrollbar takes
             // width the last draw did not reserve (a classic scrollbar). The width used to be measured
             // on the emptied body, so this redraw repeated the same layout: at 30,000 rows a 500-row
@@ -1653,7 +1673,7 @@ export class Visual implements IVisual {
             // a body that already scrolls at the reference (a Rows list longer than the card)
             // keeps the requested padding: its content is the same, only its viewport is smaller
             const signature = (st: { over: boolean; shed: number; limit: number }): string =>
-                `${st.over}|${st.shed}|${st.limit}|${abcContentSignature(body)}`;
+                `${st.over}|${st.shed}|${st.limit}|${caption.style.display}|${abcContentSignature(body)}`;
             const atPad = signature(state);
             state = fit(base);
             const want = signature(state);

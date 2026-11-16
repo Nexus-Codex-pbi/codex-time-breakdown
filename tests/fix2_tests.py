@@ -220,6 +220,25 @@ def g04(rig):
     dup = [{'category': f'c{i}', 's1': v, 's2': 1} for i, v in enumerate([9, 5, 2, 1])]
     p = rig.mount(dup, abc_objects('rows'), names={'s1': 'Time', 's2': 'Time'})
     check(source_caption(rig) == 'Ranked by: Sum of bound segments (Time (Segment 1) + Time (Segment 2))', f'duplicate names: {source_caption(rig)!r}')
+    # the caption yields last, only where hiding it lets the body fit (F2: never scroll where it fits); the
+    # tooltip still names the source. 300x200 with a title: Twin fits only without it; 440x300 keeps it.
+    title = {'titleSettings': {'showTitle': True, 'titleText': 'Response time ABC'}}
+    short = [{'category': f'S{i + 1}', 'total': v} for i, v in enumerate([50, 20, 10, 8, 5, 4, 2, 1])]
+    fit_js = "() => { const b = document.querySelector('.tb-abc'), c = document.querySelector('.tb-abc-source');" \
+             " return { over: b.scrollHeight - b.clientHeight, shown: !!c && getComputedStyle(c).display !== 'none' }; }"
+    yielded = []
+    for style in ('split', 'twin'):
+        for vp in ((300, 200), (440, 300)):
+            p = rig.mount(short, abc_objects(style, **title), vp=vp)
+            healthy(p)
+            f = rig.page.evaluate(fit_js)
+            check(f['over'] <= 1, f'{style} {vp}: body scrolls {f["over"]}px with the caption {"shown" if f["shown"] else "hidden"}')
+            check(tip_items(rig).get('Ranked by') == 'Avg Total Time', f'{style} {vp}: tooltip lost the source')
+            if vp == (440, 300):
+                check(f['shown'], f'{style} 440x300: caption hidden where the body fits with it')
+            elif not f['shown']:
+                yielded.append(style)
+    check('twin' in yielded, f'precondition: Twin at 300x200 with a title should need the caption\'s room (yielded {yielded})')
     # formats: a shared segment format is kept, mismatched formats fall back to neutral numbers
     same = bind([('segment1', [1, 2], 'A', '0.00'), ('segment2', [1, 2], 'B', '0.00')])
     mixed = bind([('segment1', [1, 2], 'A', '$#,0'), ('segment2', [1, 2], 'B', '0.0%')])

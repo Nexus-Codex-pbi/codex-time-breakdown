@@ -66,6 +66,12 @@ mutate role-fallback-segment1 $V 'role => this.t(`Abc_Role_${role}`), this.t("Ab
 mutate duplicate-names-merged $A 'raw.filter(m => m === n).length > 1' 'raw.filter(m => m === n).length > 9' G04
 # G04: a segment sum takes the first segment's format again
 mutate first-segment-format $A 'const format = formats.every(f => f === formats[0]) ? formats[0] : undefined;' 'const format = formats[0];' G04
+# G04 (follow-up): the caption never yields, so Twin at 300x200 with a title scrolls (F2 regression)
+mutate caption-never-yields $V 'if (over && body.scrollHeight - body.clientHeight <= body.clientHeight && overflowWithoutScrollbar() <= caption.offsetHeight) {' 'if (false) {' G04
+# G04 (follow-up): the caption yields wherever the body overflows, even with room for it
+mutate caption-always-yields $V '            caption.style.display = "";
+            let shed = 0;' '            caption.style.display = "none";
+            let shed = 0;' G04
 # G05: no per-update key cache (every draw rebuilds each fold member's identity key)
 mutate no-key-cache $V '                keys.set(index, key);' '                void keys;' G05
 # G05: the mark keys are read from fresh identities again (d85f6e1)
