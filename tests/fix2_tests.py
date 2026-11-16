@@ -168,6 +168,65 @@ def g03(rig):
     return f'{want!r}; {one!r}; {want_seg!r}; tooltip Data "Eligible received categories" + Excluded line; description carries the exclusion'
 
 
+# ─── G04 ────────────────────────────────────────────────────────────
+
+SOURCE_JS = """() => {
+  const layer = document.querySelector('.tb-abc-layer');
+  if (!layer) return null;
+  const hit = Array.from(layer.querySelectorAll('*')).find(e => e.children.length === 0 && /^Ranked by: /.test(e.textContent));
+  if (!hit) return null;
+  const r = hit.getBoundingClientRect(), l = layer.getBoundingClientRect(), cs = getComputedStyle(hit);
+  return { text: hit.textContent, inside: r.left >= l.left - 0.5 && r.right <= l.right + 0.5 && r.top >= l.top - 0.5 && r.bottom <= l.bottom + 0.5,
+           size: r.width > 0 && r.height > 0, shown: cs.display !== 'none' && cs.visibility !== 'hidden' && parseFloat(cs.opacity) > 0.5,
+           clipped: hit.scrollWidth > hit.clientWidth + 1 };
+}"""
+
+
+def source_caption(rig):
+    s = rig.page.evaluate(SOURCE_JS)
+    check(s is not None, 'no visible "Ranked by:" caption in the ABC layer')
+    check(s['inside'] and s['size'] and s['shown'] and not s['clipped'], f'caption not fully visible: {s}')
+    return s['text']
+
+
+@case('G04', 'ranking source shown in every style (light/dark/hc x narrow/wide), tooltip and description; unit never hides it')
+def g04(rig):
+    rows = pareto_rows(20)
+    n = 0
+    for style in ('split', 'rows', 'twin'):
+        for theme in ('light', 'dark', 'hc'):
+            for vp in ('narrow', 'wide'):
+                p = rig.mount(rows, abc_objects(style, timeBreakdownStyle={'valueUnit': 't'}), theme=theme, vp=vp)
+                healthy(p)
+                text = source_caption(rig)
+                check(text == 'Ranked by: Avg Total Time', f'{style}/{theme}/{vp}: caption {text!r}')
+                items = tip_items(rig)
+                check(items.get('Ranked by') == 'Avg Total Time', f'{style}/{theme}/{vp}: tooltip Ranked by {items.get("Ranked by")!r}')
+                check('Ranked by: Avg Total Time' in (description(rig) or ''), f'{style}/{theme}/{vp}: description {description(rig)!r}')
+                n += 1
+    # Split legend amounts: the explicit unit, never the measure name standing in for a unit
+    p = rig.mount(rows, abc_objects('split'))
+    amounts = rig.page.evaluate("() => Array.from(document.querySelectorAll('.tb-abc-legend-line')).map(e => e.textContent)")[1::2]
+    check(amounts and all('Avg Total Time' not in a for a in amounts), f'no-unit legend amounts {amounts}')
+    # fallbacks and composites
+    p = rig.mount([{'category': f'c{i}', 's2': v} for i, v in enumerate([9, 5, 2, 1])], abc_objects('rows'), names={'s2': ''})
+    check(source_caption(rig) == 'Ranked by: Segment 2', f'unnamed single Segment 2: {source_caption(rig)!r}')
+    p = rig.mount([{'category': f'c{i}', 'total': v} for i, v in enumerate([9, 5, 2, 1])], abc_objects('twin'), names={'total': ''})
+    check(source_caption(rig) == 'Ranked by: Total', f'unnamed Total: {source_caption(rig)!r}')
+    p = rig.mount(segment_rows(rows), abc_objects('split'))
+    three = 'Sum of bound segments (Avg Dispatch + Avg Travel + Avg At Scene)'
+    check(source_caption(rig) == f'Ranked by: {three}', f'three segments: {source_caption(rig)!r}')
+    check(tip_items(rig).get('Ranked by') == three, f'three segments tooltip {tip_items(rig).get("Ranked by")!r}')
+    dup = [{'category': f'c{i}', 's1': v, 's2': 1} for i, v in enumerate([9, 5, 2, 1])]
+    p = rig.mount(dup, abc_objects('rows'), names={'s1': 'Time', 's2': 'Time'})
+    check(source_caption(rig) == 'Ranked by: Sum of bound segments (Time (Segment 1) + Time (Segment 2))', f'duplicate names: {source_caption(rig)!r}')
+    # formats: a shared segment format is kept, mismatched formats fall back to neutral numbers
+    same = bind([('segment1', [1, 2], 'A', '0.00'), ('segment2', [1, 2], 'B', '0.00')])
+    mixed = bind([('segment1', [1, 2], 'A', '$#,0'), ('segment2', [1, 2], 'B', '0.0%')])
+    check(same.get('format') == '0.00' and mixed.get('format') is None, f"formats same {same.get('format')!r} mixed {mixed.get('format')!r}")
+    return f'{n} renders (3 styles x light/dark/hc x narrow/wide, unit "t") caption "Ranked by: Avg Total Time" visible + tooltip + description; legend amounts carry no measure name; fallbacks Segment 2 / Total; three-segment and duplicate-name expressions; formats same kept, mixed neutral'
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--only', default='')
