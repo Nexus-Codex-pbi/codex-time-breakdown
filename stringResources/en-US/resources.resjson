@@ -31,6 +31,8 @@
   "Abc_State_RowLimit": "Individual rows before folding must be a whole number from 1 to 500.",
   "Abc_Notice_Excluded": "{0} categories excluded (blank, text or not a finite number in {1}).",
   "Abc_Notice_ExcludedOne": "1 category excluded (blank, text or not a finite number in {0}).",
+  "Abc_Notice_Overflow": "{0} categories excluded (their {1} readings are too large to add up).",
+  "Abc_Notice_OverflowOne": "1 category excluded (its {0} readings are too large to add up).",
   "Abc_Notice_Partial": "Partial data: Power BI sent only part of the categories, so classes and shares cover the received rows only.",
   "Abc_Notice_Unverified": "{0} categories received, which reaches or exceeds the most this visual requests ({1}). Completeness is unverified: classes cover the received rows only.",
   "Abc_Class": "Class {0}",

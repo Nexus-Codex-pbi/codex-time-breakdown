@@ -1370,7 +1370,7 @@ export class Visual implements IVisual {
         const measureName = binding.measureName || this.t(binding.source === "total" ? "Abc_Role_totalValue" : "Abc_Role_segment1");
 
         if (model.status === "empty" || model.status === "negative" || model.status === "noPositiveTotal") {
-            this.renderAbcNotices(binding.excluded, completeness, binding.received, measureName, hc);
+            this.renderAbcNotices(binding.excluded, binding.overflow, completeness, binding.received, measureName, hc);
             const message = model.status === "empty" ? this.t("Abc_State_Empty", measureName)
                 : model.status === "negative" ? (model.negatives === 1 ? this.t("Abc_State_NegativeOne", measureName)
                     : this.t("Abc_State_Negative", this.abcCount(model.negatives), measureName))
@@ -1431,7 +1431,7 @@ export class Visual implements IVisual {
             bindMark: (node, mark) => this.bindAbcMark(node, mark, idOf, description.id),
         };
 
-        this.renderAbcNotices(binding.excluded, completeness, binding.received, measureName, hc);
+        this.renderAbcNotices(binding.excluded, binding.overflow, completeness, binding.received, measureName, hc);
         const body = document.createElement("div");
         body.className = `tb-abc tb-abc-style-${style}`;
         body.style.setProperty("--tb-abc-focus", palette.accent);
@@ -1504,13 +1504,18 @@ export class Visual implements IVisual {
 
     /** Excluded-category count and completeness, above the classes. A display
      *  fold never clears these: they describe the received population. */
-    private renderAbcNotices(excluded: number, completeness: AbcCompleteness, received: number, measureName: string,
+    private renderAbcNotices(excluded: number, overflow: number, completeness: AbcCompleteness, received: number, measureName: string,
         hc: ReturnType<typeof applyHighContrast>): void {
         const lines: Array<[string, boolean]> = [];
         if (completeness === "partial") lines.push([this.t("Abc_Notice_Partial"), true]);
         if (completeness === "unverified") lines.push([this.t("Abc_Notice_Unverified", this.abcCount(received), this.abcCount(ABC_ROW_CAP)), true]);
-        if (excluded > 0) lines.push([excluded === 1 ? this.t("Abc_Notice_ExcludedOne", measureName)
-            : this.t("Abc_Notice_Excluded", this.abcCount(excluded), measureName), false]);
+        // Review F7: finite segments whose sum overflows get their own line; the other exclusions
+        // keep the "blank, text or not a finite number" wording.
+        const unreadable = excluded - overflow;
+        if (unreadable > 0) lines.push([unreadable === 1 ? this.t("Abc_Notice_ExcludedOne", measureName)
+            : this.t("Abc_Notice_Excluded", this.abcCount(unreadable), measureName), false]);
+        if (overflow > 0) lines.push([overflow === 1 ? this.t("Abc_Notice_OverflowOne", measureName)
+            : this.t("Abc_Notice_Overflow", this.abcCount(overflow), measureName), false]);
         if (!lines.length) return;
         const box = document.createElement("div");
         box.className = "tb-abc-notices";

@@ -48,6 +48,9 @@ export const ABC_SEGMENT_ROLES = ["segment1", "segment2", "segment3"];
 export type AbcBinding =
     | {
         status: "ok"; rows: AbcInputRow[]; excluded: number; received: number; format: string | undefined;
+        /** Of `excluded`: rows whose finite segment readings overflow the number range when
+         *  summed (review F7: their notice must not say "not a finite number"). */
+        overflow: number;
         /** The ranking measure as the author named it: the Total's display name, or the
          *  bound segments' display names joined with " + " when no Total is bound. */
         measureName: string;
@@ -63,8 +66,8 @@ export type AbcBinding =
  *  - Total unbound: the sum of the row's bound segment readings (Segment 1..3).
  * 1180.2.4: a blank, text, boolean or non-finite reading is never coerced to 0. A row whose
  * Total, or ANY bound segment, has no numeric reading is EXCLUDED and counted (a missing
- * segment cannot be summed as zero); a sum that overflows the number range is excluded the
- * same way. A NEGATIVE reading makes the row's value negative (a negative duration is
+ * segment cannot be summed as zero); a sum of finite segments that overflows the number
+ * range is excluded too, counted in `excluded` AND in `overflow` (its own notice wording). A NEGATIVE reading makes the row's value negative (a negative duration is
  * invalid, dataParser.ts NEXUS cycle-13 §3), which rejects the whole classification
  * (classifyAbc "negative" state). Zero is a reading: a zero-valued row is class C.
  * Sort Order is ignored: ABC ranks by value. One Category column only; a role bound to
@@ -79,6 +82,7 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
     const labels = categories[0].values;
     const rows: AbcInputRow[] = [];
     let excluded = 0;
+    let overflow = 0;
     const totals = withRole("totalValue");
     if (totals.length > 1) return { status: "multiMeasure", role: "totalValue" };
     if (totals.length === 1) {
@@ -88,7 +92,7 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
             if (value === null) { excluded++; continue; }
             rows.push({ index: i, label: labels[i] == null ? "" : String(labels[i]), value });
         }
-        return { status: "ok", rows, excluded, received: labels.length, format: totals[0].source.format,
+        return { status: "ok", rows, excluded, overflow, received: labels.length, format: totals[0].source.format,
             measureName: totals[0].source.displayName ?? "", source: "total" };
     }
     const segments: AbcColumnLike[] = [];
@@ -108,11 +112,11 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
         else {
             value = 0;
             for (const r of finite) value += r;
-            if (!Number.isFinite(value)) { excluded++; continue; }
+            if (!Number.isFinite(value)) { excluded++; overflow++; continue; }
         }
         rows.push({ index: i, label: labels[i] == null ? "" : String(labels[i]), value });
     }
-    return { status: "ok", rows, excluded, received: labels.length, format: segments[0].source.format,
+    return { status: "ok", rows, excluded, overflow, received: labels.length, format: segments[0].source.format,
         measureName: segments.map(c => c.source.displayName ?? "").filter(n => n).join(" + "), source: "segments" };
 }
 
