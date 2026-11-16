@@ -49,6 +49,10 @@ mutate footer-plural $RR "model.itemCount === 1
 mutate overflow-sum-not-excluded $A "if (!Number.isFinite(value)) { excluded++; overflow++; continue; }" "if (!Number.isFinite(value)) { value = Number.MAX_VALUE; }" Q07
 # F7: the overflow keeps the non-finite wording
 mutate overflow-old-wording $V "const unreadable = excluded - overflow;" "const unreadable = excluded; overflow = 0;" Q07
+# review surviving mutant no-mouseleave-hide: the tooltip is never hidden on mouseleave
+mutate no-mouseleave-hide $V 'this.listenAbc(node, "mouseleave", () => this.tooltipService.hide({ isTouchEvent: false, immediately: false }));' '' Q11
+# review surviving mutant no-aria-pressed: marks never expose their selected state
+mutate no-aria-pressed $V 'node.setAttribute("aria-pressed", String(selected));' '' Q11
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
