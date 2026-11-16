@@ -44,9 +44,13 @@ async function build() {
     const mapPath = path.join(cache, 'modules.json');
     fs.writeFileSync(mapPath, JSON.stringify(moduleMap));
     const output = path.join(outputRoot, 'bundle');
+    // pbiviz bundles pbiviz.json's "style" (style/visual.less) beside the script; load it the
+    // same way, ahead of the visual, so the harness renders with the production stylesheet.
+    const styleFile = JSON.parse(fs.readFileSync(path.join(repoRoot, 'pbiviz.json'), 'utf8')).style;
+    const entries = styleFile ? [path.join(repoRoot, styleFile), entry] : [entry];
     const configuration = {
         mode: 'none',
-        entry,
+        entry: entries,
         context: repoRoot,
         devtool: false,
         cache: false,
