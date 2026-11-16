@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Can the fix round 2 cases (tests/fix2_tests.py) fail? Each mutation is a one-line deliberate defect that
+# re-introduces what the Codex ruling of 2026-11-17 (or brief item 5) required fixed; the named cases must
+# FAIL while it is in place. Every file is restored with `git checkout -- <file>` and the tree must be clean
+# afterwards. Prints "MUTATION <name>: <headline> -> failed [cases] (exit N)" or a finding.
+#   bash tests/fix2_mutations.sh [name ...]
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$HERE/.." && pwd)"
+cd "$REPO"
+export TB_OUT="${TB_OUT:-/tmp/tb-abc-harness}"
+[ -z "$(git status --porcelain -- src stringResources)" ] || { echo "REFUSE: src or stringResources is not clean"; exit 2; }
+ONLY=" $* "
+fail=0; caught=0; total=0
+mutate() {  # name file anchor replacement cases-that-must-fail
+  local name="$1" file="$2" anchor="$3" replacement="$4" cases="$5"
+  [ "$ONLY" = "  " ] || [[ "$ONLY" == *" $name "* ]] || return 0
+  total=$((total + 1))
+  local n; n=$(python3 -c 'import sys; print(open(sys.argv[1]).read().count(sys.argv[2]))' "$file" "$anchor")
+  if [ "$n" != "1" ]; then echo "MUTATION $name: anchor matched $n times (need exactly 1)"; fail=1; return; fi
+  python3 - "$file" "$anchor" "$replacement" <<'PY'
+import sys
+p, a, r = sys.argv[1:4]
+s = open(p).read()
+assert s.count(a) == 1
+open(p, 'w').write(s.replace(a, r))
+PY
+  node "$HERE/build.cjs" > "$TB_OUT/fix2-mutation-build.log" 2>&1 || { echo "MUTATION $name: build failed"; cat "$TB_OUT/fix2-mutation-build.log"; }
+  out=$(python3 "$HERE/fix2_tests.py" --only "$cases" 2>&1); rc=$?
+  git checkout -- "$file"
+  failed=$(echo "$out" | sed -n 's/^FAIL \(G[0-9]*\) .*/\1/p' | paste -sd, -)
+  echo "MUTATION $name: $(echo "$out" | tail -1) -> failed [${failed}] (exit $rc)"
+  for c in ${cases//,/ }; do
+    echo "$out" | grep -q "^FAIL $c " || { echo "MUTATION $name: named case $c did NOT fail"; fail=1; }
+  done
+  if [ "$rc" -eq 0 ]; then echo "MUTATION $name: CASES CANNOT SEE THIS DEFECT"; fail=1; else caught=$((caught + 1)); fi
+  [ -z "$(git status --porcelain -- src stringResources)" ] || { echo "MUTATION $name: tree not clean after revert"; fail=1; }
+}
+V=src/visual.ts; A=src/abc.ts; RR=src/abcRenderers.ts
+# G01: blank exclusion runs before negative detection again (Bad [-5, null] is excluded, Good is classed)
+mutate blank-before-negative $A "        if (rowNegative) { negative++; continue; }" "        if (readings.some(r => r === null)) { excluded++; continue; } if (rowNegative) { negative++; continue; }" G01
+# G01: the negative-segment state names Segment 1 whatever role carried the negative (the d85f6e1 fallback)
+mutate negative-names-segment1 $V ".map(role => this.abcInputLabel(binding.inputs.find(x => x.role === role) ?? { role, name: \"\" })).join(\", \");" ".map(() => this.t(\"Abc_Role_segment1\")).join(\", \");" G01
+# leave the bundle matching the (restored) source
+node "$HERE/build.cjs" > /dev/null 2>&1
+[ -z "$(git status --porcelain -- src stringResources)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
+echo "FIX2 MUTATIONS: $caught/$total caught"
+exit $fail

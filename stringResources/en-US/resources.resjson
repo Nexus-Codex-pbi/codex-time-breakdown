@@ -25,6 +25,8 @@
   "Abc_State_Empty": "No numeric {0} readings to classify.",
   "Abc_State_Negative": "{0} negative {1} readings. ABC shares need values of zero or more, so no classes are shown: filter out or correct the negative values.",
   "Abc_State_NoPositiveTotal": "All {0} readings are zero. With no positive total, value shares are undefined, so no classes are shown.",
+  "Abc_State_NegativeSegment": "{0} categories have a negative segment reading ({1}). ABC shares need values of zero or more, so no classes are shown: filter out or correct the negative values.",
+  "Abc_State_NegativeSegmentOne": "1 category has a negative segment reading ({0}). ABC shares need values of zero or more, so no classes are shown: filter out or correct the negative value.",
   "Abc_State_NegativeOne": "1 negative {0} reading. ABC shares need values of zero or more, so no classes are shown: filter out or correct the negative value.",
   "Abc_State_NoPositiveTotalOne": "The only reading is zero. With no positive total, value shares are undefined, so no classes are shown.",
   "Abc_State_Cutoffs": "Class cutoffs need 0 < A cutoff < B cutoff < 100. Adjust them in the ABC Classification card.",

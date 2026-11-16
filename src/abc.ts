@@ -45,6 +45,8 @@ export interface AbcInputRow {
 
 export const ABC_SEGMENT_ROLES = ["segment1", "segment2", "segment3"];
 
+export interface AbcRankingInput { role: string; name: string }
+
 export type AbcBinding =
     | {
         status: "ok"; rows: AbcInputRow[]; excluded: number; received: number; format: string | undefined;
@@ -56,6 +58,15 @@ export type AbcBinding =
         measureName: string;
         /** "total": ranked by the Total measure; "segments": by each row's segment sum. */
         source: "total" | "segments";
+        /** The bound ranking inputs in role order (Total alone, or Segment 1..3): role and the
+         *  author's display name ("" when the column has none). */
+        inputs: AbcRankingInput[];
+        /** Segments only (ruling 2026-11-17 s2): categories with at least one finite NEGATIVE
+         *  bound segment reading. Detected BEFORE blank exclusion, so a negative beside a blank
+         *  still rejects the calculation; these rows are in neither `rows` nor `excluded`. */
+        negative: number;
+        /** The segment roles that carried a negative reading, in role order. */
+        negativeRoles: string[];
     }
     | { status: "noCategory" | "multiCategory" | "noMeasure" }
     | { status: "multiMeasure"; role: string };
@@ -64,12 +75,15 @@ export type AbcBinding =
  * Time Breakdown's ranking value per category:
  *  - Total bound (exactly one column): the Total reading.
  *  - Total unbound: the sum of the row's bound segment readings (Segment 1..3).
- * 1180.2.4: a blank, text, boolean or non-finite reading is never coerced to 0. A row whose
- * Total, or ANY bound segment, has no numeric reading is EXCLUDED and counted (a missing
- * segment cannot be summed as zero); a sum of finite segments that overflows the number
- * range is excluded too, counted in `excluded` AND in `overflow` (its own notice wording). A NEGATIVE reading makes the row's value negative (a negative duration is
- * invalid, dataParser.ts NEXUS cycle-13 §3), which rejects the whole classification
- * (classifyAbc "negative" state). Zero is a reading: a zero-valued row is class C.
+ * 1180.2.4: a blank, nonnumeric text, boolean or non-finite reading is never coerced to 0. A
+ * row whose Total, or ANY bound segment, has no numeric reading is EXCLUDED and counted (a
+ * missing segment cannot be summed as zero); a sum of finite segments that overflows the number
+ * range is excluded too, counted in `excluded` AND in `overflow` (its own notice wording). A
+ * negative duration is invalid (dataParser.ts NEXUS cycle-13 §3) and rejects the whole
+ * classification: a negative Total stays in `rows` (classifyAbc "negative" state); a finite
+ * negative bound SEGMENT is checked first, before a blank sibling could exclude the row, and is
+ * counted in `negative` with its role (ruling 2026-11-17 s2: never netted against positive
+ * segments, never reported as a negative sum). Zero is a reading: a zero-valued row is class C.
  * Sort Order is ignored: ABC ranks by value. One Category column only; a role bound to
  * more than one column is ambiguous and gives an explicit state.
  */
@@ -93,31 +107,37 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
             rows.push({ index: i, label: labels[i] == null ? "" : String(labels[i]), value });
         }
         return { status: "ok", rows, excluded, overflow, received: labels.length, format: totals[0].source.format,
-            measureName: totals[0].source.displayName ?? "", source: "total" };
+            measureName: totals[0].source.displayName ?? "", source: "total",
+            inputs: [{ role: "totalValue", name: totals[0].source.displayName ?? "" }], negative: 0, negativeRoles: [] };
     }
     const segments: AbcColumnLike[] = [];
+    const roles: string[] = [];
     for (const role of ABC_SEGMENT_ROLES) {
         const columns = withRole(role);
         if (columns.length > 1) return { status: "multiMeasure", role };
-        if (columns.length === 1) segments.push(columns[0]);
+        if (columns.length === 1) { segments.push(columns[0]); roles.push(role); }
     }
     if (segments.length === 0) return { status: "noMeasure" };
+    let negative = 0;
+    const negativeSeen = roles.map(() => false);
     for (let i = 0; i < labels.length; i++) {
         const readings = segments.map(c => safeNumber(c.values[i]));
+        // Negatives first: a finite negative segment rejects the calculation even when a sibling
+        // segment of the same category is blank (that row is never quietly excluded instead).
+        let rowNegative = false;
+        readings.forEach((r, k) => { if (r !== null && r < 0) { rowNegative = true; negativeSeen[k] = true; } });
+        if (rowNegative) { negative++; continue; }
         if (readings.some(r => r === null)) { excluded++; continue; }
         const finite = readings as number[];
-        const negative = finite.filter(r => r < 0);
-        let value: number;
-        if (negative.length) value = Math.min(...negative);   // rejects the calculation; never summed
-        else {
-            value = 0;
-            for (const r of finite) value += r;
-            if (!Number.isFinite(value)) { excluded++; overflow++; continue; }
-        }
+        let value = 0;
+        for (const r of finite) value += r;
+        if (!Number.isFinite(value)) { excluded++; overflow++; continue; }
         rows.push({ index: i, label: labels[i] == null ? "" : String(labels[i]), value });
     }
     return { status: "ok", rows, excluded, overflow, received: labels.length, format: segments[0].source.format,
-        measureName: segments.map(c => c.source.displayName ?? "").filter(n => n).join(" + "), source: "segments" };
+        measureName: segments.map(c => c.source.displayName ?? "").filter(n => n).join(" + "), source: "segments",
+        inputs: segments.map((c, k) => ({ role: roles[k], name: c.source.displayName ?? "" })),
+        negative, negativeRoles: roles.filter((_, k) => negativeSeen[k]) };
 }
 
 // ─── Settings ──────────────────────────────────────────────────────

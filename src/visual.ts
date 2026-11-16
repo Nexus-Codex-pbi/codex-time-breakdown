@@ -40,7 +40,7 @@ import { ResolvedCodexTheme, resolveCodexTheme, neonColorFor, neonFilter, flareH
 import * as d3 from "d3";
 import { LicenseGate } from "./shared/licensing";
 import { mix } from "./shared/designTokens";
-import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows } from "./abc";
+import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcRankingInput, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows } from "./abc";
 import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, clearStrokes, holdRequested, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
 import { ABC_MAX_SHED, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
 
@@ -1345,6 +1345,11 @@ export class Visual implements IVisual {
         return n.toLocaleString(this.host.locale || "en-US");
     }
 
+    /** A ranking input as the author named it, else its own role ("Segment 2", never "Segment 1"). */
+    private abcInputLabel(input: AbcRankingInput): string {
+        return input.name || this.t(`Abc_Role_${input.role}`);
+    }
+
     /** Removes everything ABC added (layer, hidden description, mark listeners). */
     private clearAbc(): void {
         this.abcListeners.splice(0).forEach(remove => remove());
@@ -1460,9 +1465,19 @@ export class Visual implements IVisual {
             const id = idOf(row.index) as ISelectionId & { getKey?: () => string };
             return typeof id.getKey === "function" ? String(id.getKey()) : "";
         };
-        const model = classifyAbc(binding.rows, binding.excluded, settings, keyOf);
         const completeness = completenessOf(!!dv.metadata?.segment, binding.received);
         const measureName = binding.measureName || this.t(binding.source === "total" ? "Abc_Role_totalValue" : "Abc_Role_segment1");
+        // Ruling 2026-11-17 s2: a finite negative bound segment rejects the whole calculation,
+        // counted per category and naming the segment input(s), never a negative "sum".
+        if (binding.negative > 0) {
+            this.renderAbcNotices(binding.excluded, binding.overflow, completeness, binding.received, measureName, hc);
+            const inputs = binding.negativeRoles
+                .map(role => this.abcInputLabel(binding.inputs.find(x => x.role === role) ?? { role, name: "" })).join(", ");
+            this.renderAbcState(binding.negative === 1 ? this.t("Abc_State_NegativeSegmentOne", inputs)
+                : this.t("Abc_State_NegativeSegment", this.abcCount(binding.negative), inputs), hc);
+            return;
+        }
+        const model = classifyAbc(binding.rows, binding.excluded, settings, keyOf);
 
         if (model.status === "empty" || model.status === "negative" || model.status === "noPositiveTotal") {
             this.renderAbcNotices(binding.excluded, binding.overflow, completeness, binding.received, measureName, hc);

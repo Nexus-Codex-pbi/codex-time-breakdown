@@ -448,8 +448,10 @@ def b04(rig):
     ones = [1] * len(BATTERY)
     b = pure([{'fn': 'bindAbc', 'args': [tb_cat([('segment1', ones, 'Dispatch'), ('segment2', BATTERY, 'Travel')])]}])[0]
     got = [(r['label'], r['value']) for r in b['rows']]
-    check(got == [('r6', 1), ('r7', -5), ('r8', 13), ('r9', 43)], f'bindAbc (segments) kept {got}')
-    check(b['excluded'] == 9 and b['source'] == 'segments' and b['measureName'] == 'Dispatch + Travel', f"segment binding {b}")
+    # fix round 2 (ruling 2026-11-17 s2): the -5 segment is a NEGATIVE category (rejects the calculation), not a row
+    check(got == [('r6', 1), ('r8', 13), ('r9', 43)], f'bindAbc (segments) kept {got}')
+    check(b['excluded'] == 9 and b['negative'] == 1 and b['negativeRoles'] == ['segment2'] and b['source'] == 'segments'
+          and b['measureName'] == 'Dispatch + Travel', f"segment binding {b}")
     rows = [{'category': f'r{i}', 'total': v} for i, v in enumerate(BATTERY)]
     p = rig.mount(rows, abc_objects('split'))
     healthy(p)
@@ -469,7 +471,7 @@ def b04(rig):
     labels = sorted((mark_name(m), mark_class(m)) for m in p['marks'])
     check(labels == [('r6', 'C'), ('r8', 'A'), ('r9', 'A')], f'ABC segment battery marks {labels}')
     check(STR['Abc_Notice_Excluded'].replace('{0}', '10').replace('{1}', 'Avg Dispatch + Avg Travel') in p['notices'], f'segment notices {p["notices"]}')
-    return 'time breakdown battery identical; bindAbc Total keeps r6=0 r7=-5 r8=12 r9=42 (excluded 9), segments keep 1/-5/13/43 (excluded 9); ABC states and notices name the measure'
+    return 'time breakdown battery identical; bindAbc Total keeps r6=0 r7=-5 r8=12 r9=42 (excluded 9), segments keep 1/13/43 (excluded 9, r7 negative in segment2); ABC states and notices name the measure'
 
 
 @case('B05', 'Total ranks in every style; segments and Sort Order beside it change no class; segment sum without Total ranks the same')
