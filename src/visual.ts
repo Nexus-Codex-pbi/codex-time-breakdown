@@ -1450,10 +1450,14 @@ export class Visual implements IVisual {
         this.applySelection();
     }
 
-    /** Class colours: one accent ramp (A strongest, C faintest) composited on the
-     *  surface the viewer sees, from Time breakdown's own accent token; never a
-     *  segment colour. A pane override replaces one class. High contrast: system
-     *  colours only, with a solid / hatched / outlined fill per class plus the letter. */
+    /** Class colours: one ACHROMATIC ramp (A strongest, C faintest): the surface mixed toward
+     *  black (light surface) or white (dark surface). Fix round 1 decision: the accent ramp put
+     *  dark-mode Class A on #00d9ff, the Segment 1 default, and every chromatic ramp sits next to
+     *  one of the suite's meaning colours (accent cyan, target violet, lime / amber / magenta
+     *  bands) or an author's segment colour; a neutral ramp cannot be read as a segment or a
+     *  judgement, and the letter chips stay the non-colour cue. A pane override replaces one
+     *  class. High contrast: system colours only, with a solid / hatched / outlined fill per
+     *  class plus the letter. */
     private abcPalette(theme: Theme, hc: ReturnType<typeof applyHighContrast>, width: number): AbcPalette {
         const surface = this.surfaceHex;
         // Category label font size, 9..36, and on a narrow card no larger than about a
@@ -1473,7 +1477,8 @@ export class Visual implements IVisual {
             };
         }
         const accent = accentToken(theme);
-        const tiers: Record<AbcClass, number> = theme === "dark" ? { A: 1, B: 0.38, C: 0.16 } : { A: 0.6, B: 0.3, C: 0.12 };
+        const pole = contrastInk(surface, "#000000", "#ffffff");
+        const tiers: Record<AbcClass, number> = theme === "dark" ? { A: 0.86, B: 0.5, C: 0.26 } : { A: 0.72, B: 0.42, C: 0.16 };
         const card = this.formattingSettings.abcSettingsCard;
         const overrides: Record<AbcClass, string> = {
             A: card.aColor.value?.value || "", B: card.bColor.value?.value || "", C: card.cColor.value?.value || "",
@@ -1486,11 +1491,11 @@ export class Visual implements IVisual {
             // One validation for fill AND outline (review F9): an override that is not #rrggbb
             // is ignored for both, so it can never leave a default fill with an override outline.
             const valid = /^#[0-9a-f]{6}$/i.test(overrides[k]);
-            const fill = valid ? overrides[k] : mix(surface, accent, tiers[k]);
+            const fill = valid ? overrides[k] : mix(surface, pole, tiers[k]);
             cls[k] = {
                 fill,
                 ink: contrastInk(fill, "#14141f", "#ffffff"),
-                outline: valid ? mix(fill, contrastInk(surface, "#000000", "#ffffff"), 0.25) : mix(surface, accent, 0.75),
+                outline: valid ? mix(fill, pole, 0.25) : mix(surface, pole, Math.min(1, tiers[k] + 0.18)),
             };
         }
         return {
