@@ -72,5 +72,10 @@
   "Abc_Role_totalValue": "Total",
   "Abc_Role_segment1": "Segment 1",
   "Abc_Role_segment2": "Segment 2",
-  "Abc_Role_segment3": "Segment 3"
+  "Abc_Role_segment3": "Segment 3",
+  "ContentPadding_Card": "Content padding",
+  "ContentPadding_Top": "Top",
+  "ContentPadding_Right": "Right",
+  "ContentPadding_Bottom": "Bottom",
+  "ContentPadding_Left": "Left"
 }

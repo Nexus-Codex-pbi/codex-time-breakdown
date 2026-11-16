@@ -41,6 +41,7 @@ import * as d3 from "d3";
 import { LicenseGate } from "./shared/licensing";
 import { mix } from "./shared/designTokens";
 import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows } from "./abc";
+import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
 import { AbcClassColours, AbcHost, AbcMark, AbcPalette, cutExact, multiple, pct, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
 
 /** Unique ids for the per-render ABC accessible description (aria-describedby target). */
@@ -142,6 +143,8 @@ export class Visual implements IVisual {
     // ─── ABC Classification (#1140) ────────────────────────────────────
     /** The ABC layer: an HTML box over the SVG surface, present only in ABC mode. */
     private abcLayer: HTMLDivElement | null = null;
+    /** Content padding: the legacy content group's x shift this render (left - 12). */
+    private legacyPadDx = 0;
     /** Visually hidden rule (and incomplete-data) text every ABC mark references via aria-describedby. */
     private abcDescription: HTMLElement | null = null;
     /** Member selection keys of every ABC mark this render (selection state, no DOM attribute). */
@@ -167,7 +170,9 @@ export class Visual implements IVisual {
         this.selectionManager = this.host.createSelectionManager();
         this.tooltipService = options.host.tooltipService;
         this.localizationManager = this.host.createLocalizationManager();
-        this.formattingSettingsService = new FormattingSettingsService();
+        // The localization manager resolves displayNameKey (Content padding's names come from
+        // the resource strings); no card before Content padding carries a displayNameKey.
+        this.formattingSettingsService = new FormattingSettingsService(this.localizationManager);
 
         this.scrollContainer = d3.select(options.element)
             .append("div")
@@ -259,7 +264,7 @@ export class Visual implements IVisual {
                 .populateFormattingSettingsModel(VisualFormattingSettingsModel, dv ?? { metadata: { columns: [] } });
             // Display Mode (#1140): unknown/missing enum values back to their defaults
             // (mode Time breakdown); pane visibility changes only in ABC mode.
-            this.formattingSettings.resetUnknownEnums();
+            this.formattingSettings.resetUnknownEnums((dv?.metadata?.objects as any)?.contentPadding);
 
             // ─── v3 theme pick + single HC fallback rule, computed once
             // and reused everywhere colour is resolved below (§8, D-16:
@@ -382,14 +387,24 @@ export class Visual implements IVisual {
             // Set viewport size on scroll container; render will compute actual content size
             this.scrollContainer.style("width", w + "px").style("height", h + "px");
 
-            const contentH = this.render(data, w, theme, hc);
+            // Content padding (layout arithmetic, never on options.element): the rows lay out in
+            // a width narrowed by the sides' change from today's 12px and move by (left - 12,
+            // top - 8). At the defaults nothing below changes and no attribute is written.
+            const pad = yieldTbPadding(this.requestedPadding(TB_PADDING_DEFAULTS), w);
+            const padded = !samePadding(pad, TB_PADDING_DEFAULTS);
+            const dx = pad.left - TB_PADDING_DEFAULTS.left, dy = pad.top - TB_PADDING_DEFAULTS.top;
+            const innerW = Math.max(0, w - dx - (pad.right - TB_PADDING_DEFAULTS.right));
+            this.legacyPadDx = dx;
+            const contentH = this.render(data, innerW, theme, hc);
+            this.container.attr("transform", padded ? `translate(${dx},${dy})` : null);
+            this.titleEl.attr("transform", padded ? `translate(${dx},${Math.max(dy, -4)})` : null);
             this.applySelection();
             // Fill the tile ("flexible like all the others"): when the natural
             // content is SHORTER than the viewport, stretch the card (svg +
             // background + border) to the full height so there's no dead
             // bottom strip; when TALLER, keep contentH so the scroll container
             // shows scrollbars.
-            const fillH = Math.max(contentH, h);
+            const fillH = Math.max(contentH + dy + pad.bottom, h);
             this.svg.attr("width", w).attr("height", fillH);
 
             // ─── Dedicated background layer (D-05) ─────────────────────
@@ -474,7 +489,11 @@ export class Visual implements IVisual {
         this.categoryColorHelper = this.totalColorHelper = null;
         this.segmentColorHelpers = [];
         this.lastTotalByCategory.clear();
-        this.titleEl.text("").style("display", "none");
+        this.titleEl.text("").style("display", "none").attr("transform", null);
+        // Content padding: the message centres in the padded box (no attribute at the defaults).
+        const pad = yieldTbPadding(this.requestedPadding(TB_PADDING_DEFAULTS), w);
+        this.container.attr("transform", samePadding(pad, TB_PADDING_DEFAULTS) ? null
+            : `translate(${(pad.left - pad.right) / 2},${pad.top - TB_PADDING_DEFAULTS.top})`);
         this.borderRect.style("display", "none");
         this.scrollContainer.style("width", w + "px").style("height", h + "px");
         this.svg.attr("width", w).attr("height", h);
@@ -1111,7 +1130,9 @@ export class Visual implements IVisual {
                 const yTitle = this.container.append("text")
                     .classed("axis-title y-axis-title", true)
                     .attr("x", -chartMidY)
-                    .attr("y", 12)
+                    // Content padding: the Y title already sits in today's 12px left inset, so
+                    // a left side under 12 moves the rows toward it but never pushes it off the card.
+                    .attr("y", 12 + Math.max(0, -this.legacyPadDx))
                     .attr("text-anchor", "middle")
                     .attr("transform", "rotate(-90)")
                     .attr("font-size", axisTitleFontSize + "px")
@@ -1213,6 +1234,18 @@ export class Visual implements IVisual {
             ? ink : contrastInk(this.surfaceHex, "#000000", "#ffffff");
     }
 
+    /** Content padding as persisted (clamped to whole 0..64 px); an unset side is `defaults`'
+     *  (resetUnknownEnums already put the mode's default into every unset slice). */
+    private requestedPadding(defaults: Readonly<Insets>): Insets {
+        const card = this.formattingSettings.contentPadding;
+        return {
+            top: clampPadding(card.top.value, defaults.top),
+            right: clampPadding(card.right.value, defaults.right),
+            bottom: clampPadding(card.bottom.value, defaults.bottom),
+            left: clampPadding(card.left.value, defaults.left),
+        };
+    }
+
     // ─── ABC Classification (#1140, ported from pbiProgressBarCard fb3b3d8) ──
 
     /** Localised string with {0}, {1} ... substitution. */
@@ -1269,18 +1302,25 @@ export class Visual implements IVisual {
         const showTitle = !!titleFmt.showTitle.value && !!titleFmt.titleText.value && w >= 140;
         const titleFontSize = titleFmt.titleFontSize.value || 14;
         const titleH = showTitle ? titleFontSize + 12 : 0;
-        this.paintTitle(showTitle, w, Math.min(w / 2, 12), titleFontSize);
+        const req = this.requestedPadding(ABC_PADDING_DEFAULTS);
+        const pad = yieldAbcPadding(req, w, Math.max(0, h - titleH));
+        const padded = !samePadding(pad, ABC_PADDING_DEFAULTS);
+        const dx = pad.left - ABC_PADDING_DEFAULTS.left;
+        const titleW = Math.max(0, w - dx - (pad.right - ABC_PADDING_DEFAULTS.right));
+        this.paintTitle(showTitle, titleW, Math.min(titleW / 2, 12), titleFontSize);
+        this.titleEl.attr("transform", padded ? `translate(${dx},${Math.max(pad.top - ABC_PADDING_DEFAULTS.top, -4)})` : null);
+        this.container.attr("transform", null);
 
         const layer = document.createElement("div");
         layer.className = "tb-abc-layer";
         layer.style.top = `${titleH}px`;
         layer.style.width = `${w}px`;
         layer.style.height = `${Math.max(0, h - titleH)}px`;
+        if (padded) layer.style.padding = `${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px`;
         // Above the SVG surface, below the corner signature (appended to the same box first).
         const svgNode = this.svg.node() as SVGSVGElement;
         svgNode.parentNode.insertBefore(layer, svgNode.nextSibling);
         this.abcLayer = layer;
-        const pad = { top: 8, right: 12, bottom: 8, left: 12 };
 
         const binding: AbcBinding = bindAbc(dv?.categorical as any);
         if (binding.status !== "ok") {

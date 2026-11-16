@@ -12,6 +12,7 @@ import { LicenceSettings } from "./shared/licenceSettings";
 import { alignSlice, alignSelfFor, textAlignFor, makeFontControl } from "./shared/textFormatting";
 import { CardSignatureSettings } from "./shared/cardSignatureSettings";
 import { BorderSettings } from "./shared/borderSettings";
+import { ABC_PADDING_DEFAULTS, PADDING_MAX, PADDING_MIN, TB_PADDING_DEFAULTS } from "./padding";
 
 const ConstantOrRule = powerbi.VisualEnumerationInstanceKinds.ConstantOrRule;
 
@@ -409,6 +410,38 @@ export class AbcSettingsCard extends FormattingSettingsCard {
     ];
 }
 
+/**
+ * Content padding (#1140 wave, ported from Progress Bar Card fb3b3d8). The space between the
+ * visual's edge and its content, per side, 0..64 px. A side with no persisted value takes the
+ * current mode's own default (Time breakdown 8/12/0/12, ABC 8/12/8/12: today's spacing), set by
+ * resetUnknownEnums from the DataView metadata, so the pane shows the value in effect.
+ */
+function paddingSide(name: "top" | "right" | "bottom" | "left", displayName: string, key: string): formattingSettings.NumUpDown {
+    return new formattingSettings.NumUpDown({
+        name,
+        displayName,
+        displayNameKey: key,
+        description: `Space between the visual's edge and its content (${name} side, px, 0 to 64)`,
+        value: TB_PADDING_DEFAULTS[name],
+        options: {
+            minValue: { type: powerbi.visuals.ValidatorType.Min, value: PADDING_MIN },
+            maxValue: { type: powerbi.visuals.ValidatorType.Max, value: PADDING_MAX },
+        }
+    });
+}
+
+export class ContentPaddingCard extends FormattingSettingsCard {
+    top = paddingSide("top", "Top", "ContentPadding_Top");
+    right = paddingSide("right", "Right", "ContentPadding_Right");
+    bottom = paddingSide("bottom", "Bottom", "ContentPadding_Bottom");
+    left = paddingSide("left", "Left", "ContentPadding_Left");
+
+    name: string = "contentPadding";
+    displayName: string = "Content padding";
+    displayNameKey: string = "ContentPadding_Card";
+    slices: FormattingSettingsSlice[] = [this.top, this.right, this.bottom, this.left];
+}
+
 /** An ItemDropdown resolves a persisted value with items.find and leaves `value`
  *  undefined when it is absent or unknown (feedback_pbi_dropdown_enum_shrink_undefined);
  *  put the declared default back so every reader sees a real item. */
@@ -449,6 +482,7 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
 
     displayModeCard = new DisplayModeCard();
     abcSettingsCard = new AbcSettingsCard();
+    contentPadding = new ContentPaddingCard();
 
     /** True when the (reset) Display Mode is ABC Classification. */
     get isAbc(): boolean {
@@ -463,11 +497,16 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
      * hide. ABC reads Category label font (its size) and Value unit (when set).
      * Visibility never touches a persisted value.
      */
-    resetUnknownEnums(): void {
+    resetUnknownEnums(persisted?: { [side: string]: unknown }): void {
         resetUnknown(this.displayModeCard.mode, MODE_ITEMS, 0);
         resetUnknown(this.abcSettingsCard.style, STYLE_ITEMS, 0);
         resetUnknown(this.abcSettingsCard.boundaryRule, BOUNDARY_ITEMS, 0);
         const abc = this.isAbc;
+        // Content padding: an unset side shows (and applies) the current mode's default.
+        const defaults = abc ? ABC_PADDING_DEFAULTS : TB_PADDING_DEFAULTS;
+        for (const side of ["top", "right", "bottom", "left"] as const) {
+            if (typeof persisted?.[side] !== "number") this.contentPadding[side].value = defaults[side];
+        }
         this.abcSettingsCard.visible = abc;
         this.abcSettingsCard.rowLimit.visible = this.abcSettingsCard.style.value?.value === "rows";
         if (!abc) return;   // Time breakdown: every pre-existing card, group and slice exactly as on main
@@ -478,7 +517,7 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
     }
 
     cards = [this.titleSettings, this.displayModeCard, this.abcSettingsCard, this.timeBreakdownCard, this.axisSettingsCard, this.background,
-        this.codexTheme, this.cardSignature, this.visualBorder,
+        this.codexTheme, this.cardSignature, this.visualBorder, this.contentPadding,
 
         this.licence
     ];

@@ -739,6 +739,44 @@
           }
         }
       }
+    },
+    "contentPadding": {
+      "displayName": "Content padding",
+      "displayNameKey": "ContentPadding_Card",
+      "properties": {
+        "top": {
+          "displayName": "Top",
+          "displayNameKey": "ContentPadding_Top",
+          "description": "Space between the visual's edge and its content (top side, px, 0 to 64)",
+          "type": {
+            "numeric": true
+          }
+        },
+        "right": {
+          "displayName": "Right",
+          "displayNameKey": "ContentPadding_Right",
+          "description": "Space between the visual's edge and its content (right side, px, 0 to 64)",
+          "type": {
+            "numeric": true
+          }
+        },
+        "bottom": {
+          "displayName": "Bottom",
+          "displayNameKey": "ContentPadding_Bottom",
+          "description": "Space between the visual's edge and its content (bottom side, px, 0 to 64)",
+          "type": {
+            "numeric": true
+          }
+        },
+        "left": {
+          "displayName": "Left",
+          "displayNameKey": "ContentPadding_Left",
+          "description": "Space between the visual's edge and its content (left side, px, 0 to 64)",
+          "type": {
+            "numeric": true
+          }
+        }
+      }
     }
   },
   "supportsHighlight": false,
