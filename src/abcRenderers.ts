@@ -52,7 +52,8 @@ export interface AbcHost {
     /** A legend amount: the value with the explicit unit, else the measure name. */
     amount(v: number | null): string;
     count(n: number): string;
-    bindMark(el: HTMLElement, mark: AbcMark): void;
+    /** focusable false: a pointer-only duplicate (no tab stop, hidden from assistive tech). */
+    bindMark(el: HTMLElement, mark: AbcMark, focusable?: boolean): void;
     /** Tooltip lines shared by every class mark (figures, then rule and data completeness). */
     classTooltip(agg: AbcClassAggregate): Array<[string, string]>;
     /** The rule and data-completeness lines every mark's tooltip ends with. */
@@ -256,8 +257,10 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
         sizeText(el("span", "tb-abc-split-total", head, total), small, 400, p.muted);
         const bar = el("div", "tb-abc-split-bar", block);
         bar.style.height = `${barHeight}px`;
-        bar.setAttribute("role", "group");
-        bar.setAttribute("aria-label", title);
+        // One tab stop per class (review F10): the legend items carry every class figure
+        // (count and share of items, value and share of value, multiple), so the bar segments
+        // are pointer-only duplicates and the bars are hidden from assistive technology.
+        bar.setAttribute("aria-hidden", "true");
         const outside: Array<[AbcClass, string, HTMLElement]> = [];
         for (const cls of ABC_CLASSES) {
             const share = shareOf(model.classes[cls]);
@@ -270,7 +273,7 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
             const lab = el("span", "tb-abc-seg-label", seg, `${cls} ${shown[cls]}`);
             sizeText(lab, f, 700, p.cls[cls].ink);
             if (p.cls[cls].pattern) { lab.style.backgroundColor = p.hcBg; lab.style.padding = "2px 5px"; }
-            host.bindMark(seg, classMark(model, cls, host));
+            host.bindMark(seg, classMark(model, cls, host), false);
             outside.push([cls, shown[cls], seg]);
         }
         // Measured: a label that does not fit inside its segment moves outside it.

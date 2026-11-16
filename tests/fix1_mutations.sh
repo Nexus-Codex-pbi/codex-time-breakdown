@@ -59,6 +59,8 @@ mutate lr-no-distribution $RR "for (let k = 0; missing > 0 && k < n; k++, missin
 mutate lr-ties-later $RR "(raw[b] - units[b]) - (raw[a] - units[a]) || a - b);" "(raw[b] - units[b]) - (raw[a] - units[a]) || b - a);" Q05
 # palette decision: the class ramp is the accent (Segment 1 cyan in dark mode) again
 mutate accent-ramp $V "const fill = valid ? overrides[k] : mix(surface, pole, tiers[k]);" "const fill = valid ? overrides[k] : mix(surface, accent, tiers[k]);" Q14
+# F10: Split bar segments are tab stops again (9 for 3 classes)
+mutate split-segments-focusable $RR "host.bindMark(seg, classMark(model, cls, host), false);" "host.bindMark(seg, classMark(model, cls, host));" Q10
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }

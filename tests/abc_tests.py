@@ -1393,9 +1393,13 @@ def c06(rig):
     for style in ('split', 'rows', 'twin'):
         p = rig.mount(rows, abc_objects(style), vp='wide')
         healthy(p)
-        names = rig.aria_names()
-        check(len(names) == len(p['marks']) and names, f'{style}: {len(names)} names for {len(p["marks"])} marks')
-        for i, name in enumerate(names):
+        # fix round 1 (F10): pointer-only duplicates (Split bar segments) are no tab stop and are
+        # hidden from assistive technology; every FOCUSABLE mark carries the figures
+        all_names = rig.aria_names()
+        focusable = [i for i, m in enumerate(p['marks']) if m['tab'] >= 0]
+        names = [all_names[i] for i in focusable]
+        check(names and len(focusable) == (3 if style != 'rows' else len(p['marks'])), f'{style}: {len(focusable)} focusable marks of {len(p["marks"])}')
+        for i, name in zip(focusable, names):
             tip = rig.act(i, 'mousemove')['tip'][0]
             for k, v in tooltip_figures(tip['items']):
                 check(v in name, f'{style} mark {i}: accessible name {name!r} lacks {k} {v!r}')
@@ -1945,19 +1949,21 @@ def x04(rig):
         healthy(p)
         rule = dict(rig.act(0, 'mousemove')['tip'][0]['items'])[STR['Abc_Tip_Rule']]
         btns = ax_buttons(rig)
-        check(len(btns) == len(p['marks']), f'{style}: {len(btns)} buttons in the accessibility tree for {len(p["marks"])} marks')
+        focusable = [i for i, m in enumerate(p['marks']) if m['tab'] >= 0]
+        check(len(btns) == len(focusable), f'{style}: {len(btns)} buttons in the accessibility tree for {len(focusable)} focusable marks')
+        first = focusable[0]
         check(all(rule in d for _, d in btns), f'{style}: descriptions {[d for _, d in btns][:2]} lack the rule {rule!r}')
         check(all(STR['Abc_Data_Complete'] not in d for _, d in btns), f'{style}: complete data should not be described')
-        f = rig.page.evaluate(FOCUS_JS, [0, 'focus'])
+        f = rig.page.evaluate(FOCUS_JS, [first, 'focus'])
         check(f['active'] and len(f['shows']) == 1, f'{style}: focus opened {len(f["shows"])} tooltips')
         items = dict(f['shows'][0]['items'])
         check(items.get(STR['Abc_Tip_Rule']) == rule, f'{style}: focus tooltip lacks the rule')
         x, y = f['shows'][0]['coordinates']
         check(f['rect']['left'] <= x <= f['rect']['right'] and f['rect']['top'] <= y <= f['rect']['bottom'] + 1, f'{style}: focus tooltip at {x},{y} outside the mark {f["rect"]}')
-        b = rig.page.evaluate(FOCUS_JS, [0, 'blur'])
+        b = rig.page.evaluate(FOCUS_JS, [first, 'blur'])
         check(b['hides'] >= 1, f'{style}: blur hid nothing')
-        rig.page.evaluate(FOCUS_JS, [0, 'focus'])
-        e = rig.page.evaluate(FOCUS_JS, [0, 'escape'])
+        rig.page.evaluate(FOCUS_JS, [first, 'focus'])
+        e = rig.page.evaluate(FOCUS_JS, [first, 'escape'])
         check(e['hides'] >= 1, f'{style}: Escape hid nothing')
         out.append(f'{style}: {len(btns)} described')
     p = rig.mount(rows, abc_objects('rows'), segment=True)

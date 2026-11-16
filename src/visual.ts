@@ -1431,7 +1431,7 @@ export class Visual implements IVisual {
                 [this.t("Abc_Tip_Multiple"), multiple(agg.concentration, this.t("Abc_Unavailable"))],
                 ...context,
             ],
-            bindMark: (node, mark) => this.bindAbcMark(node, mark, idOf, description.id),
+            bindMark: (node, mark, focusable) => this.bindAbcMark(node, mark, idOf, description.id, focusable !== false),
         };
 
         this.renderAbcNotices(binding.excluded, binding.overflow, completeness, binding.received, measureName, hc);
@@ -1545,15 +1545,21 @@ export class Visual implements IVisual {
      *  Ctrl/Meta adds to the selection exactly as a Time breakdown row does. The context
      *  menu takes one identity in this API, so a group opens the visual's root menu.
      *  Interactions follow the host's allowInteractions, like the rows. */
-    private bindAbcMark(node: HTMLElement, mark: AbcMark, idOf: (index: number) => ISelectionId, describedBy: string): void {
-        node.tabIndex = 0;
-        node.setAttribute("role", "button");
-        // The accessible name carries the tooltip's figures; the rule and data lines, shared
-        // by every mark, are its accessible description (the hidden abcDescription node).
-        node.setAttribute("aria-describedby", describedBy);
-        const rule = this.t("Abc_Tip_Rule"), data = this.t("Abc_Tip_Data");
-        const figures = mark.tooltip.filter(([k]) => k !== rule && k !== data).map(([k, v]) => `${k} ${v}`);
-        node.setAttribute("aria-label", figures.length ? `${mark.label}: ${figures.join(", ")}` : mark.label);
+    private bindAbcMark(node: HTMLElement, mark: AbcMark, idOf: (index: number) => ISelectionId, describedBy: string, focusable = true): void {
+        if (focusable) {
+            node.tabIndex = 0;
+            node.setAttribute("role", "button");
+            // The accessible name carries the tooltip's figures; the rule and data lines, shared
+            // by every mark, are its accessible description (the hidden abcDescription node).
+            node.setAttribute("aria-describedby", describedBy);
+            const rule = this.t("Abc_Tip_Rule"), data = this.t("Abc_Tip_Data");
+            const figures = mark.tooltip.filter(([k]) => k !== rule && k !== data).map(([k, v]) => `${k} ${v}`);
+            node.setAttribute("aria-label", figures.length ? `${mark.label}: ${figures.join(", ")}` : mark.label);
+        } else {
+            // A pointer-only duplicate of a focusable mark (review F10: Split had 9 tab stops for
+            // 3 classes): same click, menu and tooltip, no tab stop, hidden from assistive tech.
+            node.setAttribute("aria-hidden", "true");
+        }
         node.dataset.abcClass = mark.cls;
         node.dataset.abcKind = mark.kind;
         node.dataset.abcName = mark.name;
