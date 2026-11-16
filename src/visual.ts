@@ -490,10 +490,15 @@ export class Visual implements IVisual {
         this.segmentColorHelpers = [];
         this.lastTotalByCategory.clear();
         this.titleEl.text("").style("display", "none").attr("transform", null);
-        // Content padding: the message centres in the padded box (no attribute at the defaults).
+        // Content padding: the message centres in the padded box (no attribute at the defaults):
+        // horizontally between the sides, vertically at today's min(24, half the height) of the
+        // box left between the top and BOTTOM sides (review F8: the bottom side was ignored).
+        // At the defaults (top 8, bottom 0) that is today's min(24, h / 2) exactly.
         const pad = yieldTbPadding(this.requestedPadding(TB_PADDING_DEFAULTS), w);
+        const dy = pad.top - TB_PADDING_DEFAULTS.top;
+        const boxH = h - dy - pad.bottom;
         this.container.attr("transform", samePadding(pad, TB_PADDING_DEFAULTS) ? null
-            : `translate(${(pad.left - pad.right) / 2},${pad.top - TB_PADDING_DEFAULTS.top})`);
+            : `translate(${(pad.left - pad.right) / 2},${dy})`);
         this.borderRect.style("display", "none");
         this.scrollContainer.style("width", w + "px").style("height", h + "px");
         this.svg.attr("width", w).attr("height", h);
@@ -505,7 +510,7 @@ export class Visual implements IVisual {
                 : toRgba(this.codex.bgHex, this.codex.transparencyPct));
         if (w >= 50 && h >= 16) {
             this.container.append("text").attr("class", "time-breakdown-empty")
-                .attr("x", w / 2).attr("y", Math.min(24, h / 2)).attr("dy", "0.35em")
+                .attr("x", w / 2).attr("y", Math.min(24, Math.max(0, boxH) / 2)).attr("dy", "0.35em")
                 .attr("text-anchor", "middle").attr("font-family", "Segoe UI, sans-serif").attr("font-size", 12)
                 .attr("fill", this.isHighContrast ? this.highContrastForeground : this.adaptiveInk())
                 .text("No data");

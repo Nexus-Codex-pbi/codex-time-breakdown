@@ -61,6 +61,10 @@ mutate lr-ties-later $RR "(raw[b] - units[b]) - (raw[a] - units[a]) || a - b);" 
 mutate accent-ramp $V "const fill = valid ? overrides[k] : mix(surface, pole, tiers[k]);" "const fill = valid ? overrides[k] : mix(surface, accent, tiers[k]);" Q14
 # F10: Split bar segments are tab stops again (9 for 3 classes)
 mutate split-segments-focusable $RR "host.bindMark(seg, classMark(model, cls, host), false);" "host.bindMark(seg, classMark(model, cls, host));" Q10
+# F8: the empty state ignores the bottom side again
+mutate empty-no-bottom $V "const boxH = h - dy - pad.bottom;" "const boxH = h - dy;" Q08
+# review surviving mutant empty-no-hcentre: the message is not moved between the sides
+mutate empty-no-hcentre $V '`translate(${(pad.left - pad.right) / 2},${dy})`);' '`translate(0,${dy})`);' Q08
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
