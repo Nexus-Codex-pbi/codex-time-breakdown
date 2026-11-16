@@ -1704,17 +1704,24 @@ def r06(rig):
 def r07(rig):
     rows = pareto_rows()
     long_rows = [dict(r, category=r['category'] + ' — Regional Distribution Partner Network') for r in rows]
-    js = "() => { const l = document.querySelector('.tb-abc-layer'); return [l.scrollHeight, l.clientHeight]; }"
+    # fix round 1 (F2): the body is the scroller and chrome may be shed, so the squeeze is visible only
+    # as "nothing scrolls AND nothing is shed": both bar totals, three legend items with two detail lines
+    js = """() => { const l = document.querySelector('.tb-abc-layer'), b = document.querySelector('.tb-abc');
+      return [Math.max(l.scrollHeight - l.clientHeight, b.scrollHeight - b.clientHeight),
+              document.querySelectorAll('.tb-abc-split-total').length,
+              document.querySelectorAll('.tb-abc-legend-item').length,
+              document.querySelectorAll('.tb-abc-legend-item > :not(.tb-abc-legend-head)').length]; }"""
     out = []
     for data, vp in ((rows, (176, 456)), (rows, (160, 456)), (long_rows, (296, 456)), (rows, (200, 456)), (rows, (360, 520))):
         p = rig.mount(data, abc_objects('split'), vp=vp)
         healthy(p)
-        sh, ch = rig.page.evaluate(js)
-        check(sh <= ch, f'split {vp[0]}x{vp[1]} scrolls: content {sh}px in {ch}px')
+        over, totals, items, lines = rig.page.evaluate(js)
+        check(over <= 0, f'split {vp[0]}x{vp[1]} scrolls by {over}px')
+        check((totals, items, lines) == (2, 3, 6), f'split {vp[0]}x{vp[1]} shed chrome instead of squeezing: totals {totals}, legend items {items}, detail lines {lines}')
         o = rig.overlap()
         check(not o['problems'], f'split {vp}: {o["problems"][:3]}')
-        out.append(f'{vp[0]}x{vp[1]} {sh}/{ch}')
-    return 'split content height / card: ' + ', '.join(out) + ' (no scroll, no overlap)'
+        out.append(f'{vp[0]}x{vp[1]}')
+    return 'split at ' + ', '.join(out) + ': no scroll, nothing shed (2 totals, 3 legend items, 6 detail lines), no overlap'
 
 
 # ─── F: finish review round 2 (layout items L1-L5; "L" is taken by licensing) ──

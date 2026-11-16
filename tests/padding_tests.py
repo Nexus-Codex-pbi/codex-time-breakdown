@@ -393,21 +393,53 @@ CONTAIN_ABC = """() => {
                 top: r.top + c.clientTop + px(cs.paddingTop), bottom: r.top + c.clientTop + Math.max(c.clientHeight, c.scrollHeight) - px(cs.paddingBottom) };
   const problems = [];
   let boxes = 0;
+  // fix round 1 (F2): the ABC body is the scroller; it must sit inside the padded box and whatever it
+  // scrolls must sit inside its own scrolled extent (top .. top + scrollHeight)
+  const body = c.querySelector('.tb-abc');
+  const bodyScrolls = !!body && body.scrollHeight > body.clientHeight + 1;
+  if (body) body.scrollTop = 0;
+  let inner = null;
+  if (bodyScrolls) {
+    const br = body.getBoundingClientRect();
+    inner = { top: br.top + body.clientTop, bottom: br.top + body.clientTop + body.scrollHeight };
+  }
   for (const e of c.querySelectorAll('*')) {
     if (e.closest('.tb-abc-sr')) continue;
     const b = e.getBoundingClientRect();
     if (b.width === 0 && b.height === 0) continue;
     boxes++;
     const label = (e.className && typeof e.className === 'string' ? e.className : e.tagName) + ' "' + (e.textContent || '').slice(0, 20) + '"';
+    const yb = inner && e !== body && body.contains(e) ? inner : box;
     if (b.left < box.left - 0.5 || b.right > box.right + 0.5) problems.push('x ' + label + ' [' + b.left.toFixed(1) + ',' + b.right.toFixed(1) + '] vs [' + box.left.toFixed(1) + ',' + box.right.toFixed(1) + ']');
-    if (b.top < box.top - 0.5 || b.bottom > box.bottom + 0.5) problems.push('y ' + label + ' [' + b.top.toFixed(1) + ',' + b.bottom.toFixed(1) + '] vs [' + box.top.toFixed(1) + ',' + box.bottom.toFixed(1) + ']');
+    if (b.top < yb.top - 0.5 || b.bottom > yb.bottom + 0.5) problems.push('y ' + label + ' [' + b.top.toFixed(1) + ',' + b.bottom.toFixed(1) + '] vs [' + yb.top.toFixed(1) + ',' + yb.bottom.toFixed(1) + ']');
     const hasText = Array.from(e.childNodes).some(n => n.nodeType === 3 && n.textContent.trim());
     if (!hasText) continue;
     const st = getComputedStyle(e);
     const hidden = st.overflow === 'hidden' || st.overflowX === 'hidden';
     if (hidden && e.scrollWidth > e.clientWidth + 1 && st.textOverflow !== 'ellipsis') problems.push('cut ' + label);
   }
-  return { problems, boxes, overflow: c.scrollHeight > c.clientHeight };
+  return { problems, boxes, overflow: c.scrollHeight > c.clientHeight || bodyScrolls };
+}"""
+
+
+# ABC layout fingerprint relative to the layer's content box: the applied padding, then every body
+# element's class, size and offset from the body, and whether the body scrolls. Two renders whose
+# layer content boxes are the same size must give the same fingerprint (the renderer is handed the
+# content box, nothing else).
+ABC_LAYOUT = """() => {
+  const l = document.querySelector('.tb-abc-layer'), b = document.querySelector('.tb-abc');
+  const cs = getComputedStyle(l), px = v => Math.round(parseFloat(v));
+  const applied = [px(cs.paddingTop), px(cs.paddingRight), px(cs.paddingBottom), px(cs.paddingLeft)];
+  if (!b) return { applied, layout: [] };
+  b.scrollTop = 0;
+  const br = b.getBoundingClientRect();
+  const layout = [b.scrollHeight > b.clientHeight + 1, Math.round(br.width), Math.round(br.height)];
+  for (const e of b.querySelectorAll('*')) {
+    const r = e.getBoundingClientRect();
+    layout.push([typeof e.className === 'string' ? e.className : e.tagName,
+                 Math.round(r.left - br.left), Math.round(r.top - br.top), Math.round(r.width), Math.round(r.height)]);
+  }
+  return { applied, layout };
 }"""
 
 
@@ -433,7 +465,7 @@ def p03(rig):
     }
     sizes = {'narrow': 'narrow', 'wide': 'wide', '240x520': (240, 520)}
     base = base_bundle()
-    bad, n, boxes, head_scrolls, allowances = [], 0, 0, [], set()
+    bad, n, boxes, head_scrolls, allowances, equivalent = [], 0, 0, [], set(), 0
     for cname, (fixture, objects, surface) in configs.items():
         for sname, vp in sizes.items():
             base_objects = render.deep_merge(fixture.get('objects', {}), objects)
@@ -458,6 +490,16 @@ def p03(rig):
                     r = rig.page.evaluate(CONTAIN_ABC)
                     # ABC sizes its body to the content box it is handed: with padding v it may
                     # scroll only where the pre-padding head scrolls the same content box
+                    # ...and lays out exactly as a default card with the same content box (the box handed to
+                    # the renderer is the padded one: width and height both follow the applied sides)
+                    here = rig.page.evaluate(ABC_LAYOUT)
+                    t, rr, bb, ll = here['applied']
+                    rig.mount(fixture['rows'], base_objects, 'light', (w - ll - rr + 24, h - t - bb + 16), **fixture_extra(fixture))
+                    same = rig.page.evaluate(ABC_LAYOUT)
+                    equivalent += 1
+                    if same['layout'] != here['layout']:
+                        diff = next((f'{x} vs {y}' for x, y in zip(here['layout'], same['layout']) if x != y), f'{len(here["layout"])} vs {len(same["layout"])} elements')
+                        bad.append(f'{cname} {sname} pad {value} (applied {here["applied"]}): lays out unlike a default card of the same content box: {diff}')
                     if r['overflow']:
                         rig.mount(fixture['rows'], base_objects, 'light', (w - 2 * value + 24, h - 2 * value + 16), bundle=base, **fixture_extra(fixture))
                         if not rig.page.evaluate(CONTAIN_ABC)['overflow']:
@@ -473,6 +515,7 @@ def p03(rig):
     check(not bad, f'{len(bad)} problems: {bad[:6]}')
     return (f'{n} renders ({len(configs)} configs x 3 sizes x 3 paddings), {boxes} boxes inside the padded box, no ABC text cut; '
             f'ABC scrolls only where {PAD_BASE} scrolls the same content box ({len(head_scrolls)}: {head_scrolls}); '
+            f'{equivalent} ABC renders lay out identically to a default card with the same content box; '
             f'legacy elements outside today\'s box in the default render (class:box/edge px, allowed no further): {sorted(allowances)}')
 
 
