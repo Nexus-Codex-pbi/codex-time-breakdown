@@ -50,6 +50,7 @@
   "Abc_Rule_Before": "Classed by running share before each item: A below {0}%, B below {1}%",
   "Abc_Rule_After": "Classed by running share including each item: A up to {0}%, B up to {1}%",
   "Abc_Footer": "{0} items · {1} total · multiple = share of value ÷ share of items",
+  "Abc_FooterOne": "1 item · {0} total · multiple = share of value ÷ share of items",
   "Abc_Tip_Category": "Category",
   "Abc_Tip_Class": "Class",
   "Abc_Tip_Items": "Items",

@@ -41,6 +41,10 @@ V=src/visual.ts; A=src/abc.ts; RR=src/abcRenderers.ts; P=src/padding.ts
 mutate ref-binary tests/abc_reference.py "return Fraction(v) if isinstance(v, int) else Fraction(repr(float(v)))" "return Fraction(v)" Q12,Q13
 # F9: the outline accepts any truthy override again (the fill still requires #rrggbb)
 mutate outline-unvalidated $V "outline: valid ? mix(fill," "outline: overrides[k] ? mix(fill," Q09
+# F6: the Twin footer always uses the plural string ("1 items")
+mutate footer-plural $RR "model.itemCount === 1
+        ? host.t(\"Abc_FooterOne\"" "false
+        ? host.t(\"Abc_FooterOne\"" Q06
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }

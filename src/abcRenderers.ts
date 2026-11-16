@@ -630,8 +630,10 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
         host.bindMark(row, classMark(model, cls, host));
     });
 
-    const foot = el("div", "tb-abc-twin-foot", root,
-        host.t("Abc_Footer", host.count(model.itemCount), host.value(model.valueTotal)));
+    // One item reads "1 item" (review F6), as the legend and fold rows already do.
+    const foot = el("div", "tb-abc-twin-foot", root, model.itemCount === 1
+        ? host.t("Abc_FooterOne", host.value(model.valueTotal))
+        : host.t("Abc_Footer", host.count(model.itemCount), host.value(model.valueTotal)));
     sizeText(foot, Math.max(10, f - 1.5), 400, p.muted);
     placeTwinLabels(root, rows);
     // Spare height goes into the row padding (up to 6% of the card) and the track heights
