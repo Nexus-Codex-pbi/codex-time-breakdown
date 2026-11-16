@@ -1399,8 +1399,13 @@ def c05(rig):
     return f'yellow-on-black HC rows: 0 translucent nodes, colours only #ffff00/#000000, {sampled} prior-region interior pixels all #000000'
 
 
+# Shared context lines: every mark's tooltip carries them and its accessible DESCRIPTION reads them
+# (fix round 2 adds Ranked by and Excluded to Rule/Data); the accessible name keeps the mark's own figures.
+SHARED_TIP_KEYS = ('Abc_Tip_Rule', 'Abc_Tip_Data', 'Abc_Tip_RankedBy', 'Abc_Tip_Excluded')
+
+
 def tooltip_figures(items):
-    return [(k, v) for k, v in items if k not in (STR['Abc_Tip_Rule'], STR['Abc_Tip_Data'])]
+    return [(k, v) for k, v in items if k not in tuple(STR[x] for x in SHARED_TIP_KEYS)]
 
 
 @case('C06', 'every focusable mark has an accessible name carrying its tooltip figures')
@@ -1420,8 +1425,11 @@ def c06(rig):
             tip = rig.act(i, 'mousemove')['tip'][0]
             for k, v in tooltip_figures(tip['items']):
                 check(v in name, f'{style} mark {i}: accessible name {name!r} lacks {k} {v!r}')
+            desc = rig.page.evaluate("i => { const m = document.querySelectorAll('.tb-abc-mark')[i]; const d = document.getElementById(m.getAttribute('aria-describedby') || ''); return d ? d.textContent : ''; }", i)
+            ranked = dict(tip['items']).get(STR['Abc_Tip_RankedBy'])
+            check(ranked and f"{STR['Abc_Tip_RankedBy']}: {ranked}" in desc, f'{style} mark {i}: description {desc!r} lacks the ranking source {ranked!r}')
             n += 1
-    return f'{n} marks across 3 styles: each accessibility-tree name carries every tooltip figure (Rule/Data lines excepted)'
+    return f'{n} marks across 3 styles: each accessibility-tree name carries every tooltip figure; the shared lines (Rule, Data, Ranked by, Excluded) are its description, which names the ranking source'
 
 
 ABC_TB_SLICES = {'categoryFontSize', 'categoryFontFamily', 'categoryBold', 'categoryItalic', 'categoryUnderline', 'valueUnit'}
