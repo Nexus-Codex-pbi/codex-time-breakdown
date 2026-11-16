@@ -394,8 +394,12 @@ PCTS = r"""() => {
   const bars = [...document.querySelectorAll('.tb-abc-split-block')].map(b => {
     const inside = [...b.querySelectorAll('.tb-abc-seg-label')].map(e => [e.textContent.trim()[0], num(e.textContent)]);
     const out = [...b.querySelectorAll('.tb-abc-seg-out')].map(e => [e.dataset.abcClass, num(e.textContent)]);
-    const basis = [...b.querySelectorAll('.tb-abc-seg')].map(e => e.style.flexBasis);
-    return { shares: inside.concat(out), basis };
+    const bar = b.querySelector('.tb-abc-split-bar').getBoundingClientRect();
+    const segs = [...b.querySelectorAll('.tb-abc-seg')];
+    const gaps = parseFloat(getComputedStyle(b.querySelector('.tb-abc-split-bar')).columnGap || '0') * (segs.length - 1);
+    const basis = segs.map(e => e.getBoundingClientRect().width / (bar.width - gaps) * 100);
+    const barWidth = bar.width;
+    return { shares: inside.concat(out), basis, barWidth };
   });
   const legend = [...document.querySelectorAll('.tb-abc-legend-item')].map(e => [...e.querySelectorAll('.tb-abc-legend-line .tb-abc-nowrap')].map(x => num(x.textContent)));
   const twin = [...document.querySelectorAll('.tb-abc-twin-label')].map(e => num(e.textContent));
@@ -425,12 +429,15 @@ def q05(rig):
         bad.append(f'legend item shares {items} total {total(items)}')
     if vals and total(vals) != 100.0:
         bad.append(f'legend value shares {vals} total {total(vals)}')
-    # exact bar geometry: flex-basis carries the exact share
+    # exact bar geometry: each segment's painted width is its EXACT share of the bar less its 2px
+    # gaps (within one device pixel), not the rounded label (the CSS text of flex-basis is serialised to 6 digits,
+    # so the painted width is what is compared)
     want = ref.classify(values, aCut=70, bCut=95)
     exact = [want['classes'][c]['itemShare'] * 100 for c in 'ABC' if want['classes'][c]['count']]
-    got = [float(x.rstrip('%')) for x in r['bars'][0]['basis']]
-    if any(abs(a - b) > 1e-9 for a, b in zip(got, exact)):
-        bad.append(f'items bar flex-basis {got} vs exact {exact}')
+    got = r['bars'][0]['basis']
+    tol = 100 / r['bars'][0]['barWidth']
+    if len(got) != len(exact) or any(abs(a - b) > tol for a, b in zip(got, exact)):
+        bad.append(f'items bar segment widths {got} vs exact {exact} (tolerance {tol:.3f} points = 1px)')
     # twin: the of-value and of-items sets each total 100.0
     rig.mount(rows, abc('twin', abcSettings={'style': 'twin', **settings}), 'light', (720, 400))
     t = rig.ev(PCTS)['twin']
@@ -444,7 +451,7 @@ def q05(rig):
         bad.append(f'equal thirds displayed {tb}, expected A 33.4 / B 33.3 / C 33.3')
     check(not bad, f'{len(bad)} problems: {bad[:6]}')
     return (f'values {values} at 70/95: item bar {r["bars"][0]["shares"]}, value bar {r["bars"][1]["shares"]} each total 100.0; '
-            f'legend and twin sets total 100.0; flex-basis exact; equal thirds A 33.4 / B 33.3 / C 33.3')
+            f'legend and twin sets total 100.0; segment widths exact within 1px; equal thirds A 33.4 / B 33.3 / C 33.3')
 
 
 # ─── Q06 F6 ─────────────────────────────────────────────────────────

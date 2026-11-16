@@ -53,6 +53,10 @@ mutate overflow-old-wording $V "const unreadable = excluded - overflow;" "const 
 mutate no-mouseleave-hide $V 'this.listenAbc(node, "mouseleave", () => this.tooltipService.hide({ isTouchEvent: false, immediately: false }));' '' Q11
 # review surviving mutant no-aria-pressed: marks never expose their selected state
 mutate no-aria-pressed $V 'node.setAttribute("aria-pressed", String(selected));' '' Q11
+# F5: every share rounds alone again (no largest-remainder distribution of the missing tenths)
+mutate lr-no-distribution $RR "for (let k = 0; missing > 0 && k < n; k++, missing--) units[order[k]]++;" "for (let i = 0; i < n; i++) units[i] = Math.round(raw[i]);" Q05
+# F5: equal remainders go to the LATER class
+mutate lr-ties-later $RR "(raw[b] - units[b]) - (raw[a] - units[a]) || a - b);" "(raw[b] - units[b]) - (raw[a] - units[a]) || b - a);" Q05
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }

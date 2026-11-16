@@ -42,7 +42,7 @@ import { LicenseGate } from "./shared/licensing";
 import { mix } from "./shared/designTokens";
 import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows } from "./abc";
 import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
-import { AbcClassColours, AbcHost, AbcMark, AbcPalette, cutExact, multiple, pct, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
+import { AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
 
 /** Unique ids for the per-render ABC accessible description (aria-describedby target). */
 let abcDescriptionSeq = 0;
@@ -1403,6 +1403,9 @@ export class Visual implements IVisual {
         this.target.appendChild(description);
         this.abcDescription = description;
         const valueText = (v: number): string => this.formatDuration(v, binding.format);
+        // Class percentages as displayed sets totalling 100.0 (review F5), shared by every
+        // renderer and the class tooltips / accessible names.
+        const shareTexts = classShareTexts(model);
         const host: AbcHost = {
             t: (key, ...args) => this.t(key, ...args),
             count: n => this.abcCount(n),
@@ -1423,8 +1426,8 @@ export class Visual implements IVisual {
             subgrid: typeof CSS !== "undefined" && typeof CSS.supports === "function" && CSS.supports("grid-template-columns", "subgrid"),
             classTooltip: agg => [
                 [this.t("Abc_Tip_Class"), agg.cls],
-                [this.t("Abc_Tip_Items"), `${this.abcCount(agg.count)} (${pct(agg.itemShare)})`],
-                [this.t("Abc_Tip_Value"), `${host.value(agg.valueSum)} (${pct(agg.valueShare)})`],
+                [this.t("Abc_Tip_Items"), `${this.abcCount(agg.count)} (${shareTexts.item[agg.cls]})`],
+                [this.t("Abc_Tip_Value"), `${host.value(agg.valueSum)} (${shareTexts.value[agg.cls]})`],
                 [this.t("Abc_Tip_Multiple"), multiple(agg.concentration, this.t("Abc_Unavailable"))],
                 ...context,
             ],

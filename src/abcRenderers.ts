@@ -79,6 +79,47 @@ export function pct(share: number): string {
     return `${text}%`;
 }
 
+/** A SET of shares that make up one whole (the three classes of one bar, the rows of one view)
+ *  as one-decimal percentages whose displayed values total exactly 100.0 (review F5: rounding
+ *  each share alone showed 36.4 + 36.4 + 27.3 = 100.1). Largest remainder in tenths of a
+ *  percent: every share takes its floor, then the tenths still missing go to the largest
+ *  remainders; equal remainders go to the EARLIER share (class A before B before C, a higher
+ *  ranked row before a lower one). As pct() promises, a non-zero share never reads 0% (it
+ *  takes at least 0.1, from the share showing the most) and a partial share never reads 100%.
+ *  Geometry never reads these: bars and tracks keep the exact shares. */
+export function pctSet(shares: number[]): string[] {
+    const n = shares.length;
+    const clean = shares.map(s => (s > 0 && Number.isFinite(s) ? s : 0));
+    const sum = clean.reduce((a, b) => a + b, 0);
+    if (!(sum > 0)) return clean.map(() => "0%");
+    const raw = clean.map(s => (s / sum) * 1000);
+    const units = raw.map(Math.floor);
+    let missing = 1000 - units.reduce((a, b) => a + b, 0);
+    const order = raw.map((r, i) => i).sort((a, b) => (raw[b] - units[b]) - (raw[a] - units[a]) || a - b);
+    for (let k = 0; missing > 0 && k < n; k++, missing--) units[order[k]]++;
+    for (let i = 0; i < n; i++) {
+        if (clean[i] > 0 && units[i] === 0) {
+            let donor = -1;
+            for (let j = 0; j < n; j++) if (units[j] > 1 && (donor < 0 || units[j] > units[donor])) donor = j;
+            if (donor >= 0) { units[donor]--; units[i] = 1; }
+        }
+    }
+    return units.map((u, i) => {
+        if (clean[i] === 0) return "0%";
+        if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? "99.9%" : "100%";
+        return `${(u / 10).toFixed(1)}%`;
+    });
+}
+
+/** The class percentages of a classified model, one largest-remainder set per measure. */
+export function classShareTexts(model: OkModel): { item: Record<AbcClass, string>; value: Record<AbcClass, string> } {
+    const items = pctSet(ABC_CLASSES.map(c => model.classes[c].itemShare));
+    const values = pctSet(ABC_CLASSES.map(c => model.classes[c].valueShare));
+    const item = {} as Record<AbcClass, string>, value = {} as Record<AbcClass, string>;
+    ABC_CLASSES.forEach((c, i) => { item[c] = items[i]; value[c] = values[i]; });
+    return { item, value };
+}
+
 /** Concentration multiple: share of value / share of items. */
 export function multiple(r: number | null, unavailable: string): string {
     if (r === null || !Number.isFinite(r)) return unavailable;
@@ -201,12 +242,13 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
     const barMin = Math.round(Math.max(28, f + 14, Math.min(box.height * 0.12, 72)));
     const barMax = Math.max(barMin, Math.round(box.height * 0.16));
     const barHeight = barMin;
-    const bars: Array<[string, (a: AbcClassAggregate) => number, string]> = [
-        [host.t("Abc_ShareOfItems"), a => a.itemShare, host.t("Abc_TotalSuffix", itemsText(host, model.itemCount))],
-        [host.t("Abc_ShareOfValue"), a => a.valueShare, host.t("Abc_TotalSuffix", host.value(model.valueTotal))],
+    const texts = classShareTexts(model);
+    const bars: Array<[string, (a: AbcClassAggregate) => number, string, Record<AbcClass, string>]> = [
+        [host.t("Abc_ShareOfItems"), a => a.itemShare, host.t("Abc_TotalSuffix", itemsText(host, model.itemCount)), texts.item],
+        [host.t("Abc_ShareOfValue"), a => a.valueShare, host.t("Abc_TotalSuffix", host.value(model.valueTotal)), texts.value],
     ];
     const blocks: HTMLElement[] = [];
-    for (const [title, shareOf, total] of bars) {
+    for (const [title, shareOf, total, shown] of bars) {
         const block = el("div", "tb-abc-split-block", root);
         blocks.push(block);
         const head = el("div", "tb-abc-split-head", block);
@@ -216,7 +258,7 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
         bar.style.height = `${barHeight}px`;
         bar.setAttribute("role", "group");
         bar.setAttribute("aria-label", title);
-        const outside: Array<[AbcClass, number, HTMLElement]> = [];
+        const outside: Array<[AbcClass, string, HTMLElement]> = [];
         for (const cls of ABC_CLASSES) {
             const share = shareOf(model.classes[cls]);
             if (!(share > 0)) continue;                       // empty class: no segment, no negative width
@@ -225,11 +267,11 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
             seg.style.flexGrow = "0";
             seg.style.flexShrink = "1";
             paintClass(seg, p.cls[cls], p.hc);
-            const lab = el("span", "tb-abc-seg-label", seg, `${cls} ${pct(share)}`);
+            const lab = el("span", "tb-abc-seg-label", seg, `${cls} ${shown[cls]}`);
             sizeText(lab, f, 700, p.cls[cls].ink);
             if (p.cls[cls].pattern) { lab.style.backgroundColor = p.hcBg; lab.style.padding = "2px 5px"; }
             host.bindMark(seg, classMark(model, cls, host));
-            outside.push([cls, share, seg]);
+            outside.push([cls, shown[cls], seg]);
         }
         // Measured: a label that does not fit inside its segment moves outside it.
         const out = outside.filter(([, , seg]) => {
@@ -248,8 +290,8 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
         const head = el("div", "tb-abc-legend-head", item);
         chip(head, cls, p, Math.max(16, f + 4));
         sizeText(el("span", "tb-abc-legend-name", head, host.t("Abc_Class", cls)), f + 0.5, 700, p.ink);
-        legendLine(item, itemsText(host, agg.count), pct(agg.itemShare), small, p.muted);
-        legendLine(item, host.amount(agg.valueSum), pct(agg.valueShare), small, p.muted);
+        legendLine(item, itemsText(host, agg.count), texts.item[cls], small, p.muted);
+        legendLine(item, host.amount(agg.valueSum), texts.value[cls], small, p.muted);
         host.bindMark(item, classMark(model, cls, host));
     }
     // Spare height goes into the two block gaps (up to 10% of the card each) and the bars (up to 16%).
@@ -340,20 +382,20 @@ function solveTiers(cands: Array<{ end: number; width: number; sides: Side[] }>)
     return best;
 }
 
-function placeOutside(block: HTMLElement, bar: HTMLElement, out: Array<[AbcClass, number, HTMLElement]>, p: AbcPalette, px: number): void {
+function placeOutside(block: HTMLElement, bar: HTMLElement, out: Array<[AbcClass, string, HTMLElement]>, p: AbcPalette, px: number): void {
     const layer = el("div", "tb-abc-seg-outs", block);
     const barBox = rectOf(bar);
     const made: Array<[HTMLElement, HTMLElement]> = [];
     const cands: Array<{ end: number; width: number; sides: Side[] }> = [];
     let lineH = 0;
-    for (const [cls, share, seg] of out) {
+    for (const [cls, shareText, seg] of out) {
         const s = rectOf(seg);
         const callout = el("span", "tb-abc-seg-out", layer);
         callout.dataset.abcClass = cls;
         const tick = el("span", "tb-abc-seg-tick", callout);
         tick.style.backgroundColor = p.hc ? p.ink : p.muted;
         chip(callout, cls, p, Math.max(12, px));
-        sizeText(el("span", "", callout, pct(share)), px, 600, p.muted);
+        sizeText(el("span", "", callout, shareText), px, 600, p.muted);
         const r = rectOf(callout);
         lineH = Math.max(lineH, r.height - TICK_PAD);
         // Hang left from the segment end (label ends there); hang right (label starts there)
@@ -465,7 +507,9 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
 
     const firstBody = line;
     let folded = false;
-    for (const entry of view) {
+    // The Share column is one set (every item and fold of the view): largest remainder (F5).
+    const shareTexts = pctSet(view.map(e => (e.kind === "fold" ? e.fold.share : e.row.share)));
+    view.forEach((entry, at) => {
         const isFold = entry.kind === "fold";
         if (isFold && !folded) {
             folded = true;
@@ -474,7 +518,6 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
             place(rule);
         }
         const cls = isFold ? entry.fold.cls : entry.row.cls;
-        const share = isFold ? entry.fold.share : entry.row.share;
         const before = isFold ? entry.fold.cumBefore : entry.row.cumBefore;
         const after = isFold ? entry.fold.cumAfter : entry.row.cumAfter;
         // "N more" only when this class already shows an individual row above the fold.
@@ -510,7 +553,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
             }
         }
 
-        const shareEl = el("span", "tb-abc-num", row, pct(share));
+        const shareEl = el("span", "tb-abc-num", row, shareTexts[at]);
         sizeText(shareEl, f, 700, p.ink);
         const runEl = compact ? null : el("span", "tb-abc-num", row, pct(after));
         if (runEl) sizeText(runEl, small, 400, p.muted);
@@ -534,7 +577,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
                     [host.t("Abc_Tip_Class"), cls],
                     [host.t("Abc_Tip_Items"), host.count(fold.count)],
                     [host.t("Abc_Tip_Value"), host.value(fold.valueSum)],
-                    [host.t("Abc_Tip_ShareOfValue"), pct(fold.share)],
+                    [host.t("Abc_Tip_ShareOfValue"), shareTexts[at]],
                     [host.t("Abc_Tip_Interval"), `${pct(fold.cumBefore)} – ${pct(fold.cumAfter)}`],
                     ...context,
                 ],
@@ -547,13 +590,13 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
                     [host.t("Abc_Tip_Category"), name],
                     [host.t("Abc_Tip_Class"), cls],
                     [host.t("Abc_Tip_Value"), host.value(r.value)],
-                    [host.t("Abc_Tip_ShareOfValue"), pct(r.share)],
+                    [host.t("Abc_Tip_ShareOfValue"), shareTexts[at]],
                     [host.t("Abc_Tip_Running"), pct(r.cumAfter)],
                     ...context,
                 ],
             });
         }
-    }
+    });
     if (grid) {
         // One continuous dashed guide per cut-off down the whole track column.
         for (const cut of [aCut, bCut]) {
@@ -580,6 +623,7 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
         B: host.t("Abc_Range_Next", cutText(bCut - aCut)),
         C: host.t("Abc_Range_Last", cutText(100 - bCut)),
     };
+    const texts = classShareTexts(model);
     const valueTrack = Math.round(clamp(box.height * 0.022, 10, 18));
     const itemTrack = Math.round(clamp(box.height * 0.013, 6, 11));
 
@@ -609,7 +653,7 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
             vFill.style.width = `${agg.valueShare * 100}%`;
             paintClass(vFill, p.cls[cls], p.hc);
         }
-        sizeText(el("span", "tb-abc-twin-label", valueLine, host.t("Abc_OfValue", pct(agg.valueShare))), small, 700, p.ink);
+        sizeText(el("span", "tb-abc-twin-label", valueLine, host.t("Abc_OfValue", texts.value[cls])), small, 700, p.ink);
 
         const itemLine = el("div", "tb-abc-twin-line", body);
         const iTrack = el("div", "tb-abc-twin-track tb-abc-twin-track-items", itemLine);
@@ -622,7 +666,7 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
             iFill.style.backgroundColor = p.muted;
             iFill.style.opacity = p.hc ? "1" : "0.7";
         }
-        sizeText(el("span", "tb-abc-twin-label", itemLine, host.t("Abc_OfItems", pct(agg.itemShare))), small, 400, p.muted);
+        sizeText(el("span", "tb-abc-twin-label", itemLine, host.t("Abc_OfItems", texts.item[cls])), small, 400, p.muted);
 
         const mult = el("div", "tb-abc-twin-multiple", row, multiple(agg.concentration, host.t("Abc_Unavailable")));
         sizeText(mult, Math.round(Math.min(f * 1.6, Math.max(f, box.width / 10))), 700, agg.concentration === null ? p.muted : p.ink);
