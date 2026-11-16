@@ -1480,11 +1480,14 @@ export class Visual implements IVisual {
         const muted = mutedInk(this.adaptiveInk(), surface);
         const cls = {} as Record<AbcClass, AbcClassColours>;
         for (const k of ABC_CLASSES) {
-            const fill = /^#[0-9a-f]{6}$/i.test(overrides[k]) ? overrides[k] : mix(surface, accent, tiers[k]);
+            // One validation for fill AND outline (review F9): an override that is not #rrggbb
+            // is ignored for both, so it can never leave a default fill with an override outline.
+            const valid = /^#[0-9a-f]{6}$/i.test(overrides[k]);
+            const fill = valid ? overrides[k] : mix(surface, accent, tiers[k]);
             cls[k] = {
                 fill,
                 ink: contrastInk(fill, "#14141f", "#ffffff"),
-                outline: overrides[k] ? mix(fill, contrastInk(surface, "#000000", "#ffffff"), 0.25) : mix(surface, accent, 0.75),
+                outline: valid ? mix(fill, contrastInk(surface, "#000000", "#ffffff"), 0.25) : mix(surface, accent, 0.75),
             };
         }
         return {

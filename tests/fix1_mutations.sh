@@ -39,6 +39,8 @@ PY
 V=src/visual.ts; A=src/abc.ts; RR=src/abcRenderers.ts; P=src/padding.ts
 # reference: readings as binary doubles again (5/363 disagreements with production in the review)
 mutate ref-binary tests/abc_reference.py "return Fraction(v) if isinstance(v, int) else Fraction(repr(float(v)))" "return Fraction(v)" Q12,Q13
+# F9: the outline accepts any truthy override again (the fill still requires #rrggbb)
+mutate outline-unvalidated $V "outline: valid ? mix(fill," "outline: overrides[k] ? mix(fill," Q09
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
