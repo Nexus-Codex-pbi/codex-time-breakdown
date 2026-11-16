@@ -94,6 +94,18 @@ export function yieldAbcPadding(requested: Insets, width: number, height: number
     return { top, right, bottom, left };
 }
 
+/** Review F1: padding is measured INSIDE the strokes drawn on the card's edges (the visual's
+ *  Border and the card-signature arms), so a side set under its stroke's extent becomes that
+ *  extent: at 0 the content touches the stroke and never sits under it. Only a side the author
+ *  moved off its mode default is held: a side AT its default keeps today's pixels in every state
+ *  a saved report can be in (Time breakdown's default bottom is 0 and its last tick sits on the
+ *  bottom stroke today; that is unchanged). `applied` is the side after the starvation rule,
+ *  `requested` decides whether the author moved it. */
+export function clearStrokes(applied: Insets, requested: Insets, defaults: Readonly<Insets>, strokes: Insets): Insets {
+    const side = (k: keyof Insets) => (requested[k] !== defaults[k] ? Math.max(applied[k], Math.ceil(strokes[k])) : applied[k]);
+    return { top: side("top"), right: side("right"), bottom: side("bottom"), left: side("left") };
+}
+
 export function samePadding(a: Insets, b: Insets): boolean {
     return a.top === b.top && a.right === b.right && a.bottom === b.bottom && a.left === b.left;
 }

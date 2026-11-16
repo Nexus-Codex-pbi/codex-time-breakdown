@@ -272,7 +272,7 @@ def q01(rig):
                         bad.append(f'{nm}: differs from the pre-padding head')
                     else:
                         same += 1
-    check(not bad, f'{len(bad)} problems: {bad[:6]}')
+    check(not bad, f"{len(bad)} problems: {bad[:20]}")
     return (f'{n} renders (4 modes x padding 0 / 40-0-4-30 x 3 sizes x light/hc, border 3): no text under a stroke; '
             f'ABC padding 0 applied as the 4 px stroke extent in {touching}/{touching}; {same} default-padding legacy renders '
             f'(border 3 and 8, absent and explicit) identical to the pre-padding head in DOM and PNG')
@@ -350,7 +350,7 @@ def q03(rig):
             full += 1
         else:
             bad.append(f'{style} 720x400 pad 32: applied as {p["layerPad"]}, expected 32 on every side (room to spare)')
-    check(not bad, f'{len(bad)} problems: {bad[:6]}')
+    check(not bad, f"{len(bad)} problems: {bad[:20]}")
     return f'{n} padded renders keep the default render\'s texts, roles and font sizes and never add a scroll; padding 32 applied in full at 720x400 in {full}/3 styles'
 
 
@@ -383,7 +383,7 @@ def q04(rig):
                 bad.append(f'fs {fs} left {left}: Y title overlaps a label by {r["overlap"]:.1f}px')
             if r['left'] < -0.25:
                 bad.append(f'fs {fs} left {left}: Y title leaves the card ({r["left"]:.1f})')
-    check(not bad, f'{len(bad)} problems: {bad[:6]}')
+    check(not bad, f"{len(bad)} problems: {bad[:20]}")
     return f'{n} renders (category font 12-36 x left 0/4/8): no overlap with a category label, never off the card'
 
 
@@ -449,7 +449,7 @@ def q05(rig):
     tb = rig.ev(PCTS)['bars'][0]['shares']
     if sorted(tb) != [['A', 33.4], ['B', 33.3], ['C', 33.3]]:
         bad.append(f'equal thirds displayed {tb}, expected A 33.4 / B 33.3 / C 33.3')
-    check(not bad, f'{len(bad)} problems: {bad[:6]}')
+    check(not bad, f"{len(bad)} problems: {bad[:20]}")
     return (f'values {values} at 70/95: item bar {r["bars"][0]["shares"]}, value bar {r["bars"][1]["shares"]} each total 100.0; '
             f'legend and twin sets total 100.0; segment widths exact within 1px; equal thirds A 33.4 / B 33.3 / C 33.3')
 
@@ -523,7 +523,7 @@ def q08(rig):
                 bad.append(f'{nm}: differs from the pre-padding head')
             else:
                 same += 1
-    check(not bad, f'{len(bad)} problems: {bad[:6]}')
+    check(not bad, f"{len(bad)} problems: {bad[:20]}")
     return f'bottom 60: centre y {low["cy"]:.1f} (want {want_cy:.1f}); left 40/right 0: centre x {sh["cx"]:.1f} (want {want_cx:.1f}); {same}/10 default renders identical to the pre-padding head'
 
 
@@ -570,7 +570,7 @@ def q10(rig):
     unused = [k for k in STR if k.startswith('Abc_') and f'"{k}"' not in src and not any(f'`{pre}' in src and k.startswith(pre) for pre in ('Abc_Role_',))]
     if unused:
         bad.append(f'unused resource keys {unused}')
-    check(not bad, f'{len(bad)} problems: {bad[:6]}')
+    check(not bad, f"{len(bad)} problems: {bad[:20]}")
     return '3 tab stops (one per class) at 720x400 and 300x200, each naming item and value shares; every Abc_ resource key is referenced in src'
 
 

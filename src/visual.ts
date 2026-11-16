@@ -41,11 +41,25 @@ import * as d3 from "d3";
 import { LicenseGate } from "./shared/licensing";
 import { mix } from "./shared/designTokens";
 import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows } from "./abc";
-import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
-import { AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
+import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, clearStrokes, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
+import { ABC_MAX_SHED, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
 
 /** Unique ids for the per-render ABC accessible description (aria-describedby target). */
 let abcDescriptionSeq = 0;
+
+/** What a viewer reads in the ABC body: every visible element's own text with its class and
+ *  font size, and the style root's classes (review F3 compares it across paddings). */
+function abcContentSignature(body: HTMLElement): string {
+    const out: string[] = [];
+    body.querySelectorAll<HTMLElement>("*").forEach(e => {
+        if (getComputedStyle(e).display === "none") return;
+        const own = Array.from(e.childNodes).filter(t => t.nodeType === 3).map(t => (t.textContent || "").trim()).join(" ").trim();
+        if (own) out.push(`${e.className}|${own}|${getComputedStyle(e).fontSize}`);
+    });
+    const root = body.firstElementChild as HTMLElement | null;
+    out.push(`root:${root ? root.className : ""}`);
+    return out.sort().join("\n");
+}
 
 /**
  * Shown wherever the data provides no duration to report (NEXUS cycle-13 §3).
@@ -145,6 +159,10 @@ export class Visual implements IVisual {
     private abcLayer: HTMLDivElement | null = null;
     /** Content padding: the legacy content group's x shift this render (left - 12). */
     private legacyPadDx = 0;
+    /** Applied left side of the legacy surface (Content padding) and, when the side was moved
+     *  in from today's 12px, the Y title's measured baseline in container units (review F4). */
+    private legacyPadLeft = 12;
+    private yTitleBaseline: number | null = null;
     /** Visually hidden rule (and incomplete-data) text every ABC mark references via aria-describedby. */
     private abcDescription: HTMLElement | null = null;
     /** Member selection keys of every ABC mark this render (selection state, no DOM attribute). */
@@ -390,14 +408,17 @@ export class Visual implements IVisual {
             // Content padding (layout arithmetic, never on options.element): the rows lay out in
             // a width narrowed by the sides' change from today's 12px and move by (left - 12,
             // top - 8). At the defaults nothing below changes and no attribute is written.
-            const pad = yieldTbPadding(this.requestedPadding(TB_PADDING_DEFAULTS), w);
+            const reqPad = this.requestedPadding(TB_PADDING_DEFAULTS);
+            const strokes = this.strokeExtents(options);
+            const pad = clearStrokes(yieldTbPadding(reqPad, w), reqPad, TB_PADDING_DEFAULTS, strokes);
             const padded = !samePadding(pad, TB_PADDING_DEFAULTS);
             const dx = pad.left - TB_PADDING_DEFAULTS.left, dy = pad.top - TB_PADDING_DEFAULTS.top;
             const innerW = Math.max(0, w - dx - (pad.right - TB_PADDING_DEFAULTS.right));
             this.legacyPadDx = dx;
+            this.legacyPadLeft = pad.left;
             const contentH = this.render(data, innerW, theme, hc);
             this.container.attr("transform", padded ? `translate(${dx},${dy})` : null);
-            this.titleEl.attr("transform", padded ? `translate(${dx},${Math.max(dy, -4)})` : null);
+            this.titleEl.attr("transform", padded ? `translate(${dx},${this.titleDy(Math.max(dy, -4), reqPad.top !== TB_PADDING_DEFAULTS.top, strokes.top)})` : null);
             this.applySelection();
             // Fill the tile ("flexible like all the others"): when the natural
             // content is SHORTER than the viewport, stretch the card (svg +
@@ -629,6 +650,21 @@ export class Visual implements IVisual {
         const axisCfg = this.formattingSettings.axisSettingsCard;
         const hasYTitle = axisCfg.showAxisTitles.value && !degradeLabels && !!axisCfg.yAxisTitle.value;
         const margin = { top: 8 + titleH, right: 12, bottom: 30, left: Math.min(width / 2, hasYTitle ? 30 : 12) };
+        // Review F4: with the left side moved in from 12px, the rotated Y title's glyphs start at
+        // the padded edge (never off the card) and the rows start after its descent plus 2px,
+        // measured at the title's own font size (the category label size, up to 36px). At the
+        // default left side nothing here runs, so saved reports keep today's pixels.
+        this.yTitleBaseline = null;
+        if (hasYTitle && this.legacyPadDx < 0) {
+            const probe = this.svg.append("text").attr("font-size", `${catFontSize}px`).attr("font-weight", "600")
+                .attr("font-family", "Segoe UI, sans-serif").text(String(axisCfg.yAxisTitle.value));
+            let ascent = catFontSize * 0.8, descent = catFontSize * 0.25;
+            try { const b = (probe.node() as SVGTextElement).getBBox(); if (b.height > 0) { ascent = -b.y; descent = b.y + b.height; } } catch { /* keep the estimate */ }
+            probe.remove();
+            const baseline = Math.max(12, this.legacyPadLeft + ascent) - this.legacyPadDx;
+            this.yTitleBaseline = baseline;
+            margin.left = Math.min(width / 2, Math.max(margin.left, Math.ceil(baseline + descent + 2)));
+        }
         const maxTotal = data.maxTotal || 1;
         // §3: the baseline row's own total, which may not exist at all — a row
         // with no duration reading has no total to be a reference for, and
@@ -1137,7 +1173,7 @@ export class Visual implements IVisual {
                     .attr("x", -chartMidY)
                     // Content padding: the Y title already sits in today's 12px left inset, so
                     // a left side under 12 moves the rows toward it but never pushes it off the card.
-                    .attr("y", 12 + Math.max(0, -this.legacyPadDx))
+                    .attr("y", this.yTitleBaseline ?? 12 + Math.max(0, -this.legacyPadDx))
                     .attr("text-anchor", "middle")
                     .attr("transform", "rotate(-90)")
                     .attr("font-size", axisTitleFontSize + "px")
@@ -1241,6 +1277,51 @@ export class Visual implements IVisual {
 
     /** Content padding as persisted (clamped to whole 0..64 px); an unset side is `defaults`'
      *  (resetUnknownEnums already put the mode's default into every unset slice). */
+    /** How far the strokes drawn on the card's edges reach in from each side (review F1): the
+     *  visual's Border (its full width; the stroke is inset by half and drawn both ways) and the
+     *  card-signature arms as actually painted (bracket borders, glass-tube arms, flat bar). */
+    private strokeExtents(options: VisualUpdateOptions): Insets {
+        const out: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+        const b = resolveBorder(this.formattingSettings.visualBorder, {
+            hcActive: this.isHighContrast, hcColor: this.highContrastForeground, palette: this.host.colorPalette,
+            metadataObjects: options.dataViews?.[0]?.metadata?.objects,
+        });
+        if (b) out.top = out.right = out.bottom = out.left = b.width;
+        const host = this.scrollContainer.node() as HTMLElement;
+        const box = host.getBoundingClientRect();
+        host.querySelectorAll<HTMLElement>(".codex-card-signature").forEach(el => {
+            const cs = getComputedStyle(el);
+            if (cs.display === "none" || cs.visibility === "hidden") return;
+            out.top = Math.max(out.top, parseFloat(cs.borderTopWidth) || 0);
+            out.right = Math.max(out.right, parseFloat(cs.borderRightWidth) || 0);
+            out.bottom = Math.max(out.bottom, parseFloat(cs.borderBottomWidth) || 0);
+            out.left = Math.max(out.left, parseFloat(cs.borderLeftWidth) || 0);
+            // painted boxes (flat bar, tube arms): a box lying along an edge reaches its thickness in
+            for (const node of [el, ...Array.from(el.children) as HTMLElement[]]) {
+                const ns = getComputedStyle(node);
+                const filled = ns.backgroundColor !== "rgba(0, 0, 0, 0)" || ns.backgroundImage !== "none";
+                if (!filled) continue;
+                const r = node.getBoundingClientRect();
+                if (r.width <= 0 || r.height <= 0) continue;
+                const horizontal = r.width > r.height;
+                if (horizontal && r.top - box.top <= 0.5) out.top = Math.max(out.top, r.bottom - box.top);
+                if (horizontal && box.bottom - r.bottom <= 0.5) out.bottom = Math.max(out.bottom, box.bottom - r.top);
+                if (!horizontal && r.left - box.left <= 0.5) out.left = Math.max(out.left, r.right - box.left);
+                if (!horizontal && box.right - r.right <= 0.5) out.right = Math.max(out.right, box.right - r.left);
+            }
+        });
+        return out;
+    }
+
+    /** The title's vertical shift: `wanted`, but when the author moved the top side, never so
+     *  far up that the title's ink box starts under the top stroke (review F1). */
+    private titleDy(wanted: number, topMoved: boolean, strokeTop: number): number {
+        if (!topMoved || this.titleEl.style("display") === "none") return wanted;
+        let top = 0;
+        try { top = (this.titleEl.node() as SVGTextElement).getBBox().y; } catch { return wanted; }
+        return Math.max(wanted, Math.ceil(strokeTop - top));
+    }
+
     private requestedPadding(defaults: Readonly<Insets>): Insets {
         const card = this.formattingSettings.contentPadding;
         return {
@@ -1308,12 +1389,18 @@ export class Visual implements IVisual {
         const titleFontSize = titleFmt.titleFontSize.value || 14;
         const titleH = showTitle ? titleFontSize + 12 : 0;
         const req = this.requestedPadding(ABC_PADDING_DEFAULTS);
-        const pad = yieldAbcPadding(req, w, Math.max(0, h - titleH));
-        const padded = !samePadding(pad, ABC_PADDING_DEFAULTS);
-        const dx = pad.left - ABC_PADDING_DEFAULTS.left;
-        const titleW = Math.max(0, w - dx - (pad.right - ABC_PADDING_DEFAULTS.right));
-        this.paintTitle(showTitle, titleW, Math.min(titleW / 2, 12), titleFontSize);
-        this.titleEl.attr("transform", padded ? `translate(${dx},${Math.max(pad.top - ABC_PADDING_DEFAULTS.top, -4)})` : null);
+        const strokes = this.strokeExtents(options);
+        const pad = clearStrokes(yieldAbcPadding(req, w, Math.max(0, h - titleH)), req, ABC_PADDING_DEFAULTS, strokes);
+        // The title follows the padding the body settles on (review F3: padding yields before
+        // the content changes state), so it is painted once that is known.
+        const placeTitle = (applied: Insets): void => {
+            const dx = applied.left - ABC_PADDING_DEFAULTS.left;
+            const titleW = Math.max(0, w - dx - (applied.right - ABC_PADDING_DEFAULTS.right));
+            this.paintTitle(showTitle, titleW, Math.min(titleW / 2, 12), titleFontSize);
+            this.titleEl.attr("transform", !samePadding(applied, ABC_PADDING_DEFAULTS)
+                ? `translate(${dx},${this.titleDy(Math.max(applied.top - ABC_PADDING_DEFAULTS.top, -4), req.top !== ABC_PADDING_DEFAULTS.top, strokes.top)})` : null);
+        };
+        placeTitle(pad);
         this.container.attr("transform", null);
 
         const layer = document.createElement("div");
@@ -1321,7 +1408,10 @@ export class Visual implements IVisual {
         layer.style.top = `${titleH}px`;
         layer.style.width = `${w}px`;
         layer.style.height = `${Math.max(0, h - titleH)}px`;
-        if (padded) layer.style.padding = `${pad.top}px ${pad.right}px ${pad.bottom}px ${pad.left}px`;
+        const setLayerPadding = (applied: Insets): void => {
+            layer.style.padding = samePadding(applied, ABC_PADDING_DEFAULTS) ? "" : `${applied.top}px ${applied.right}px ${applied.bottom}px ${applied.left}px`;
+        };
+        setLayerPadding(pad);
         // Above the SVG surface, below the corner signature (appended to the same box first).
         const svgNode = this.svg.node() as SVGSVGElement;
         svgNode.parentNode.insertBefore(layer, svgNode.nextSibling);
@@ -1385,7 +1475,7 @@ export class Visual implements IVisual {
         }
 
         const width = Math.max(0, w - pad.left - pad.right);
-        const palette = this.abcPalette(theme, hc, width);
+        let palette = this.abcPalette(theme, hc, width);
         // The Value unit applies only when the author set one explicitly, never the "min"
         // pane default (a saved report that never set it has no unit object).
         const unitObject = (dv.metadata?.objects as any)?.timeBreakdownStyle?.valueUnit;
@@ -1444,14 +1534,90 @@ export class Visual implements IVisual {
         body.className = `tb-abc tb-abc-style-${style}`;
         body.style.setProperty("--tb-abc-focus", palette.accent);
         layer.appendChild(body);
-        // The height the body may fill: the layer's content box below the notices, less
-        // the body's own 10px of vertical padding.
-        const layerBox = layer.getBoundingClientRect();
-        const height = Math.max(0, layerBox.bottom - pad.bottom - body.getBoundingClientRect().top - 10);
-        const box = { width, height };
-        if (style === "rows") renderClassRows(body, model, foldRows(model.rows, settings.rowLimit), palette, host, box);
-        else if (style === "twin") renderTwinShares(body, model, palette, host, box);
-        else renderSplitShares(body, model, palette, host, box);
+        const listenersBefore = this.abcListeners.length;
+        // One draw of the body at a padding, a shed level and (Rows) an item-row limit. The body
+        // is the scroller (it fills the layer's content box below the notices), so a classic
+        // scrollbar narrows the width the renderer lays out in.
+        const draw = (applied: Insets, shed: number, limit: number): boolean => {
+            this.abcListeners.splice(listenersBefore).forEach(remove => remove());
+            this.abcMarkKeys.clear();
+            body.replaceChildren();
+            setLayerPadding(applied);
+            const bar = Math.max(0, body.offsetWidth - body.clientWidth);
+            const width = Math.max(0, w - applied.left - applied.right - bar);
+            palette = this.abcPalette(theme, hc, width);
+            // The height the body may fill: the layer's content box below the notices, less
+            // the body's own 10px of vertical padding.
+            const layerBox = layer.getBoundingClientRect();
+            const height = Math.max(0, layerBox.bottom - applied.bottom - body.getBoundingClientRect().top - 10);
+            const box = { width, height, shed };
+            if (style === "rows") renderClassRows(body, model, foldRows(model.rows, limit), palette, host, box);
+            else if (style === "twin") renderTwinShares(body, model, palette, host, box);
+            else renderSplitShares(body, model, palette, host, box);
+            return body.scrollHeight > body.clientHeight + 1;
+        };
+        // Review F2: never scroll where the content can fit. Shed chrome in the style's stated
+        // order (AbcBox.shed); Rows then folds item rows (the folds keep every item's data) to
+        // the largest count that fits. Only what cannot fit at the last level scrolls, and then
+        // it is laid out again beside the scrollbar it caused.
+        const fit = (applied: Insets): { over: boolean; shed: number; limit: number } => {
+            const maxShed = ABC_MAX_SHED[style] ?? 0;
+            let shed = 0, limit = settings.rowLimit;
+            let over = draw(applied, shed, limit);
+            while (over && shed < maxShed) over = draw(applied, ++shed, limit);
+            if (over && style === "rows" && limit > 0) {
+                let lo = 0, hi = limit;            // largest limit that fits lies in [lo, hi)
+                if (!draw(applied, shed, 0)) {
+                    while (hi - lo > 1) {
+                        const mid = (lo + hi) >> 1;
+                        if (draw(applied, shed, mid)) hi = mid; else lo = mid;
+                    }
+                    limit = lo;
+                } else {
+                    limit = 0;
+                }
+                over = draw(applied, shed, limit);
+            }
+            if (over) over = draw(applied, shed, limit);
+            return { over, shed, limit };
+        };
+        let state = fit(pad);
+        // Review F3: padding above the default yields before the content changes state. The
+        // content at the default (or smaller) sides is the reference; when the requested sides
+        // change it (texts, roles, font sizes, shed level, row limit, or a scroll the reference
+        // does not have), the extra padding is cut back by bisection to the largest fraction
+        // that keeps it. Padding never takes content away: it takes only spare room.
+        const base: Insets = {
+            top: Math.min(pad.top, ABC_PADDING_DEFAULTS.top), right: Math.min(pad.right, ABC_PADDING_DEFAULTS.right),
+            bottom: Math.min(pad.bottom, ABC_PADDING_DEFAULTS.bottom), left: Math.min(pad.left, ABC_PADDING_DEFAULTS.left),
+        };
+        let applied = pad;
+        if (!samePadding(base, pad)) {
+            // a scroll the reference has may not grow: its overflow is part of the state
+            const signature = (st: { over: boolean; shed: number; limit: number }): string =>
+                `${st.over ? body.scrollHeight - body.clientHeight : 0}|${st.shed}|${st.limit}|${abcContentSignature(body)}`;
+            const atPad = signature(state);
+            state = fit(base);
+            const want = signature(state);
+            const keeps = (sig: string) => sig === want;
+            if (keeps(atPad)) {
+                state = fit(pad);
+            } else {
+                const at = (t: number): Insets => ({
+                    top: Math.round(base.top + (pad.top - base.top) * t), right: Math.round(base.right + (pad.right - base.right) * t),
+                    bottom: Math.round(base.bottom + (pad.bottom - base.bottom) * t), left: Math.round(base.left + (pad.left - base.left) * t),
+                });
+                let lo = 0, hi = 1;
+                for (let i = 0; i < 7; i++) {
+                    const mid = (lo + hi) / 2;
+                    if (keeps(signature(fit(at(mid))))) lo = mid; else hi = mid;
+                }
+                applied = at(lo);
+                state = fit(applied);
+            }
+        }
+        if (!samePadding(applied, pad)) placeTitle(applied);
+        body.style.setProperty("--tb-abc-focus", palette.accent);
         this.applySelection();
     }
 

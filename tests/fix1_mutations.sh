@@ -65,6 +65,18 @@ mutate split-segments-focusable $RR "host.bindMark(seg, classMark(model, cls, ho
 mutate empty-no-bottom $V "const boxH = h - dy - pad.bottom;" "const boxH = h - dy;" Q08
 # review surviving mutant empty-no-hcentre: the message is not moved between the sides
 mutate empty-no-hcentre $V '`translate(${(pad.left - pad.right) / 2},${dy})`);' '`translate(0,${dy})`);' Q08
+# F1: a side moved off its default may sit under the stroke again
+mutate stroke-floor-off $P "(requested[k] !== defaults[k] ? Math.max(applied[k], Math.ceil(strokes[k])) : applied[k])" "applied[k]" Q01
+# F1: the title may rise under the top stroke again
+mutate title-under-stroke $V "return Math.max(wanted, Math.ceil(strokeTop - top));" "return wanted;" Q01
+# F2: no chrome is shed; the body scrolls instead
+mutate no-shed $V "while (over && shed < maxShed) over = draw(applied, ++shed, limit);" "" Q02
+# F3: the requested padding is always applied in full
+mutate no-pad-yield $V "if (keeps(atPad)) {" "if (atPad || true) {" Q03
+# F4: the rows no longer start after the measured Y title
+mutate ytitle-margin $V "margin.left = Math.min(width / 2, Math.max(margin.left, Math.ceil(baseline + descent + 2)));" "" Q04
+# F4: the Y title baseline is today's again (glyphs off the card at large fonts)
+mutate ytitle-baseline $V ".attr(\"y\", this.yTitleBaseline ?? 12 + Math.max(0, -this.legacyPadDx))" ".attr(\"y\", 12 + Math.max(0, -this.legacyPadDx))" Q04
 # leave the bundle matching the (restored) source
 node "$HERE/build.cjs" > /dev/null 2>&1
 [ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }

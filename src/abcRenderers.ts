@@ -66,7 +66,19 @@ export interface AbcHost {
 export interface AbcBox {
     width: number;
     height: number;
+    /** Review F2: chrome shed so the body fits without scrolling, in a stated order per style
+     *  (0 = everything). Split: 1 legend detail lines, 2 the legend (the items bar segments
+     *  become the class tab stops), 3 the bar totals, 4 labels too small for their segment move
+     *  from leaders under the bar to the bar's head line (chip + share, in class order). Rows: 1 the Running column (the visual
+     *  then folds item rows). Twin: 1 the footer, 2 the range text, 3 the column header,
+     *  4 the class title line (the chip's letter names the class), 5 the two share labels join
+     *  on one line under both tracks.
+     *  Every figure shed stays in the tooltips and accessible names. */
+    shed?: number;
 }
+
+/** Highest shed level each style defines (see AbcBox.shed). */
+export const ABC_MAX_SHED: Record<string, number> = { split: 4, rows: 1, twin: 5 };
 
 // ─── formatting ─────────────────────────────────────────────────────
 
@@ -237,6 +249,7 @@ const rectOf = (node: HTMLElement) => node.getBoundingClientRect();
 
 export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPalette, host: AbcHost, box: AbcBox): void {
     const root = el("div", "tb-abc-split", parent);
+    const shed = box.shed || 0;
     const f = p.fontSize;
     const small = Math.max(10, f - 1);
     // The bar starts at 12% of the card (never under the label's need) and may grow to 16%.
@@ -251,16 +264,19 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
     const blocks: HTMLElement[] = [];
     for (const [title, shareOf, total, shown] of bars) {
         const block = el("div", "tb-abc-split-block", root);
+        const itemsBar = blocks.length === 0;
         blocks.push(block);
         const head = el("div", "tb-abc-split-head", block);
         sizeText(el("span", "tb-abc-split-title", head, title), f, 600, p.ink);
-        sizeText(el("span", "tb-abc-split-total", head, total), small, 400, p.muted);
+        if (shed < 3) sizeText(el("span", "tb-abc-split-total", head, total), small, 400, p.muted);
         const bar = el("div", "tb-abc-split-bar", block);
         bar.style.height = `${barHeight}px`;
         // One tab stop per class (review F10): the legend items carry every class figure
         // (count and share of items, value and share of value, multiple), so the bar segments
-        // are pointer-only duplicates and the bars are hidden from assistive technology.
-        bar.setAttribute("aria-hidden", "true");
+        // are pointer-only duplicates and the bars are hidden from assistive technology. With
+        // the legend shed (F2) the items bar's segments are the class stops instead.
+        const segStops = shed >= 2 && itemsBar;
+        if (!segStops) bar.setAttribute("aria-hidden", "true");
         const outside: Array<[AbcClass, string, HTMLElement]> = [];
         for (const cls of ABC_CLASSES) {
             const share = shareOf(model.classes[cls]);
@@ -273,7 +289,7 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
             const lab = el("span", "tb-abc-seg-label", seg, `${cls} ${shown[cls]}`);
             sizeText(lab, f, 700, p.cls[cls].ink);
             if (p.cls[cls].pattern) { lab.style.backgroundColor = p.hcBg; lab.style.padding = "2px 5px"; }
-            host.bindMark(seg, classMark(model, cls, host), false);
+            host.bindMark(seg, classMark(model, cls, host), segStops);
             outside.push([cls, shown[cls], seg]);
         }
         // Measured: a label that does not fit inside its segment moves outside it.
@@ -283,18 +299,31 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
             if (!fits) lab.remove();
             return !fits;
         });
-        if (out.length) placeOutside(block, bar, out, p, small);
+        if (out.length && shed >= 4) {
+            const inline = el("span", "tb-abc-seg-outs-inline", head);
+            for (const [cls, shareText] of out) {
+                const callout = el("span", "tb-abc-seg-out-inline", inline);
+                callout.dataset.abcClass = cls;
+                chip(callout, cls, p, Math.max(12, small));
+                sizeText(el("span", "", callout, shareText), small, 600, p.muted);
+            }
+        } else if (out.length) {
+            placeOutside(block, bar, out, p, small);
+        }
     }
     const legend = el("div", "tb-abc-legend", root);
-    legend.style.gridTemplateColumns = `repeat(auto-fit, minmax(min(100%, ${Math.round(f * 8.4)}px), 1fr))`;
-    for (const cls of ABC_CLASSES) {
+    legend.style.gridTemplateColumns = `repeat(auto-fit, minmax(min(100%, ${Math.round(f * (shed >= 1 ? 6 : 8.4))}px), 1fr))`;
+    if (shed >= 2) legend.remove();
+    else for (const cls of ABC_CLASSES) {
         const agg = model.classes[cls];
         const item = el("div", "tb-abc-legend-item", legend);
         const head = el("div", "tb-abc-legend-head", item);
         chip(head, cls, p, Math.max(16, f + 4));
         sizeText(el("span", "tb-abc-legend-name", head, host.t("Abc_Class", cls)), f + 0.5, 700, p.ink);
-        legendLine(item, itemsText(host, agg.count), texts.item[cls], small, p.muted);
-        legendLine(item, host.amount(agg.valueSum), texts.value[cls], small, p.muted);
+        if (shed < 1) {
+            legendLine(item, itemsText(host, agg.count), texts.item[cls], small, p.muted);
+            legendLine(item, host.amount(agg.valueSum), texts.value[cls], small, p.muted);
+        }
         host.bindMark(item, classMark(model, cls, host));
     }
     // Spare height goes into the two block gaps (up to 10% of the card each) and the bars (up to 16%).
@@ -471,7 +500,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
     const f = p.fontSize;
     // Compact by characters per line, not pixels: under ~40 em the Running column drops
     // (it stays in the tooltip and the accessible name).
-    const compact = box.width / f < 40;
+    const compact = box.width / f < 40 || (box.shed || 0) >= 1;
     const small = Math.max(10, f - 1.5);
     const chipSize = Math.max(p.hc ? 20 : 16, f + 4);
     const numWidth = Math.ceil(Math.max(48, small * 4.6, f * 3.6));
@@ -618,6 +647,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
 
 export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPalette, host: AbcHost, box: AbcBox): void {
     const root = el("div", "tb-abc-twin", parent);
+    const shed = box.shed || 0;
     const f = p.fontSize;
     const small = Math.max(10, f - 1);
     const { aCut, bCut } = model.settings;
@@ -630,8 +660,10 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
     const valueTrack = Math.round(clamp(box.height * 0.022, 10, 18));
     const itemTrack = Math.round(clamp(box.height * 0.013, 6, 11));
 
-    const head = el("div", "tb-abc-twin-head", root);
-    sizeText(el("span", "", head, host.t("Abc_Col_Multiple")), Math.max(10, f - 1.5), 600, p.muted);
+    if (shed < 3) {
+        const head = el("div", "tb-abc-twin-head", root);
+        sizeText(el("span", "", head, host.t("Abc_Col_Multiple")), Math.max(10, f - 1.5), 600, p.muted);
+    }
 
     const rows: HTMLElement[] = [];
     ABC_CLASSES.forEach((cls, i) => {
@@ -643,8 +675,9 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
 
         const body = el("div", "tb-abc-twin-body", row);
         const title = el("div", "tb-abc-twin-title", body);
+        if (shed >= 4) title.style.display = "none";
         sizeText(el("span", "", title, host.t("Abc_Class", cls)), f + 0.5, 700, p.ink);
-        sizeText(el("span", "tb-abc-twin-range", title, ranges[cls]), small, 400, p.muted);
+        if (shed < 2) sizeText(el("span", "tb-abc-twin-range", title, ranges[cls]), small, 400, p.muted);
 
         const valueLine = el("div", "tb-abc-twin-line", body);
         const vTrack = el("div", "tb-abc-twin-track tb-abc-twin-track-value", valueLine);
@@ -656,7 +689,7 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
             vFill.style.width = `${agg.valueShare * 100}%`;
             paintClass(vFill, p.cls[cls], p.hc);
         }
-        sizeText(el("span", "tb-abc-twin-label", valueLine, host.t("Abc_OfValue", texts.value[cls])), small, 700, p.ink);
+        if (shed < 5) sizeText(el("span", "tb-abc-twin-label", valueLine, host.t("Abc_OfValue", texts.value[cls])), small, 700, p.ink);
 
         const itemLine = el("div", "tb-abc-twin-line", body);
         const iTrack = el("div", "tb-abc-twin-track tb-abc-twin-track-items", itemLine);
@@ -669,7 +702,15 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
             iFill.style.backgroundColor = p.muted;
             iFill.style.opacity = p.hc ? "1" : "0.7";
         }
-        sizeText(el("span", "tb-abc-twin-label", itemLine, host.t("Abc_OfItems", texts.item[cls])), small, 400, p.muted);
+        if (shed < 5) {
+            sizeText(el("span", "tb-abc-twin-label", itemLine, host.t("Abc_OfItems", texts.item[cls])), small, 400, p.muted);
+        } else {
+            const pair = el("div", "tb-abc-twin-pair", body);
+            sizeText(pair, small, 400, p.muted);
+            sizeText(el("span", "tb-abc-nowrap", pair, host.t("Abc_OfValue", texts.value[cls])), small, 700, p.ink);
+            pair.appendChild(document.createTextNode(" · "));
+            el("span", "tb-abc-nowrap", pair, host.t("Abc_OfItems", texts.item[cls]));
+        }
 
         const mult = el("div", "tb-abc-twin-multiple", row, multiple(agg.concentration, host.t("Abc_Unavailable")));
         sizeText(mult, Math.round(Math.min(f * 1.6, Math.max(f, box.width / 10))), 700, agg.concentration === null ? p.muted : p.ink);
@@ -678,10 +719,12 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
     });
 
     // One item reads "1 item" (review F6), as the legend and fold rows already do.
-    const foot = el("div", "tb-abc-twin-foot", root, model.itemCount === 1
-        ? host.t("Abc_FooterOne", host.value(model.valueTotal))
-        : host.t("Abc_Footer", host.count(model.itemCount), host.value(model.valueTotal)));
-    sizeText(foot, Math.max(10, f - 1.5), 400, p.muted);
+    if (shed < 1) {
+        const foot = el("div", "tb-abc-twin-foot", root, model.itemCount === 1
+            ? host.t("Abc_FooterOne", host.value(model.valueTotal))
+            : host.t("Abc_Footer", host.count(model.itemCount), host.value(model.valueTotal)));
+        sizeText(foot, Math.max(10, f - 1.5), 400, p.muted);
+    }
     placeTwinLabels(root, rows);
     // Spare height goes into the row padding (up to 6% of the card) and the track heights
     // (up to 4% and 2.5%), never past the card.
@@ -691,7 +734,7 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
     const vTracks = Array.from(root.querySelectorAll(".tb-abc-twin-track-value")) as HTMLElement[];
     const iTracks = Array.from(root.querySelectorAll(".tb-abc-twin-track-items")) as HTMLElement[];
     fillLevel(root, box.height, t => {
-        const pad = Math.round(lerp(8, padMax, t));
+        const pad = Math.round(lerp(shed >= 5 ? 4 : 8, padMax, t));
         rows.forEach(r => { r.style.paddingTop = `${pad}px`; r.style.paddingBottom = `${pad}px`; });
         vTracks.forEach(v => { v.style.height = `${Math.round(lerp(valueTrack, vMax, t))}px`; });
         iTracks.forEach(v => { v.style.height = `${Math.round(lerp(itemTrack, iMax, t))}px`; });
