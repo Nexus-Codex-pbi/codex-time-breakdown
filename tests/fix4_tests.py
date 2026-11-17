@@ -13,6 +13,9 @@
               without colour (letter chip); an author's class colours untouched, fill and outline (the class
               colours have no fx rule, so no conditional colour reaches abcPalette); high contrast unchanged
   H04 item 4  Split / Twin class mark of a PARTLY selected class is not dimmed (members.some, not every)
+  H05 item 1  the notices fit too (excluded categories; 30,000 rows, completeness unverified): nothing half
+              drawn, no scroll; on a card too short for the full notices each warning stays visible as one
+              short line, the full text stays in the DOM (visually hidden) and on hover
 
   python3 tests/fix4_tests.py [--only H01] [--json OUT]
 Rendered with Chrome's scrollbars ON (Playwright's default --hide-scrollbars removed), so a classic
@@ -420,6 +423,47 @@ def h04(rig):
         check(others and all(m['opacity'] == '0.35' and m['pressed'] == 'false' for m in others), f'{style}: unselected class marks {others}')
         out.append(f'{style}: {len(a)} class A marks full opacity and pressed, {len(others)} B/C marks dimmed')
     return '; '.join(out)
+
+
+# ─── H05 item 1: the notices fit too ─────────────────────────────────
+
+NOTICE_JS = r"""() => { const box = document.querySelector('.tb-abc-notices');
+  if (!box) return null;
+  const visible = e => { for (let x = e; x && x !== box.parentElement; x = x.parentElement) { const cs = getComputedStyle(x);
+      if (cs.display === 'none' || x.classList.contains('tb-abc-sr')) return false; } return true; };
+  const walker = document.createTreeWalker(box, NodeFilter.SHOW_TEXT), shown = [];
+  for (let n; (n = walker.nextNode());) if (n.textContent.trim() && visible(n.parentElement)) shown.push(n.textContent.trim());
+  return { text: box.textContent, shown, short: box.classList.contains('tb-abc-notices-short'), role: box.getAttribute('role'), title: box.title }; }"""
+FULL_NOTICE = {'excluded': '2 categories excluded: Avg Total Time is blank, nonnumeric or nonfinite.',
+               'unverified': '30,000 categories received, which reaches or exceeds the most this visual requests (30,000). Completeness is unverified: classes cover the received rows only.'}
+
+
+@case('H05', 'notices (excluded categories, unverified completeness) fit the card too: nothing half drawn, no scroll; the warning stays visible, the full text stays readable')
+def h05(rig):
+    blanks = DEPOTS + [{'category': 'Dock', 'total': None}, {'category': 'Quarry', 'total': None}]
+    big = [{'category': f'item {i:05d}', 'total': (30000 - i) * 3 + 1} for i in range(30000)]
+    cases = [('excluded', blanks, SIZES), ('unverified', big, [(200, 150), (240, 160), (300, 200), (440, 300)])]
+    bad, n, shortened = [], 0, []
+    for label, rows, sizes in cases:
+        for style in ('rows', 'twin', 'split'):
+            for theme in ('light', 'hc'):
+                for w, h in sizes:
+                    mount(rig, rows, objects_for(style, True, None), theme, (w, h))
+                    n += 1
+                    where = f'{label} {style} {w}x{h} {theme}'
+                    probs = problems_of(rig.page.evaluate(SCAN))
+                    if probs:
+                        bad.append(f'{where}: {probs[:2]}')
+                    nt = rig.page.evaluate(NOTICE_JS)
+                    check(nt and nt['role'] == 'status', f'{where}: no notice box {nt}')
+                    want = 'excluded' if label == 'excluded' else 'unverified'
+                    check(any(want in s.lower() for s in nt['shown']), f'{where}: the {want} warning is not visible: {nt["shown"]}')
+                    check(FULL_NOTICE[label] in nt['text'], f'{where}: the full notice text is gone from the DOM: {nt["text"]!r}')
+                    if nt['short']:
+                        shortened.append(f'{style} {w}x{h}')
+                        check(FULL_NOTICE[label] in (nt['title'] or ''), f'{where}: short notices without the full text on hover: {nt["title"]!r}')
+    check(not bad, f'{len(bad)}/{n} renders bad: {bad[:4]}')
+    return f'{n} renders clean; short notices in {len(shortened)} ({", ".join(sorted(set(shortened))[:8])}...), full text kept for screen readers and hover'
 
 
 def main():

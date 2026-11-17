@@ -56,6 +56,12 @@
     .tb-abc-notice-strong {
         font-weight: 700;
     }
+
+    // Fix round 4 (item 1): a card too short for the full notices shows one short line per warning
+    // (the full text stays, visually hidden, for screen readers and in the box's title).
+    &.tb-abc-notices-short {
+        padding-bottom: 4px;
+    }
 }
 
 // What the classes are ranked by (every style): one quiet line that wraps, never truncates.

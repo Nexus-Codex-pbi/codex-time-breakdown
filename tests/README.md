@@ -73,7 +73,9 @@ Each ABC style sheds by height until nothing is half drawn and nothing scrolls, 
 its item rows (the per-class "N more" folds always stay), Twin drops its foot and sub-lines, then shows one
 line per class, then a one-line summary; Split drops the second bar's caption before it cuts a bar. The
 caption yields once the chrome is shed and comes back when there is room. What is shed stays reachable
-through the tooltip, the accessible name and the keyboard. Any overflow counts (one pixel over still shows
+through the tooltip, the accessible name and the keyboard. When the body is still over at its last level,
+the notices take a short form (one line per warning, the full text visually hidden and on hover) and the
+fit runs again (H05). Any overflow counts (one pixel over still shows
 a classic scrollbar), so S05, S15, C04 and X05 mount their 500-row cases on a tall card.
 
 | Script | What it proves |

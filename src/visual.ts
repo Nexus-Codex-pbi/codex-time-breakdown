@@ -168,6 +168,8 @@ export class Visual implements IVisual {
     private abcDescription: HTMLElement | null = null;
     /** Member selection keys of every ABC mark this render (selection state, no DOM attribute). */
     private abcMarkKeys: Map<HTMLElement, string[]> = new Map();
+    // The notices of this render: full and short text (fix round 4, item 1: compactAbcNotices).
+    private abcNoticeTexts: Array<{ line: HTMLElement; full: string; short: string }> = [];
     /** Removers for every listener bound to an ABC mark (released before each render). */
     private abcListeners: Array<() => void> = [];
 
@@ -1632,7 +1634,9 @@ export class Visual implements IVisual {
             body.style.overflowY = "";
             return over;
         };
-        const fit = (applied: Insets): { over: boolean; shed: number; limit: number } => {
+        const fit = (applied: Insets, notices = "full"): { over: boolean; shed: number; limit: number } => {
+            // every fit starts from the full notices (the padding yield compares fits)
+            if (notices === "full") this.compactAbcNotices(false);
             const chromeShed = ABC_CHROME_SHED[style] ?? 0;
             const maxShed = ABC_MAX_SHED[style] ?? 0;
             let limit = settings.rowLimit;
@@ -1688,6 +1692,9 @@ export class Visual implements IVisual {
                     over = draw(applied, shed, limit);
                 }
             }
+            // Still over at the last level: the notices take their short form and the fit runs again
+            // (once per update: the short form stays). Fix round 4 (item 1).
+            if (over && notices === "full" && this.compactAbcNotices()) return fit(applied, "short");
             // Laid out again beside the scrollbar the overflow caused, only when that scrollbar takes
             // width the last draw did not reserve (a classic scrollbar). The width used to be measured
             // on the emptied body, so this redraw repeated the same layout: at 30,000 rows a 500-row
@@ -1713,7 +1720,7 @@ export class Visual implements IVisual {
             // a body that already scrolls at the reference (a Rows list longer than the card)
             // keeps the requested padding: its content is the same, only its viewport is smaller
             const signature = (st: { over: boolean; shed: number; limit: number }): string =>
-                `${st.over}|${st.shed}|${st.limit}|${caption.style.display}|${abcContentSignature(body)}`;
+                `${st.over}|${st.shed}|${st.limit}|${caption.style.display}|${layer.querySelector(".tb-abc-notices-short") ? "short" : ""}|${abcContentSignature(body)}`;
             const atPad = signature(state);
             state = fit(base);
             const want = signature(state);
@@ -1817,24 +1824,58 @@ export class Visual implements IVisual {
      *  fold never clears these: they describe the received population. */
     private renderAbcNotices(binding: Extract<AbcBinding, { status: "ok" }>, completeness: AbcCompleteness, measureName: string,
         hc: ReturnType<typeof applyHighContrast>): void {
-        const lines: Array<[string, boolean]> = [];
-        if (completeness === "partial") lines.push([this.t("Abc_Notice_Partial"), true]);
-        if (completeness === "unverified") lines.push([this.t("Abc_Notice_Unverified", this.abcCount(binding.received), this.abcCount(ABC_ROW_CAP)), true]);
-        for (const text of this.abcExclusionTexts(binding, measureName)) lines.push([text, false]);
+        // [full text, short text, prominent]. The short text is what a card too short for the full
+        // notices shows (fix round 4: compactAbcNotices); the exclusion lines share one short line.
+        const lines: Array<[string, string, boolean]> = [];
+        if (completeness === "partial") lines.push([this.t("Abc_Notice_Partial"), this.t("Abc_Notice_PartialShort"), true]);
+        if (completeness === "unverified") lines.push([this.t("Abc_Notice_Unverified", this.abcCount(binding.received), this.abcCount(ABC_ROW_CAP)),
+            this.t("Abc_Notice_UnverifiedShort"), true]);
+        this.abcExclusionTexts(binding, measureName).forEach((text, k) => lines.push([text, k > 0 ? ""
+            : binding.excluded === 1 ? this.t("Abc_Notice_ExcludedShortOne") : this.t("Abc_Notice_ExcludedShort", this.abcCount(binding.excluded)), false]));
         if (!lines.length) return;
         const box = document.createElement("div");
         box.className = "tb-abc-notices";
         box.setAttribute("role", "status");
         const strong = hc.active ? this.highContrastForeground : this.adaptiveInk();
         const muted = hc.active ? this.highContrastForeground : mutedInk(this.adaptiveInk(), this.surfaceHex);
-        for (const [text, prominent] of lines) {
+        this.abcNoticeTexts = [];
+        for (const [text, short, prominent] of lines) {
             const line = document.createElement("div");
             line.className = prominent ? "tb-abc-notice tb-abc-notice-strong" : "tb-abc-notice";
             line.textContent = text;
             line.style.color = prominent ? strong : muted;
             box.appendChild(line);
+            this.abcNoticeTexts.push({ line, full: text, short });
         }
         this.abcLayer.appendChild(box);
+    }
+
+    /** Fix round 4 (item 1): the notices' short form, for a card that cannot show the full notices
+     *  and the classes at the body's last shed level. Each warning stays visible as one short line;
+     *  the full text stays in the DOM for screen readers (visually hidden), on hover (title) and in
+     *  every mark's tooltip and accessible description. False when there is nothing to shorten. */
+    private compactAbcNotices(short = true): boolean {
+        const box = this.abcLayer.querySelector(".tb-abc-notices") as HTMLElement | null;
+        if (!box || box.classList.contains("tb-abc-notices-short") === short) return false;
+        box.classList.toggle("tb-abc-notices-short", short);
+        if (short) box.title = this.abcNoticeTexts.map(n => n.full).join("\n");
+        else box.removeAttribute("title");
+        for (const n of this.abcNoticeTexts) {
+            if (!short) { n.line.textContent = n.full; continue; }
+            // the full notices as before, only visually hidden; the short line is not read twice
+            const full = document.createElement("span");
+            full.className = "tb-abc-notice-full tb-abc-sr";
+            full.textContent = n.full;
+            n.line.replaceChildren(full);
+            if (n.short) {
+                const brief = document.createElement("span");
+                brief.className = "tb-abc-notice-short";
+                brief.setAttribute("aria-hidden", "true");
+                brief.textContent = n.short;
+                n.line.appendChild(brief);
+            }
+        }
+        return true;
     }
 
     /** Selection for a class, fold or item mark. A group selects the ARRAY of its

@@ -29,4 +29,6 @@ mutate outline-not-reached $V 'c => contrastRatio(c, surface) >= 3 && contrastRa
 mutate track-not-reached $V 'c => contrastRatio(c, surface) >= 1.3);' '() => true);' H03
 # item 4: a class mark counts as selected only when EVERY member is (a partly selected class stays dimmed)
 mutate group-select-every $V 'const selected = members.some(key => keys.has(key));' 'const selected = members.every(key => keys.has(key));' H04
+# item 1: the notices never take their short form (a short card with notices scrolls again)
+mutate notices-never-short $V '            if (over && notices === "full" && this.compactAbcNotices()) return fit(applied, "short");' '' H05
 mutate_finish
