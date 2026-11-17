@@ -24,7 +24,7 @@ mutate footer-plural $RR "model.itemCount === 1
             ? host.t(\"Abc_FooterOne\"" "false
             ? host.t(\"Abc_FooterOne\"" Q06
 # F7 (review mutant overflow-sum-not-excluded): an overflowing segment sum is ranked as MAX_VALUE
-mutate overflow-sum-not-excluded $A "if (!Number.isFinite(value)) { excluded++; overflow++; continue; }" "if (!Number.isFinite(value)) { value = Number.MAX_VALUE; }" Q07
+mutate overflow-sum-not-excluded $A "if (!Number.isFinite(value)) { excluded++; overflow++; continue; }" "if (!Number.isFinite(value)) { rows.push({ index: i, label: labels[i] == null ? \"\" : String(labels[i]), value: Number.MAX_VALUE }); continue; }" Q07
 # F7: the overflow keeps the non-finite wording
 mutate overflow-old-wording $V "const unreadable = excluded - overflow;" "const unreadable = excluded; overflow = 0;" Q07
 # review surviving mutant no-mouseleave-hide: the tooltip is never hidden on mouseleave
