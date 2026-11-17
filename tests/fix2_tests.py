@@ -260,14 +260,19 @@ def rows_n(n, equal=False):
 def g05(rig):
     out = []
     n = 30000
-    for label, data, style, limit, node_cap, draw_cap in (
+    for label, data, style, limit, node_cap, draw_cap, vp in (
             # fix round 4 (item 1): Rows also sheds by height, so a card too short for 500 rows adds ONE draw at
             # the lowered row count (the chrome ladder's 2 draws at 500 rows, then 1 at what fits): cap 2 -> 3
-            ('rows/500 distinct', rows_n(n), 'rows', 500, 9 * 500 + 120, 3),
-            ('rows/6 equal', rows_n(n, True), 'rows', 6, 200, 2),
-            ('split distinct', rows_n(n), 'split', 6, 200, 5),
-            ('twin equal', rows_n(n, True), 'twin', 6, 200, 6)):
-        p = rig.mount(data, abc_objects(style, abcSettings={'rowLimit': limit}), before=COUNT_JS)
+            ('rows/500 distinct', rows_n(n), 'rows', 500, 9 * 500 + 120, 3, 'narrow'),
+            ('rows/6 equal', rows_n(n, True), 'rows', 6, 200, 2, 'narrow'),
+            ('split distinct', rows_n(n), 'split', 6, 200, 5, 'narrow'),
+            ('twin equal', rows_n(n, True), 'twin', 6, 200, 6, 'narrow'),
+            # fix round 4: a card below every style's minimum (160x70) runs the whole ladder, the notices'
+            # short form and the ladder again, and still overflows, so the scrollbar-reserve step runs:
+            # per fit at most maxShed + 1 draws (+1 Rows height step), two fits (rows 2 x 6, twin 2 x 8)
+            ('rows/500 below minimum', rows_n(n), 'rows', 500, 200, 12, (160, 70)),
+            ('twin below minimum', rows_n(n, True), 'twin', 6, 200, 16, (160, 70))):
+        p = rig.mount(data, abc_objects(style, abcSettings={'rowLimit': limit}), vp=vp, before=COUNT_JS)
         healthy(p)
         r = rig.page.evaluate("""() => { const r = TBH.instances.host.receipts;
           return { keys: r.keyCalls, builds: r.idBuilds, updates: r.started, draws: window.__draws,
