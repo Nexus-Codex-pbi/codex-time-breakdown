@@ -25,7 +25,7 @@ plus high contrast wide and light tiny 190x360 = 108.
 | `python3 tests/pane_check.py` | The Time-breakdown-mode format pane (every card, slice, value) per fixture equals main's, excluding only the cards this branch adds (`displayMode`, `contentPadding`; `abcSettings` is hidden outside ABC). |
 | `bash tests/mutation_check.sh` | The control can fail: a formatting-object positive control (barHeight 21) and source mutations (geometry, text, empty state, pane label) must each be reported as differences. Needs a clean `src`. |
 | `node tests/schema_check.cjs <main-sha>` | capabilities.json is additive: roles and mappings deep-equal, no pre-existing object or property changed, schema valid. |
-| `bash tests/package_check.sh` | Builds HEAD and main packages and compares them; the harness sentinel must be absent. |
+| `bash tests/package_check.sh` | Builds HEAD and main packages and compares them; the harness sentinel must be absent; `content.css` must carry the stylesheet (fix round 3). |
 
 ## ABC Classification (Phase 1)
 
@@ -47,6 +47,22 @@ excluded and counted; a negative Total rejects the classification). Sort Order i
 | --- | --- |
 | `python3 tests/fix1_tests.py [--only Q02]` / `bash tests/fix1_mutations.sh` | Review findings F1-F10 and the test items (Q01-Q14). |
 | `python3 tests/fix2_tests.py [--only G04]` / `bash tests/fix2_mutations.sh` | Codex ruling 2026-11-17 (G01 negative segment before blank exclusion, G02 compensated segment sums, G03 exclusion wording, G04 "Ranked by" source in every style / tooltip / description) and G05, the load-independent 30,000-row cost guard (identity keys O(rows) per update, body draws per update, DOM nodes bounded by the row limit). Expected texts are the ruling's copy; expected sums are exact Fraction arithmetic. |
+
+### Fix round 3: the stylesheet ships
+
+pbiviz 7 bundles `style/visual.less` into the package's `content.css` only when `src/visual.ts` imports it
+(`import "./../style/visual.less"`); pbiviz.json's `style` field alone ships nothing. Every certified package
+1.1.0.4 to 1.1.0.15 has no `css` key. `tests/build.cjs` no longer adds the stylesheet as its own entry: the
+harness gets CSS only through that same import, so a source without it renders unstyled here as it would ship.
+
+| Script | What it proves |
+| --- | --- |
+| `bash tests/package_check.sh` | also: `content.css` is non-empty, carries `.tb-abc-layer` and >= 50 of the stylesheet's class selectors (`TB_PKG_REF` packages another ref). |
+| `python3 tests/packaged_bundle.py [--copy head\|main\|shipped] [--allow-no-css]` | Wraps `content.js` + `content.css` from a .pbiviz for `host.js` (`$TB_OUT/packaged`, `packaged-main`, `packaged-shipped`). |
+| `TB_PACKAGED=1 bash tests/control.sh` | The legacy control and PANE on the packaged bundle (run `package_check.sh` first). |
+| `bash tests/shipped_check.sh` | The 108 legacy cases from the head package (css shipped) equal the certified dist 1.1.0.15 package (no css), DOM + PNG: shipping the legacy rules moves nothing. |
+| `python3 tests/packaged_abc.py` | 3 styles x light/dark/HC x 300x200/800x480 from the package: stylesheet applied, overlap clean, packaged == harness DOM + PNG. |
+| `bash tests/style_mutation.sh` | The import removed (dangling commit): package check, packaged bundle and packaged render each fail; a build failure is a HARNESS ERROR. |
 
 B18 and C04 report `mount_ms` (includes the harness sending the rows over the Playwright channel)
 and gate the visual's own `update()` time at 5,000 ms; G05 is the gate that does not depend on load.
