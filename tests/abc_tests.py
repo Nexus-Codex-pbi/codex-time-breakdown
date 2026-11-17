@@ -923,7 +923,9 @@ def s05(rig):
         check((len(folds) >= 1) if n < len(rows) else (len(folds) == 0), f'N={n}: precondition {len(folds)} folds for {len(rows)} rows')
         out.append(f'N={n}: {len(items)} items + folds {[(f["cls"], f["count"]) for f in folds]}')
         if n in (1, 40):
-            p = rig.mount(rows, abc_objects('rows', abcSettings={'rowLimit': n}))
+            # fix round 4 (item 1): Rows shows at most the author's Rows and fewer when the card is short
+            # (the rest fold; fix4 H01/H02), so the full view is checked on a card tall enough for 40 rows
+            p = rig.mount(rows, abc_objects('rows', abcSettings={'rowLimit': n}), vp=(360, 1600))
             healthy(p)
             check(len(p['marks']) == len(v), f'N={n}: rendered {len(p["marks"])} marks, view has {len(v)}')
     return '; '.join(out)
@@ -1145,7 +1147,9 @@ def s15(rig):
             want = expected_marks(style, n)
             check(len(p['marks']) == want, f'{style} n={n}: {len(p["marks"])} marks, expected exactly {want}')
             out.append(f'{style}/{n}: {len(p["marks"])} marks {rig.mount_ms:.0f}ms')
-    p = rig.mount(rows_n(1000), abc_objects('rows', abcSettings={'rowLimit': 500}))
+    # fix round 4 (item 1): a short card shows fewer than the author's Rows (the rest fold; fix4 H01/H02),
+    # so the 500-row limit is checked on a card tall enough to hold 500 rows
+    p = rig.mount(rows_n(1000), abc_objects('rows', abcSettings={'rowLimit': 500}), vp=(360, 16000))
     healthy(p)
     want = expected_marks('rows', 1000, 500)
     check(len(p['marks']) == want, f'rowLimit 500 drew {len(p["marks"])} marks for 1000 rows, expected {want}')
@@ -1337,7 +1341,9 @@ def c04(rig):
     r = pure([{'fn': 'checkAbcSettings', 'args': [dict(DEFAULTS, rowLimit=v)]} for v in (1, 500, 501, 30000)])
     check([x['ok'] for x in r] == [True, True, False, False], f'checkAbcSettings {[x["ok"] for x in r]}')
     rows = pareto_rows()
-    p = rig.mount(rows, abc_objects('rows', abcSettings={'rowLimit': 501}))
+    # fix round 4 (item 1): a short card shows fewer than the author's Rows (the rest fold; fix4 H01/H02),
+    # so the clamped limit is read on a card tall enough to hold every row it allows
+    p = rig.mount(rows, abc_objects('rows', abcSettings={'rowLimit': 501}), vp=(360, 1600))
     healthy(p)
     items501 = sum(1 for m in p['marks'] if (m.get('data') or {}).get('abcKind') == 'item')
     check(p['state'] is None and items501 == len(rows), f'501 should clamp to 500 (all {len(rows)} rows individual): state {p["state"]}, {items501} rows')
@@ -1353,7 +1359,7 @@ def c04(rig):
     caps = json.loads((HERE.parent / 'capabilities.json').read_text())
     cap_desc = json.dumps(caps['objects']['abcSettings']['properties']['rowLimit'])
     big = rows_n_desc(30000)
-    p = rig.mount(big, abc_objects('rows', abcSettings={'rowLimit': 500}))
+    p = rig.mount(big, abc_objects('rows', abcSettings={'rowLimit': 500}), vp=(360, 16000))
     healthy(p)
     nodes = rig.page.evaluate("document.querySelectorAll('.tb-abc-layer *').length")
     items = sum(1 for m in p['marks'] if ((m.get('data') or {}).get('abcKind') or ('fold' if 'tb-abc-row-fold' in m['cls'] else 'item')) == 'item')
@@ -2023,8 +2029,10 @@ def x05(rig):
       return hit; }""")
     check(opts and (opts.get('minValue') or {}).get('value') == 1 and (opts.get('maxValue') or {}).get('value') == 500, f'rowLimit validators {opts}')
     got = {}
+    # fix round 4 (item 1): a short card shows fewer than the author's Rows (the rest fold; fix4 H01/H02),
+    # so the clamped limit is read on a card tall enough to hold every row it allows
     for v in (0, -5, 2.5, 501, 30000):
-        p = rig.mount(rows, abc_objects('rows', abcSettings={'rowLimit': v}))
+        p = rig.mount(rows, abc_objects('rows', abcSettings={'rowLimit': v}), vp=(360, 1600))
         healthy(p)
         check(p['state'] is None and p['style'] == 'rows', f'rowLimit {v}: state {p["state"]}')
         got[v] = sum(1 for m in p['marks'] if (m.get('data') or {}).get('abcKind') == 'item')

@@ -70,7 +70,10 @@ mutate stroke-floor-off $V "const out: Insets = { top: 0, right: 0, bottom: 0, l
 # F1: the title may rise under the top stroke again
 mutate title-under-stroke $V "return Math.max(wanted, Math.ceil(strokeTop - top));" "return wanted;" Q01
 # F2: no chrome is shed; the body scrolls instead
-mutate no-shed $V "while (over && shed < maxShed) over = draw(applied, ++shed, limit);" "" Q02
+# (fix round 4: both ladders, the chrome levels and the height levels, are held at 0)
+mutate no-shed $V "const chromeShed = ABC_CHROME_SHED[style] ?? 0;
+            const maxShed = ABC_MAX_SHED[style] ?? 0;" "const chromeShed = 0;
+            const maxShed = 0;" Q02
 # F3: the requested padding is always applied in full
 mutate no-pad-yield $V "if (keeps(atPad)) {" "if (atPad || true) {" Q03
 # F4: the rows no longer start after the measured Y title

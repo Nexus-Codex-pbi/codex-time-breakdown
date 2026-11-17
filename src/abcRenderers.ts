@@ -73,12 +73,23 @@ export interface AbcBox {
      *  the author set are kept; a longer list scrolls). Twin: 1 the footer, 2 the range text, 3 the column header,
      *  4 the class title line (the chip's letter names the class), 5 the two share labels join
      *  on one line under both tracks.
-     *  Every figure shed stays in the tooltips and accessible names. */
+     *  Fix round 4, the height-driven levels past the chrome (the visual hides the "Ranked by"
+     *  caption first; Rows lowers its item rows to fit before level 2):
+     *  Split: 5 the second bar's head line (title and its share labels), 6 one bar (the share of
+     *  value; its segments become the class tab stops), 7 that bar's head line.
+     *  Rows: 2 the scale header (cut-off ticks, column headings and the dashed guides), 3 tight rows,
+     *  4 the tracks (chip, name and share on one line; names no longer stack).
+     *  Twin: 6 one line per class (chip, value track, multiple), 7 a one-line summary (chip and
+     *  share of value per class).
+     *  Every figure shed stays in the tooltips and accessible names; every class (and in Rows
+     *  every category, through its row or its "N more" fold) stays a mark the keyboard reaches. */
     shed?: number;
 }
 
+/** The last chrome level of each style's ladder (review F2); levels above it shed data by height. */
+export const ABC_CHROME_SHED: Record<string, number> = { split: 4, rows: 1, twin: 5 };
 /** Highest shed level each style defines (see AbcBox.shed). */
-export const ABC_MAX_SHED: Record<string, number> = { split: 4, rows: 1, twin: 5 };
+export const ABC_MAX_SHED: Record<string, number> = { split: 7, rows: 4, twin: 7 };
 
 // ─── formatting ─────────────────────────────────────────────────────
 
@@ -257,18 +268,24 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
     const barMax = Math.max(barMin, Math.round(box.height * 0.16));
     const barHeight = barMin;
     const texts = classShareTexts(model);
-    const bars: Array<[string, (a: AbcClassAggregate) => number, string, Record<AbcClass, string>]> = [
+    const both: Array<[string, (a: AbcClassAggregate) => number, string, Record<AbcClass, string>]> = [
         [host.t("Abc_ShareOfItems"), a => a.itemShare, host.t("Abc_TotalSuffix", itemsText(host, model.itemCount)), texts.item],
         [host.t("Abc_ShareOfValue"), a => a.valueShare, host.t("Abc_TotalSuffix", host.value(model.valueTotal)), texts.value],
     ];
+    // Fix round 4: from level 6 one bar, the share of value, is drawn (the items figures stay in
+    // every class mark's tooltip and accessible name).
+    const bars = shed >= 6 ? both.slice(1) : both;
     const blocks: HTMLElement[] = [];
     for (const [title, shareOf, total, shown] of bars) {
         const block = el("div", "tb-abc-split-block", root);
+        // the first bar drawn carries the class tab stops once the legend is shed
         const itemsBar = blocks.length === 0;
         blocks.push(block);
-        const head = el("div", "tb-abc-split-head", block);
-        sizeText(el("span", "tb-abc-split-title", head, title), f, 600, p.ink);
-        if (shed < 3) sizeText(el("span", "tb-abc-split-total", head, total), small, 400, p.muted);
+        // Level 5 drops the second bar's head line; level 7 the single bar's.
+        const headless = bars.length === 1 ? shed >= 7 : (shed >= 5 && !itemsBar);
+        const head = headless ? null : el("div", "tb-abc-split-head", block);
+        if (head) sizeText(el("span", "tb-abc-split-title", head, title), f, 600, p.ink);
+        if (head && shed < 3) sizeText(el("span", "tb-abc-split-total", head, total), small, 400, p.muted);
         const bar = el("div", "tb-abc-split-bar", block);
         bar.style.height = `${barHeight}px`;
         // One tab stop per class (review F10): the legend items carry every class figure
@@ -299,7 +316,9 @@ export function renderSplitShares(parent: HTMLElement, model: OkModel, p: AbcPal
             if (!fits) lab.remove();
             return !fits;
         });
-        if (out.length && shed >= 4) {
+        if (!head) {
+            // headless bar: labels that do not fit their segment are read from the tooltip and the class marks
+        } else if (out.length && shed >= 4) {
             const inline = el("span", "tb-abc-seg-outs-inline", head);
             for (const [cls, shareText] of out) {
                 const callout = el("span", "tb-abc-seg-out-inline", inline);
@@ -501,6 +520,11 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
     // Compact by characters per line, not pixels: under ~40 em the Running column drops
     // (it stays in the tooltip and the accessible name).
     const compact = box.width / f < 40 || (box.shed || 0) >= 1;
+    // Fix round 4 height levels: 2 drops the scale header (ticks, headings, guides), 3 tightens the rows.
+    // 4 (bare) drops the tracks: chip, name and share on one line per row (the interval stays in the tooltip).
+    const headless = (box.shed || 0) >= 2;
+    const tight = (box.shed || 0) >= 3;
+    const bare = (box.shed || 0) >= 4;
     const small = Math.max(10, f - 1.5);
     const chipSize = Math.max(p.hc ? 20 : 16, f + 4);
     const numWidth = Math.ceil(Math.max(48, small * 4.6, f * 3.6));
@@ -509,13 +533,15 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
     const nameFrac = compact ? 0.48 : 0.34;
     const nameRoom = Math.min(nameFrac * box.width, box.width - 4 - chipSize - 72 - numWidth * (compact ? 1 : 2) - 8 * (compact ? 3 : 4));
     // Under ~6 em a name would cut to a letter or two: each name takes its own line instead.
-    const stacked = nameRoom < 6 * f;
+    const stacked = !bare && nameRoom < 6 * f;
     const grid = host.subgrid;
-    const root = el("div", `tb-abc-rows${grid ? " tb-abc-rows-grid" : ""}${compact ? " tb-abc-rows-compact" : ""}${stacked ? " tb-abc-rows-stacked" : ""}`, parent);
+    const root = el("div", `tb-abc-rows${grid ? " tb-abc-rows-grid" : ""}${compact ? " tb-abc-rows-compact" : ""}${stacked ? " tb-abc-rows-stacked" : ""}${tight ? " tb-abc-rows-tight" : ""}${bare ? " tb-abc-rows-bare" : ""}`, parent);
     const { aCut, bCut } = model.settings;
     // Stacked drops the name column: chip, track, Share[, Running]; the name spans the line above.
     const trackCol = stacked ? 2 : 3;
-    if (grid) {
+    if (grid && bare) {
+        root.style.gridTemplateColumns = `${chipSize}px minmax(0, 1fr) max-content`;
+    } else if (grid) {
         root.style.gridTemplateColumns = `${chipSize}px${stacked ? "" : ` fit-content(${Math.round(nameFrac * 100)}%)`} minmax(72px, 1fr) max-content${compact ? "" : " max-content"}`;
     } else {
         root.style.setProperty("--tb-abc-num", `${numWidth}px`);
@@ -523,19 +549,24 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
     let line = 1;
     const place = (node: HTMLElement) => { if (grid) node.style.gridRow = String(line); line++; };
 
-    const head = el("div", "tb-abc-row tb-abc-row-head", root);
-    place(head);
-    const scale = el("div", "tb-abc-scale", head);
-    scale.style.gridColumn = `1 / ${trackCol + 1}`;
-    scale.style.height = `${Math.ceil(small * 1.25)}px`;
     const cuts = [0, aCut, bCut];
-    const ticks = [`0`, `${cutText(aCut)}%`, `${cutText(bCut)}%`].map(text => {
-        const tick = el("span", "tb-abc-scale-tick", scale, text);
-        sizeText(tick, small, 600, p.muted);
-        return tick;
-    });
-    sizeText(el("span", "tb-abc-num", head, host.t("Abc_Col_Share")), small, 600, p.muted);
-    if (!compact) sizeText(el("span", "tb-abc-num", head, host.t("Abc_Col_Running")), small, 600, p.muted);
+    let scale: HTMLElement | null = null;
+    let ticks: HTMLElement[] = [];
+    if (!headless) {
+        const head = el("div", "tb-abc-row tb-abc-row-head", root);
+        place(head);
+        scale = el("div", "tb-abc-scale", head);
+        scale.style.gridColumn = `1 / ${trackCol + 1}`;
+        scale.style.height = `${Math.ceil(small * 1.25)}px`;
+        const scaleEl = scale;
+        ticks = [`0`, `${cutText(aCut)}%`, `${cutText(bCut)}%`].map(text => {
+            const tick = el("span", "tb-abc-scale-tick", scaleEl, text);
+            sizeText(tick, small, 600, p.muted);
+            return tick;
+        });
+        sizeText(el("span", "tb-abc-num", head, host.t("Abc_Col_Share")), small, 600, p.muted);
+        if (!compact) sizeText(el("span", "tb-abc-num", head, host.t("Abc_Col_Running")), small, 600, p.muted);
+    }
 
     const firstBody = line;
     let folded = false;
@@ -565,6 +596,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
         if (isFold) nameEl.style.fontStyle = "italic";
 
         const track = el("div", "tb-abc-track", row);
+        if (bare) track.style.display = "none";
         track.style.height = `${Math.round(clamp(f * 0.8, 8, 16))}px`;
         track.style.backgroundColor = p.track;
         if (p.hc) track.style.boxShadow = `inset 0 0 0 1px ${p.ink}`;
@@ -577,7 +609,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
         seg.style.left = `${before * 100}%`;
         seg.style.width = `${Math.max(0, (after - before) * 100)}%`;
         paintClass(seg, p.cls[cls], p.hc);
-        if (!grid) {
+        if (!grid && !headless) {
             for (const cut of [aCut, bCut]) {
                 const cutLine = el("div", "tb-abc-cut", track);
                 cutLine.style.left = `${cut}%`;
@@ -629,7 +661,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
             });
         }
     });
-    if (grid) {
+    if (grid && !headless) {
         // One continuous dashed guide per cut-off down the whole track column.
         for (const cut of [aCut, bCut]) {
             const guide = el("div", "tb-abc-cut-guide", root);
@@ -640,7 +672,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
             guide.setAttribute("aria-hidden", "true");
         }
     }
-    placeTicks(scale, root.querySelector(".tb-abc-track") as HTMLElement | null, ticks, cuts, aCut, bCut);
+    if (scale) placeTicks(scale, root.querySelector(".tb-abc-track") as HTMLElement | null, ticks, cuts, aCut, bCut);
 }
 
 // ─── C: Class Rows, Twin Bars ───────────────────────────────────────
@@ -659,6 +691,10 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
     const texts = classShareTexts(model);
     const valueTrack = Math.round(clamp(box.height * 0.022, 10, 18));
     const itemTrack = Math.round(clamp(box.height * 0.013, 6, 11));
+    if (shed >= 6) {
+        renderTwinShort(root, model, p, host, shed >= 7, texts, valueTrack);
+        return;
+    }
 
     if (shed < 3) {
         const head = el("div", "tb-abc-twin-head", root);
@@ -738,6 +774,45 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
         rows.forEach(r => { r.style.paddingTop = `${pad}px`; r.style.paddingBottom = `${pad}px`; });
         vTracks.forEach(v => { v.style.height = `${Math.round(lerp(valueTrack, vMax, t))}px`; });
         iTracks.forEach(v => { v.style.height = `${Math.round(lerp(itemTrack, iMax, t))}px`; });
+    });
+}
+
+/** Fix round 4, Twin's height levels. 6: one line per class (chip, the share-of-value track, the
+ *  multiple); 7: one summary line, chip and share of value per class. Each class stays one mark
+ *  whose tooltip and accessible name carry every figure the full layout shows. */
+function renderTwinShort(root: HTMLElement, model: OkModel, p: AbcPalette, host: AbcHost, summary: boolean,
+    texts: { item: Record<AbcClass, string>; value: Record<AbcClass, string> }, valueTrack: number): void {
+    const f = p.fontSize;
+    const small = Math.max(10, f - 1);
+    const chipSize = Math.max(16, f + 4);
+    if (summary) {
+        root.classList.add("tb-abc-twin-summary");
+        for (const cls of ABC_CLASSES) {
+            const item = el("div", "tb-abc-twin-sum", root);
+            chip(item, cls, p, chipSize);
+            sizeText(el("span", "tb-abc-nowrap", item, texts.value[cls]), small, 700, p.ink);
+            host.bindMark(item, classMark(model, cls, host));
+        }
+        return;
+    }
+    root.classList.add("tb-abc-twin-lines");
+    ABC_CLASSES.forEach((cls, i) => {
+        const agg = model.classes[cls];
+        const row = el("div", "tb-abc-twin-row tb-abc-twin-row-line", root);
+        if (i > 0) row.style.borderTopColor = p.rule;
+        chip(row, cls, p, chipSize);
+        const track = el("div", "tb-abc-twin-track tb-abc-twin-track-value", row);
+        track.style.height = `${valueTrack}px`;
+        track.style.backgroundColor = p.track;
+        if (p.hc) track.style.boxShadow = `inset 0 0 0 1px ${p.ink}`;
+        if (agg.valueShare > 0) {
+            const fill = el("div", "tb-abc-twin-fill", track);
+            fill.style.width = `${agg.valueShare * 100}%`;
+            paintClass(fill, p.cls[cls], p.hc);
+        }
+        const mult = el("div", "tb-abc-twin-multiple", row, multiple(agg.concentration, host.t("Abc_Unavailable")));
+        sizeText(mult, Math.max(10, f), 700, agg.concentration === null ? p.muted : p.ink);
+        host.bindMark(row, classMark(model, cls, host));
     });
 }
 

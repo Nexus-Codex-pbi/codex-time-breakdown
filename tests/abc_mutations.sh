@@ -71,7 +71,7 @@ mutate label-tiebreak src/abc.ts '        if (a.value !== b.value) return b.valu
 # 12. L1: a clashing label no longer drops a tier (labels overlap at the same height)
 mutate no-tiers src/abcRenderers.ts 'for (let tier = 0; tier < Math.max(1, n); tier++) {' 'for (let tier = 0; tier < 1; tier++) {' F01,R01
 # 13. L2: names never stack, so they truncate on a narrow card with a large font
-mutate never-stacked src/abcRenderers.ts 'const stacked = nameRoom < 6 * f;' 'const stacked = false;' F02
+mutate never-stacked src/abcRenderers.ts 'const stacked = !bare && nameRoom < 6 * f;' 'const stacked = false;' F02
 # 14. L3: the compact switch goes back to a fixed 480px
 mutate compact-480 src/abcRenderers.ts 'const compact = box.width / f < 40 || (box.shed || 0) >= 1;' 'const compact = box.width < 480 || (box.shed || 0) >= 1;' F03
 # 15. L4: the height fill never grows past the minimum layout

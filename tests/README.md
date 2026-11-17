@@ -67,6 +67,19 @@ harness gets CSS only through that same import, so a source without it renders u
 B18 and C04 report `mount_ms` (includes the harness sending the rows over the Playwright channel)
 and gate the visual's own `update()` time at 5,000 ms; G05 is the gate that does not depend on load.
 
+### Fix round 4: height shed, honest mutation runner, contrast, partial selection, timing
+
+Each ABC style sheds by height until nothing is half drawn and nothing scrolls, from 200x150 up: Rows lowers
+its item rows (the per-class "N more" folds always stay), Twin drops its foot and sub-lines, then shows one
+line per class, then a one-line summary; Split drops the second bar's caption before it cuts a bar. The
+caption yields once the chrome is shed and comes back when there is room. What is shed stays reachable
+through the tooltip, the accessible name and the keyboard. Any overflow counts (one pixel over still shows
+a classic scrollbar), so S05, S15, C04 and X05 mount their 500-row cases on a tall card.
+
+| Script | What it proves |
+| --- | --- |
+| `python3 tests/fix4_tests.py [--only H01]` | H01 504 renders (6 sizes x title on/off x padding default/0/16/32 x light/dark/HC, Chrome with real scrollbars): no half-drawn text, row or mark, no vertical scroll. H02 every class and category stays reachable by tooltip, accessible name and Tab. |
+
 ## Content padding (Phase 2)
 
 | Script | What it proves |

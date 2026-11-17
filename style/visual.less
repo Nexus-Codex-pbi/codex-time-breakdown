@@ -527,3 +527,46 @@
     padding: 8px 2px 0;
     line-height: 1.4;
 }
+
+/* Fix round 4: height levels (AbcBox.shed). Rows 3: tight rows. */
+.tb-abc-rows.tb-abc-rows-tight {
+    row-gap: 0;
+
+    .tb-abc-row {
+        min-height: 0;
+        padding: 0;
+    }
+
+    .tb-abc-fold-rule {
+        margin: 1px 0;
+    }
+}
+
+// Rows 4: no tracks (chip, name, share); the subgrid template is set inline.
+.tb-abc-rows-bare .tb-abc-row,
+.tb-abc-rows-bare.tb-abc-rows-compact .tb-abc-row {
+    grid-template-columns: auto minmax(0, 1fr) var(--tb-abc-num, 48px);
+}
+
+// Twin 6: one line per class (chip, value track, multiple).
+.tb-abc-twin.tb-abc-twin-lines .tb-abc-twin-row-line {
+    grid-template-columns: auto minmax(24px, 1fr) auto;
+    column-gap: 8px;
+    padding: 3px 2px;
+}
+
+// Twin 7: one summary line (chip and share of value per class); wraps between classes, never inside one.
+.tb-abc-twin.tb-abc-twin-summary {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 4px;
+
+    .tb-abc-twin-sum {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 2px;
+    }
+}

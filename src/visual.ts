@@ -43,7 +43,7 @@ import { LicenseGate } from "./shared/licensing";
 import { mix } from "./shared/designTokens";
 import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcRankingInput, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows, rankingSource } from "./abc";
 import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, clearStrokes, holdRequested, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
-import { ABC_MAX_SHED, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
+import { ABC_CHROME_SHED, ABC_MAX_SHED, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
 
 /** Unique ids for the per-render ABC accessible description (aria-describedby target). */
 let abcDescriptionSeq = 0;
@@ -1616,13 +1616,14 @@ export class Visual implements IVisual {
             if (style === "rows") renderClassRows(body, model, foldRows(model.rows, limit), palette, host, box);
             else if (style === "twin") renderTwinShares(body, model, palette, host, box);
             else renderSplitShares(body, model, palette, host, box);
-            return body.scrollHeight > body.clientHeight + 1;
+            // any overflow counts: one pixel over still shows a classic scrollbar (fix round 4)
+            return body.scrollHeight > body.clientHeight;
         };
         // Review F2: never scroll where the content can fit. Shed chrome in the style's stated
-        // order (AbcBox.shed). Rows keeps the author's Rows shown (the ported contract: that many
-        // item rows, then the folds), so a list longer than the card scrolls once its Running
-        // column is shed. Only what cannot fit at the last level scrolls, and then it is laid
-        // out again beside the scrollbar it caused.
+        // order (AbcBox.shed), then the caption, then (fix round 4) data by height: Rows shows at
+        // most the author's Rows, fewer when the card is short (the rest fold), Twin and Split
+        // shed lines, then classes / a bar. Only what cannot fit at the last level scrolls (below
+        // every style's minimum), and then it is laid out again beside the scrollbar it caused.
         // The body's overflow as laid out without a scrollbar (a classic scrollbar narrows the
         // content while it shows, which overstates what hiding the caption would leave over).
         const overflowWithoutScrollbar = (): number => {
@@ -1632,26 +1633,57 @@ export class Visual implements IVisual {
             return over;
         };
         const fit = (applied: Insets): { over: boolean; shed: number; limit: number } => {
+            const chromeShed = ABC_CHROME_SHED[style] ?? 0;
             const maxShed = ABC_MAX_SHED[style] ?? 0;
-            const limit = settings.rowLimit;
+            let limit = settings.rowLimit;
             caption.style.display = "";
             let shed = 0;
-            // The style's shed ladder: drawn at shed 0, then one level more while the body overflows.
+            // The style's chrome ladder: drawn at shed 0, then one level more while the body overflows.
             const ladder = (): boolean => {
                 shed = 0;
                 let over = draw(applied, shed, limit);
-                while (over && shed < maxShed) over = draw(applied, ++shed, limit);
+                while (over && shed < chromeShed) over = draw(applied, ++shed, limit);
                 return over;
             };
             let over = ladder();
-            // The "Ranked by" caption yields last, and only where hiding it lets the body fit
-            // without scrolling (F2); every tooltip and the accessible description still name the
-            // ranking source (ruling s3: full details stay there when visible text must shorten).
-            if (over && body.scrollHeight - body.clientHeight <= body.clientHeight && overflowWithoutScrollbar() <= caption.offsetHeight) {
+            // The "Ranked by" caption yields once the style's chrome is shed, before any data is
+            // (fix round 4); every tooltip and the accessible description still name the ranking
+            // source (ruling s3: full details stay there when visible text must shorten). Where
+            // hiding it lets a lighter chrome level fit, the chrome ladder runs again (F2).
+            const captionHeight = caption.offsetHeight;
+            if (over) {
+                const couldFit = overflowWithoutScrollbar() <= captionHeight;
                 caption.style.display = "none";
-                over = ladder();
-                if (over) caption.style.display = "";   // it scrolls anyway: keep the caption
-                if (over) over = draw(applied, shed, limit);
+                over = couldFit ? ladder() : draw(applied, shed, limit);
+            }
+            // Fix round 4 (item 1): the height-driven shed, as width already sheds. Rows lowers its
+            // effective row count until the item rows and the "N more" folds fit (the folds always
+            // stay: every category stays selectable through its row or its fold), then drops the
+            // scale header, then tightens the rows. Twin and Split continue their own ladders
+            // (AbcBox.shed). Nothing is left half drawn at the body's edge and the body never scrolls
+            // where a level fits; what is shed stays in the tooltips and accessible names.
+            if (over && style === "rows") {
+                const itemsShown = (): HTMLElement[] => Array.from(body.querySelectorAll(".tb-abc-row[data-abc-kind='item']")) as HTMLElement[];
+                while (over && limit > 0) {
+                    const items = itemsShown();
+                    if (!items.length) { limit = 0; over = draw(applied, shed, limit); break; }
+                    // measured pitch of one item row (its height plus the list's row gap)
+                    const first = items[0].getBoundingClientRect(), last = items[items.length - 1].getBoundingClientRect();
+                    const pitch = items.length > 1 ? (last.bottom - first.top) / items.length : first.height + 2;
+                    const drop = Math.max(1, Math.ceil(overflowWithoutScrollbar() / Math.max(1, pitch)));
+                    limit = Math.max(0, Math.min(limit, items.length) - drop);
+                    over = draw(applied, shed, limit);
+                }
+            }
+            while (over && shed < maxShed) over = draw(applied, ++shed, limit);
+            // The caption comes back when the level the data settled on leaves room for it.
+            if (!over && (shed > chromeShed || limit < settings.rowLimit) && caption.style.display === "none" && body.clientHeight - body.scrollHeight >= captionHeight) {
+                caption.style.display = "";
+                over = draw(applied, shed, limit);
+                if (over) {
+                    caption.style.display = "none";
+                    over = draw(applied, shed, limit);
+                }
             }
             // Laid out again beside the scrollbar the overflow caused, only when that scrollbar takes
             // width the last draw did not reserve (a classic scrollbar). The width used to be measured
