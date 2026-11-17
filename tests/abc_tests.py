@@ -181,8 +181,17 @@ VIS_JS = """() => {
 STYLES_JS = """() => Array.from(document.querySelectorAll('.tb-abc [style]')).map(e => [e.className, e.getAttribute('style')])"""
 
 
-UPDATE_TIMER = """() => { const P = window.ReviewVisual.Visual.prototype, u = P.update; window.__tbUpdateMs = [];
-  P.update = function (o) { const t = performance.now(); try { return u.call(this, o); } finally { window.__tbUpdateMs.push(Math.round(performance.now() - t)); } }; }"""
+# Times the visual's own update(). Fix round 4 (item 5): the harness bundle exports Visual from a module
+# namespace (read only), so its prototype is patched; the packaged bundle's ReviewVisual.Visual is a factory
+# (p.create) whose prototype has no update, so it is replaced by one that wraps each constructed instance.
+# Before this round only the prototype was patched: on the packaged bundle B18/C04 summed an empty list to
+# 0 ms (update_total() now refuses that).
+UPDATE_TIMER = """() => { const V = window.ReviewVisual.Visual; window.__tbUpdateMs = [];
+  const timed = (u) => function (o) { const t = performance.now(); try { return u.call(this, o); } finally { window.__tbUpdateMs.push(Math.round(performance.now() - t)); } };
+  if (V.prototype && typeof V.prototype.update === 'function') { V.prototype.update = timed(V.prototype.update); return 'prototype'; }
+  window.ReviewVisual.Visual = function (o) { const v = new V(o); v.update = timed(v.update); return v; };
+  if (window.ReviewVisual.Visual === V) throw new Error('UPDATE_TIMER: Visual is neither a class nor replaceable');
+  return 'factory'; }"""
 
 
 class Rig:
@@ -273,6 +282,13 @@ class Rig:
         if self.ctx:
             self.ctx.close()
             self.ctx = None
+
+
+def update_total(rig, what):
+    """The visual's own update() time for the last mount. Fix round 4 (item 5): an empty record (the timer
+    never reached the visual, as on a packaged bundle before this round) fails loudly instead of summing to 0."""
+    check(len(rig.update_ms) >= 1, f'{what}: no visual.update time was recorded (update_ms {rig.update_ms}): the timing gate cannot read 0 as a pass')
+    return sum(rig.update_ms)
 
 
 def healthy(p):
@@ -791,7 +807,7 @@ def b18(rig):
     # Fix round 2: the 5,000 ms budget (set in 4493332, no recorded basis) applies to the visual's own
     # update() calls; mount_ms also carries the harness shipping 30,000 rows over the Playwright channel,
     # which measured ~4 s of a 4.4 s mount at load ~50. The load-independent gate is fix2 G05.
-    check(sum(rig.update_ms) < 5000, f'30000 rows: visual.update {rig.update_ms} ms (mount {rig.mount_ms:.0f} ms)')
+    check(update_total(rig, '30000 rows') < 5000, f'30000 rows: visual.update {rig.update_ms} ms (mount {rig.mount_ms:.0f} ms)')
     out.append(f'30000: {rig.mount_ms:.0f} ms (visual.update {rig.update_ms} ms), exactly {want_items} items + {want_folds} folds ({rows_dom} row nodes incl. header)')
     p = rig.mount(rows_n(29999), abc_objects('rows'))
     check(not p['notices'], f'29999 notices {p["notices"]}')
@@ -1364,7 +1380,7 @@ def c04(rig):
     nodes = rig.page.evaluate("document.querySelectorAll('.tb-abc-layer *').length")
     items = sum(1 for m in p['marks'] if ((m.get('data') or {}).get('abcKind') or ('fold' if 'tb-abc-row-fold' in m['cls'] else 'item')) == 'item')
     check(items == 500, f'{items} individual rows at limit 500')
-    check(sum(rig.update_ms) < 5000, f'30000 rows at limit 500: visual.update {rig.update_ms} ms (mount {rig.mount_ms:.0f} ms)')
+    check(update_total(rig, '30000 rows at limit 500') < 5000, f'30000 rows at limit 500: visual.update {rig.update_ms} ms (mount {rig.mount_ms:.0f} ms)')
     return f'checkAbcSettings 1/500/501/30000 -> ok,ok,no,no; a saved 501 renders clamped ({items501} rows, no state); pane description "{slice_["description"]}"; 30,000 rows at limit 500: {rig.mount_ms:.0f} ms (visual.update {rig.update_ms} ms), {nodes} nodes, {len(p["marks"])} marks (capabilities rowLimit {cap_desc})'
 
 

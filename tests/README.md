@@ -92,6 +92,11 @@ and the track, and the track steps to 1.3:1 against the card (light, dark, backg
 An author's colours and high contrast are unchanged.
 H04: a Split or Twin class mark with one member selected is shown selected, not dimmed.
 
+Item 5: `UPDATE_TIMER` patches `Visual.prototype.update` on the harness bundle (a read-only module export)
+and wraps each constructed instance on the packaged bundle (`ReviewVisual.Visual` is a factory there, so the
+old prototype patch never reached it and B18/C04 summed an empty list to 0 ms). `update_total()` fails when
+no update time was recorded.
+
 ## Content padding (Phase 2)
 
 | Script | What it proves |
