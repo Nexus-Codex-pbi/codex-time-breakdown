@@ -16,6 +16,9 @@ cd "$REPO"
 SHIPPED=$(ls dist/codexTimeBreakdownA1B2C3D4E5F647A8B9C0D1E2F3A4B5C6.1.1.0.15.pbiviz 2>/dev/null | head -1)
 # Strings the HEAD package must carry (space separated; extended by later commits).
 MUST="${TB_PKG_MUST:-}"
+# The ref packaged as "head" (default HEAD). Mutation runs pass a dangling commit (git commit-tree) so the
+# branch never moves and the tracked tree stays clean.
+HEAD_REF="${TB_PKG_REF:-HEAD}"
 fail=0
 say() { echo "PACKAGE_CHECK $*"; }
 bad() { echo "PACKAGE_CHECK FAIL $*"; fail=1; }
@@ -37,7 +40,7 @@ build_copy() {  # name ref
   tail -3 "$PKG/$1-package.log" | sed "s/^/PACKAGE_CHECK   $1 log: /"
   [ $rc -eq 0 ] || bad "$1 package failed"
 }
-build_copy head HEAD
+build_copy head "$HEAD_REF"
 build_copy main main
 
 HEAD_FILE=$(ls "$PKG"/head/dist/*.pbiviz 2>/dev/null | head -1)
