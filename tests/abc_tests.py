@@ -465,12 +465,15 @@ def b04(rig):
             check(same, f'time breakdown {fx} differs')
     # Total bound: the Total reading ranks
     b = pure([{'fn': 'bindAbc', 'args': [tb_cat([('totalValue', BATTERY, 'Avg Total Time')])]}])[0]
+    # fix round 4 (item 2): a binding without rows is an assertion failure, not a KeyError in the checker
+    check(isinstance(b, dict) and 'rows' in b, f'bindAbc (Total) returned no rows: {str(b)[:200]}')
     got = [(r['label'], r['value']) for r in b['rows']]
     check(got == [('r6', 0), ('r7', -5), ('r8', 12), ('r9', 42)], f'bindAbc (Total) kept {got}')
     check(b['excluded'] == 9 and b['received'] == 13 and b['source'] == 'total' and b['measureName'] == 'Avg Total Time', f"Total binding {b}")
     # No Total: a row with ANY non-numeric bound segment is excluded, never summed as 0
     ones = [1] * len(BATTERY)
     b = pure([{'fn': 'bindAbc', 'args': [tb_cat([('segment1', ones, 'Dispatch'), ('segment2', BATTERY, 'Travel')])]}])[0]
+    check(isinstance(b, dict) and 'rows' in b, f'bindAbc (segments) returned no rows: {str(b)[:200]}')
     got = [(r['label'], r['value']) for r in b['rows']]
     # fix round 2 (ruling 2026-11-17 s2): the -5 segment is a NEGATIVE category (rejects the calculation), not a row
     check(got == [('r6', 1), ('r8', 13), ('r9', 43)], f'bindAbc (segments) kept {got}')
