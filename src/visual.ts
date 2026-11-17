@@ -1635,16 +1635,20 @@ export class Visual implements IVisual {
             const limit = settings.rowLimit;
             caption.style.display = "";
             let shed = 0;
-            let over = draw(applied, shed, limit);
-            while (over && shed < maxShed) over = draw(applied, ++shed, limit);
+            // The style's shed ladder: drawn at shed 0, then one level more while the body overflows.
+            const ladder = (): boolean => {
+                shed = 0;
+                let over = draw(applied, shed, limit);
+                while (over && shed < maxShed) over = draw(applied, ++shed, limit);
+                return over;
+            };
+            let over = ladder();
             // The "Ranked by" caption yields last, and only where hiding it lets the body fit
             // without scrolling (F2); every tooltip and the accessible description still name the
             // ranking source (ruling s3: full details stay there when visible text must shorten).
             if (over && body.scrollHeight - body.clientHeight <= body.clientHeight && overflowWithoutScrollbar() <= caption.offsetHeight) {
                 caption.style.display = "none";
-                shed = 0;
-                over = draw(applied, shed, limit);
-                while (over && shed < maxShed) over = draw(applied, ++shed, limit);
+                over = ladder();
                 if (over) caption.style.display = "";   // it scrolls anyway: keep the caption
                 if (over) over = draw(applied, shed, limit);
             }
