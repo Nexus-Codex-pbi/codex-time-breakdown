@@ -1654,7 +1654,10 @@ export class Visual implements IVisual {
             if (over) {
                 const couldFit = overflowWithoutScrollbar() <= captionHeight;
                 caption.style.display = "none";
-                over = couldFit ? ladder() : draw(applied, shed, limit);
+                // More overflow than the caption's height stays overflow once it is hidden, so no redraw
+                // is spent on it (at 30,000 rows / limit 500 that redraw was a third 500-row draw); the
+                // next step reads the overflow with the caption hidden and draws.
+                over = couldFit ? ladder() : true;
             }
             // Fix round 4 (item 1): the height-driven shed, as width already sheds. Rows lowers its
             // effective row count until the item rows and the "N more" folds fit (the folds always

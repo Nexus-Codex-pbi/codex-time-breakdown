@@ -256,12 +256,14 @@ def rows_n(n, equal=False):
     return [{'category': f'item {i:05d}', 'total': 7 if equal else (n - i) * 3 + 1} for i in range(n)]
 
 
-@case('G05', 'cost guard at 30,000 rows (no timing): identity keys O(n), at most shed+1 body draws per update, DOM bounded by the row limit')
+@case('G05', 'cost guard at 30,000 rows (no timing): identity keys O(n), at most shed+1 body draws per update (+1 for a Rows height step), DOM bounded by the row limit')
 def g05(rig):
     out = []
     n = 30000
     for label, data, style, limit, node_cap, draw_cap in (
-            ('rows/500 distinct', rows_n(n), 'rows', 500, 9 * 500 + 120, 2),
+            # fix round 4 (item 1): Rows also sheds by height, so a card too short for 500 rows adds ONE draw at
+            # the lowered row count (the chrome ladder's 2 draws at 500 rows, then 1 at what fits): cap 2 -> 3
+            ('rows/500 distinct', rows_n(n), 'rows', 500, 9 * 500 + 120, 3),
             ('rows/6 equal', rows_n(n, True), 'rows', 6, 200, 2),
             ('split distinct', rows_n(n), 'split', 6, 200, 5),
             ('twin equal', rows_n(n, True), 'twin', 6, 200, 6)):
