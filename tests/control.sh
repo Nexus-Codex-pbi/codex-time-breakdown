@@ -10,12 +10,23 @@
 # Prints "CONTROL <variant>: N/M identical" and, on the default run, "PANE timeBreakdown: N/M ..." (tests/pane_check.py:
 # the Time-breakdown-mode formatting model vs main's). Exits 1 on any difference.
 # Usage: bash tests/control.sh [variant ...]   (default: absent default bogus)
+#        TB_PACKAGED=1 bash tests/control.sh   (same, on the js + css extracted from the built .pbiviz;
+#        run tests/package_check.sh first)
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 export TB_OUT="${TB_OUT:-/tmp/tb-abc-harness}"
 mkdir -p "$TB_OUT"
 VARIANTS=("$@"); [ ${#VARIANTS[@]} -eq 0 ] && VARIANTS=(absent default bogus)
-node "$HERE/build.cjs" > "$TB_OUT/build.log" 2>&1 || { cat "$TB_OUT/build.log"; echo "CONTROL: build failed"; exit 2; }
+if [ -n "${TB_PACKAGED:-}" ]; then
+  # TB_PACKAGED=1: render the js + css taken unchanged from the .pbiviz that tests/package_check.sh built
+  # (tests/packaged_bundle.py), not the harness bundle. Run package_check.sh first; nothing is rebuilt here.
+  python3 "$HERE/packaged_bundle.py" || { echo "CONTROL: packaged bundle unavailable (HARNESS ERROR)"; exit 2; }
+  export TB_OUT="$TB_OUT/packaged"
+  echo "CONTROL bundle: PACKAGED $(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(d["packaged"], "js", d["jsBytes"], "css", d["cssBytes"])' "$TB_OUT/bundle/identity.json")"
+else
+  node "$HERE/build.cjs" > "$TB_OUT/build.log" 2>&1 || { cat "$TB_OUT/build.log"; echo "CONTROL: build failed"; exit 2; }
+  echo "CONTROL bundle: harness build $(tail -1 "$TB_OUT/build.log")"
+fi
 echo "CONTROL source: $(git -C "$HERE/.." rev-parse --short HEAD) worktree-dirty-src=$( [ -n "$(git -C "$HERE/.." status --porcelain -- src capabilities.json style)" ] && echo yes || echo no)"
 status=0
 for v in "${VARIANTS[@]}"; do

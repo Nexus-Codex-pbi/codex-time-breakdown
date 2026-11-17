@@ -44,13 +44,18 @@ async function build() {
     const mapPath = path.join(cache, 'modules.json');
     fs.writeFileSync(mapPath, JSON.stringify(moduleMap));
     const output = path.join(outputRoot, 'bundle');
-    // pbiviz bundles pbiviz.json's "style" (style/visual.less) beside the script; load it the
-    // same way, ahead of the visual, so the harness renders with the production stylesheet.
+    // ONE entry, as production. pbiviz 7 does NOT bundle pbiviz.json's "style" on its own: the
+    // stylesheet reaches content.css only through `import "./../style/visual.less"` in src/visual.ts.
+    // The harness gets its CSS through that same import (style-loader.cjs turns it into a <style>
+    // tag, as Power BI does with content.css) and never adds the stylesheet itself, so a source
+    // that drops the import renders unstyled here exactly as it would ship (fix round 3).
+    // stylesheetImported is reported, not enforced: tests/pane_check.py builds main's source,
+    // which never imported it, and compares formatting models only.
     const styleFile = JSON.parse(fs.readFileSync(path.join(repoRoot, 'pbiviz.json'), 'utf8')).style;
-    const entries = styleFile ? [path.join(repoRoot, styleFile), entry] : [entry];
+    const stylesheetImported = !!styleFile && /^\s*import\s+["']\.\/\.\.\/style\/visual\.less["'];?\s*$/m.test(fs.readFileSync(entry, 'utf8'));
     const configuration = {
         mode: 'none',
-        entry: entries,
+        entry,
         context: repoRoot,
         devtool: false,
         cache: false,
@@ -76,8 +81,8 @@ async function build() {
     let head = 'not-a-git-checkout';  // tests/pane_check.py builds a git-archive copy of main
     try { head = execSync('git rev-parse HEAD', { cwd: repoRoot, stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim(); } catch { /* archive copy */ }
     const manifest = JSON.parse(fs.readFileSync(path.join(repoRoot, 'pbiviz.json'), 'utf8'));
-    fs.writeFileSync(path.join(output, 'identity.json'), JSON.stringify({ head, version: manifest.visual.version, ownModules: emitted.size }, null, 2));
-    console.log(JSON.stringify({ head, version: manifest.visual.version, modules: emitted.size, output }));
+    fs.writeFileSync(path.join(output, 'identity.json'), JSON.stringify({ head, version: manifest.visual.version, ownModules: emitted.size, stylesheetImported }, null, 2));
+    console.log(JSON.stringify({ head, version: manifest.visual.version, modules: emitted.size, stylesheetImported, output }));
 }
 
 build().catch(error => { console.error(error); process.exitCode = 1; });
