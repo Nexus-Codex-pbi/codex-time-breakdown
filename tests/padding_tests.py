@@ -536,6 +536,9 @@ STRIPS = """(p) => {
     const scroller = layer || sc;
     scroller.scrollTop = side === 'bottom' ? scroller.scrollHeight : 0;
     const hit = document.elementFromPoint(x, y);
+    // fix round 4: no element at the strip point (it lies outside the page) is a finding, not a checker crash
+    if (!hit) { out[side] = { hitInVisual: false, hitClass: `nothing at (${x}, ${y})`, surface: false, menu: [], prevented: false,
+                              clickEffects: { select: 0, clear: 0, tooltip: 0, menus: 0 } }; continue; }
     const m0 = rec.contextMenus.length, s0 = rec.selectCalls.length, c0 = rec.clearCalls, t0 = rec.tooltipShows.length;
     const ev = new MouseEvent('contextmenu', { bubbles: true, cancelable: true, clientX: x, clientY: y });
     hit.dispatchEvent(ev);
