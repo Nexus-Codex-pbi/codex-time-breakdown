@@ -3,6 +3,7 @@
 #   1. record the working-tree dist/ sha256 of the shipped 1.1.0.15 package
 #   2. git archive HEAD -> $TB_OUT/pkg/head, git archive main -> $TB_OUT/pkg/main (node_modules symlinked)
 #   3. pbiviz package in each copy; unzip the HEAD package and grep it:
+#      content.css present and carrying the stylesheet's classes (fix round 3),
 #      the added objects / strings named in MUST below present, harness sentinel / test files absent
 #   4. print both package sizes; re-check the working-tree dist sha256 and a clean tracked tree
 # Exit 1 on any failed assertion. If a run is interrupted, do not kill pbiviz: `pgrep -f pbiviz`, wait,
@@ -52,6 +53,34 @@ z.extractall(sys.argv[2])
 PY
   RES=$(ls "$PKG"/unzipped/resources/*.pbiviz.json 2>/dev/null | head -1)
   [ -n "$RES" ] || bad "no resources/*.pbiviz.json in the package"
+  # The stylesheet must SHIP (fix round 3): pbiviz 7 bundles style/visual.less into content.css only
+  # when src imports it; pbiviz.json's "style" field alone ships nothing. Assert on the package, not
+  # the repo: content.css non-empty, carries .tb-abc-layer and >= TB_PKG_MIN_CLASSES (default 50) of the
+  # class selectors declared in the HEAD copy's style/visual.less (comments stripped).
+  if [ -n "$RES" ]; then
+    python3 - "$RES" "$PKG/head/style/visual.less" "${TB_PKG_MIN_CLASSES:-50}" <<'PY' || fail=1
+import json, re, sys
+res, less_path, need = sys.argv[1], sys.argv[2], int(sys.argv[3])
+content = json.load(open(res, encoding='utf-8')).get('content', {})
+css = content.get('css') or ''
+print(f'PACKAGE_CHECK content keys: {sorted(content)}; content.css length: {len(css)}')
+src = open(less_path, encoding='utf-8').read()
+src = re.sub(r'/\*.*?\*/', '', src, flags=re.S)
+src = re.sub(r'//[^\n]*', '', src)
+classes = sorted(set(re.findall(r'\.([a-zA-Z_][\w-]*)', src)))
+shipped = [c for c in classes if re.search(r'\.' + re.escape(c) + r'(?![\w-])', css)]
+missing = [c for c in classes if c not in shipped]
+print(f'PACKAGE_CHECK stylesheet class selectors in content.css: {len(shipped)}/{len(classes)} (need >= {need})')
+ok = True
+if not css.strip():
+    print('PACKAGE_CHECK FAIL content.css missing or empty: the stylesheet does not ship'); ok = False
+if '.tb-abc-layer' not in css:
+    print('PACKAGE_CHECK FAIL .tb-abc-layer not in content.css'); ok = False
+if len(shipped) < need:
+    print(f'PACKAGE_CHECK FAIL only {len(shipped)} stylesheet classes ship (first missing: {missing[:5]})'); ok = False
+sys.exit(0 if ok else 1)
+PY
+  fi
   for must in $MUST; do
     n=$(grep -o -- "$must" "$RES" | wc -l); [ "$n" -ge 1 ] && say "present: $must ($n occurrences)" || bad "missing from package: $must"
   done
