@@ -1258,9 +1258,9 @@ def l06(rig):
         width, height = render.VIEWPORTS['narrow']
         rig.ctx, rig.page, rig.errors = render.make_page(rig.browser, width, height, rig.bundle)
         config = render.deep_merge({'width': width, 'height': height, 'rows': rows, 'objects': abc_objects('rows'), 'strings': STR, 'licencePlans': pl, 'licenceDelayMs': 250}, render.THEMES['light'])
-        rig.page.evaluate('c => TBH.mountVisual(c)', config)
-        before = rig.page.evaluate('TBH.instances.host.receipts.started')
-        rig.page.evaluate('TBH.instances.host.visual.destroy()')
+        # fix round 4: mount, read and destroy in ONE page task, so the 250 ms licence answer cannot land
+        # between them on a loaded machine (seen at load 76: started 2 (was 1), an update from before destroy)
+        before = rig.page.evaluate('c => { TBH.mountVisual(c); const s = TBH.instances.host.receipts.started; TBH.instances.host.visual.destroy(); return s; }', config)
         rig.page.evaluate('TBH.settle()')
         rig.page.wait_for_timeout(200)
         r = rig.page.evaluate('({s: TBH.instances.host.receipts.started, f: TBH.instances.host.receipts.failed, n: TBH.instances.host.receipts.licenceNotices, c: TBH.instances.host.receipts.licenceCalls})')
