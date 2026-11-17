@@ -1770,7 +1770,17 @@ export class Visual implements IVisual {
             A: card.aColor.value?.value || "", B: card.bColor.value?.value || "", C: card.cColor.value?.value || "",
         };
         const tokens = surfaceTokens(theme);
-        const track = mix(surface, tokens.track, theme === "dark" ? 0.9 : 1);
+        // Fix round 4 (item 3): the smallest step from `from` toward `to` (2% at a time) that passes
+        // `ok`, so a default colour moves only as far as it must.
+        const reach = (from: string, to: string, ok: (c: string) => boolean): string => {
+            for (let t = 0; t <= 1; t += 0.02) {
+                const c = mix(from, to, t);
+                if (ok(c)) return c;
+            }
+            return to;
+        };
+        // The track reads against the card (at least 1.3:1; the light token was 1.27:1 on white).
+        const track = reach(mix(surface, tokens.track, theme === "dark" ? 0.9 : 1), pole, c => contrastRatio(c, surface) >= 1.3);
         const muted = mutedInk(this.adaptiveInk(), surface);
         const cls = {} as Record<AbcClass, AbcClassColours>;
         for (const k of ABC_CLASSES) {
@@ -1781,7 +1791,11 @@ export class Visual implements IVisual {
             cls[k] = {
                 fill,
                 ink: contrastInk(fill, "#14141f", "#ffffff"),
-                outline: valid ? mix(fill, pole, 0.25) : mix(surface, pole, Math.min(1, tiers[k] + 0.18)),
+                // A default mark's 1px ink outline reads at least 3:1 against the card AND the track
+                // it sits on (fix round 4, item 3); the fills keep their ramp, so A, B and C stay apart,
+                // and the letter chips stay the non-colour cue. An author's colour is never changed.
+                outline: valid ? mix(fill, pole, 0.25)
+                    : reach(mix(surface, pole, Math.min(1, tiers[k] + 0.18)), pole, c => contrastRatio(c, surface) >= 3 && contrastRatio(c, track) >= 3),
             };
         }
         return {

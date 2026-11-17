@@ -23,4 +23,8 @@ mutate shed-disabled $V 'if (over && style === "rows") {' 'if (false) {' H01,H02
 mutate overflow-tolerance $V '            return body.scrollHeight > body.clientHeight;' '            return body.scrollHeight > body.clientHeight + 1;' H01
 # item 1: the "N more" folds drop once Rows lowers its rows (categories past the shown rows unreachable)
 mutate folds-dropped $V 'renderClassRows(body, model, foldRows(model.rows, limit), palette, host, box)' 'renderClassRows(body, model, foldRows(model.rows, limit).filter(e => limit >= settings.rowLimit || e.kind === "item"), palette, host, box)' H01,H02
+# item 3: the default outline is no longer strengthened to 3:1 against the card and the track
+mutate outline-not-reached $V 'c => contrastRatio(c, surface) >= 3 && contrastRatio(c, track) >= 3),' '() => true),' H03
+# item 3: the track is no longer strengthened to 1.3:1 against the card
+mutate track-not-reached $V 'c => contrastRatio(c, surface) >= 1.3);' '() => true);' H03
 mutate_finish

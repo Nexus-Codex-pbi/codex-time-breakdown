@@ -8,6 +8,10 @@
               "N more" rows always show) and every category is selectable through an item or a fold; Twin
               keeps one mark per class and Split one tab stop per class; every class figure stays in the
               tooltip and the accessible name; Tab reaches every mark and focus never lands outside the card
+  H03 item 3  default class fills: B and C marks >= 3:1 against the surface and their track, the track
+              >= 1.3:1 against the surface, light and dark, background fill on and off; A, B, C distinct
+              without colour (letter chip); an author's class colours untouched, fill and outline (the class
+              colours have no fx rule, so no conditional colour reaches abcPalette); high contrast unchanged
 
   python3 tests/fix4_tests.py [--only H01] [--json OUT]
 Rendered with Chrome's scrollbars ON (Playwright's default --hide-scrollbars removed), so a classic
@@ -270,6 +274,127 @@ def h02(rig):
                     scan = rig.page.evaluate(SCAN)
                     check(not problems_of(scan), f'{where}: {problems_of(scan)[:1]}')
     return f"{n} renders: every class a tab stop with its figures, every category selectable, Tab inside the card; Rows item rows per render {levels.get('rows')}"
+
+
+# ─── H03 item 3: default class fills ────────────────────────────────
+
+def _hex(c):
+    c = c.lstrip('#')
+    return tuple(int(c[i:i + 2], 16) for i in (0, 2, 4))
+
+
+def _rgb(css):
+    import re
+    m = re.search(r'rgba?\(([^)]+)\)', css or '')
+    if not m:
+        return None
+    p = [float(x) for x in re.split(r'[ ,/]+', m.group(1).strip()) if x]
+    return (p[0], p[1], p[2], p[3] if len(p) > 3 else 1.0)
+
+
+def _lum(c):
+    def f(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+
+
+def contrast(a, b):
+    la, lb = _lum(a), _lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+# surface per theme x background fill: off = the page behind (the visual's default, transparency 100),
+# on = an opaque card colour of the author's own (not the page)
+FILLS = {('light', 'off'): ('#ffffff', None), ('light', 'on'): ('#f4f5fa', '#f4f5fa'),
+         ('dark', 'off'): ('#07071a', None), ('dark', 'on'): ('#141430', '#141430')}
+COLOURS_JS = r"""() => {
+  const css = e => getComputedStyle(e);
+  const shadow = e => { const m = (css(e).boxShadow || '').match(/rgba?\([^)]+\)/); return m ? m[0] : null; };
+  const markOf = { rows: '.tb-abc-own', twin: '.tb-abc-twin-track-value .tb-abc-twin-fill', split: '.tb-abc-seg' };
+  const style = (document.querySelector('.tb-abc').className.match(/tb-abc-style-(\w+)/) || [])[1];
+  const out = [];
+  document.querySelectorAll(markOf[style]).forEach(e => {
+    const mark = e.closest('.tb-abc-mark') || e;
+    const track = e.closest('.tb-abc-track, .tb-abc-twin-track');
+    const chip = (style === 'split' ? null : mark.querySelector('.tb-abc-chip-letter'));
+    out.push({ cls: mark.dataset.abcClass || (e.querySelector('.tb-abc-seg-label') || {}).textContent, fill: css(e).backgroundColor, outline: shadow(e),
+               track: track ? css(track).backgroundColor : null, letter: chip ? chip.textContent : null,
+               label: (e.querySelector('.tb-abc-seg-label') || {}).textContent || null });
+  });
+  const legend = Array.from(document.querySelectorAll('.tb-abc-legend-item .tb-abc-chip-letter')).map(e => e.textContent);
+  return { style, marks: out, legend };
+}"""
+
+
+def colour_objects(style, fill_hex, extra=None):
+    objs = abc_objects(style, **(extra or {}))
+    if fill_hex:
+        objs['background'] = {'backgroundColor': {'solid': {'color': fill_hex}}, 'transparency': 0}
+    return objs
+
+
+@case('H03', 'default class fills: B and C marks >= 3:1 against surface and track, track >= 1.3:1, light/dark x fill on/off; overrides and high contrast untouched')
+def h03(rig):
+    bad, worst, n = [], {}, 0
+    for theme in ('light', 'dark'):
+        for fill in ('off', 'on'):
+            surface_hex, fill_hex = FILLS[(theme, fill)]
+            surface = _hex(surface_hex)
+            for style in ('rows', 'twin', 'split'):
+                p = mount(rig, DEPOTS, colour_objects(style, fill_hex), theme, (720, 400))
+                n += 1
+                got = rig.page.evaluate(COLOURS_JS)
+                where = f'{theme} fill-{fill} {style}'
+                check(got['marks'], f'{where}: no class marks found')
+                for m in got['marks']:
+                    cls = (m['cls'] or '?')[0]
+                    fill_c, line_c = _rgb(m['fill']), _rgb(m['outline'])
+                    check(fill_c and fill_c[3] == 1, f'{where}: class {cls} fill {m["fill"]} is not opaque')
+                    against = [('surface', surface)]
+                    if m['track']:
+                        track = _rgb(m['track'])
+                        tr = contrast(track, surface)
+                        worst['track'] = min(worst.get('track', 99), tr)
+                        if tr < 1.3:
+                            bad.append(f'{where}: track {m["track"]} {tr:.2f}:1 against surface {surface_hex}')
+                        against.append(('track', track))
+                    for what, ref in against:
+                        # the mark's edge: its fill, or the 1px outline drawn inside it, whichever reads more
+                        r = max(contrast(fill_c, ref), contrast(line_c, ref) if line_c else 0)
+                        key = f'{cls} vs {what}'
+                        worst[key] = min(worst.get(key, 99), r)
+                        if cls in 'BC' and r < 3:
+                            bad.append(f'{where}: class {cls} mark {m["fill"]}/{m["outline"]} {r:.2f}:1 against {what}')
+                    if style != 'split':
+                        check(m['letter'] == cls, f'{where}: class {cls} mark carries letter {m["letter"]!r}')
+                if style == 'split':
+                    check(got['legend'] == ['A', 'B', 'C'], f'{where}: legend letters {got["legend"]}')
+                # A, B and C stay apart: distinct fills (the letter is the non-colour cue)
+                fills = {}
+                for m in got['marks']:
+                    fills.setdefault((m['cls'] or '?')[0], m['fill'])
+                check(len(set(fills.values())) == len(fills), f'{where}: class fills not distinct {fills}')
+    check(not bad, f'{len(bad)} contrast problems: {bad[:6]}')
+    # an author's colours are used exactly as set (fill and outline as before this round)
+    over = {'aColor': {'solid': {'color': '#6b4fbb'}}, 'bColor': {'solid': {'color': '#c9b8ff'}}, 'cColor': {'solid': {'color': '#efeaff'}}}
+    mount(rig, DEPOTS, abc_objects('twin', abcSettings=over), 'light', (720, 400))
+    got = rig.page.evaluate(COLOURS_JS)
+    want = {'A': ('rgb(107, 79, 187)', OVERRIDE_OUTLINES['A']), 'B': ('rgb(201, 184, 255)', OVERRIDE_OUTLINES['B']), 'C': ('rgb(239, 234, 255)', OVERRIDE_OUTLINES['C'])}
+    have = {m['cls']: (m['fill'], m['outline']) for m in got['marks']}
+    check(have == want, f'author colours changed: {have} vs {want}')
+    # high contrast: system colours only, as before this round
+    mount(rig, DEPOTS, abc_objects('rows'), 'hc', (720, 400))
+    got = rig.page.evaluate(COLOURS_JS)
+    hc = {(m['fill'], m['outline'], m['track']) for m in got['marks']}
+    check(hc == HC_ROWS, f'high contrast mark colours {sorted(hc)} vs {sorted(HC_ROWS)}')
+    return f'{n} renders; worst ratios ' + ', '.join(f'{k} {v:.2f}' for k, v in sorted(worst.items())) + '; overrides and high contrast unchanged'
+
+
+# Measured at d138ae0 (before this round) and held: an author's colour keeps its outline mix(fill, black, 0.25);
+# high contrast Rows marks are the system foreground on the system background.
+OVERRIDE_OUTLINES = {'A': 'rgb(80, 59, 140)', 'B': 'rgb(151, 138, 191)', 'C': 'rgb(179, 176, 191)'}
+HC_ROWS = {('rgb(255, 255, 255)', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)'), ('rgb(0, 0, 0)', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)')}
 
 
 def main():
