@@ -7,35 +7,13 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
-cd "$REPO"
-export TB_OUT="${TB_OUT:-/tmp/tb-abc-harness}"
-[ -z "$(git status --porcelain -- src stringResources)" ] || { echo "REFUSE: src or stringResources is not clean"; exit 2; }
+MUT_LABEL=FIX2
+MUT_RUNNER="$HERE/fix2_tests.py"
+MUT_CLEAN="src style stringResources capabilities.json tests"
+MUT_STRICT=1
 ONLY=" $* "
-fail=0; caught=0; total=0
-mutate() {  # name file anchor replacement cases-that-must-fail
-  local name="$1" file="$2" anchor="$3" replacement="$4" cases="$5"
-  [ "$ONLY" = "  " ] || [[ "$ONLY" == *" $name "* ]] || return 0
-  total=$((total + 1))
-  local n; n=$(python3 -c 'import sys; print(open(sys.argv[1]).read().count(sys.argv[2]))' "$file" "$anchor")
-  if [ "$n" != "1" ]; then echo "MUTATION $name: anchor matched $n times (need exactly 1)"; fail=1; return; fi
-  python3 - "$file" "$anchor" "$replacement" <<'PY'
-import sys
-p, a, r = sys.argv[1:4]
-s = open(p).read()
-assert s.count(a) == 1
-open(p, 'w').write(s.replace(a, r))
-PY
-  node "$HERE/build.cjs" > "$TB_OUT/fix2-mutation-build.log" 2>&1 || { echo "MUTATION $name: build failed"; cat "$TB_OUT/fix2-mutation-build.log"; }
-  out=$(python3 "$HERE/fix2_tests.py" --only "$cases" 2>&1); rc=$?
-  git checkout -- "$file"
-  failed=$(echo "$out" | sed -n 's/^FAIL \(G[0-9]*\) .*/\1/p' | paste -sd, -)
-  echo "MUTATION $name: $(echo "$out" | tail -1) -> failed [${failed}] (exit $rc)"
-  for c in ${cases//,/ }; do
-    echo "$out" | grep -q "^FAIL $c " || { echo "MUTATION $name: named case $c did NOT fail"; fail=1; }
-  done
-  if [ "$rc" -eq 0 ]; then echo "MUTATION $name: CASES CANNOT SEE THIS DEFECT"; fail=1; else caught=$((caught + 1)); fi
-  [ -z "$(git status --porcelain -- src stringResources)" ] || { echo "MUTATION $name: tree not clean after revert"; fail=1; }
-}
+# shellcheck source=tests/mutate_lib.sh
+. "$HERE/mutate_lib.sh"
 V=src/visual.ts; A=src/abc.ts; RR=src/abcRenderers.ts
 # G01: blank exclusion runs before negative detection again (Bad [-5, null] is excluded, Good is classed)
 mutate blank-before-negative $A "        if (rowNegative) { negative++; continue; }" "        if (readings.some(r => r === null)) { excluded++; continue; } if (rowNegative) { negative++; continue; }" G01
@@ -80,8 +58,4 @@ mutate no-key-cache $V '                keys.set(index, key);' '                
 mutate mark-keys-per-draw $V '        this.abcMarkKeys.set(node, mark.members.map(keyOfIndex));' '        this.abcMarkKeys.set(node, selectionOf().map(id => String((id as ISelectionId & { getKey?: () => string }).getKey?.() ?? "")));' G05
 # G05: the overflow redraw runs even when it would repeat the same layout
 mutate redundant-redraw $V '                if (bar !== drawnBar) over = draw(applied, shed, limit, bar);' '                over = draw(applied, shed, limit, bar);' G05
-# leave the bundle matching the (restored) source
-node "$HERE/build.cjs" > /dev/null 2>&1
-[ -z "$(git status --porcelain -- src stringResources)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
-echo "FIX2 MUTATIONS: $caught/$total caught"
-exit $fail
+mutate_finish

@@ -7,38 +7,13 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
-cd "$REPO"
-export TB_OUT="${TB_OUT:-/tmp/tb-abc-harness}"
-[ -z "$(git status --porcelain -- src)" ] || { echo "REFUSE: src is not clean"; exit 2; }
-fail=0
-mutate() {  # name file anchor replacement cases-that-must-fail
-  local name="$1" file="$2" anchor="$3" replacement="$4" cases="$5"
-  local n; n=$(python3 -c 'import sys; print(open(sys.argv[1]).read().count(sys.argv[2]))' "$file" "$anchor")
-  if [ "$n" != "1" ]; then echo "MUTATION $name: anchor matched $n times (need exactly 1)"; fail=1; return; fi
-  python3 - "$file" "$anchor" "$replacement" <<'PY'
-import sys
-p, a, r = sys.argv[1:4]
-s = open(p).read()
-assert s.count(a) == 1
-open(p, 'w').write(s.replace(a, r))
-PY
-  # optional second patch in the same run (ALSO_FILE/ALSO_ANCHOR/ALSO_REPL), e.g. the test reference
-  if [ -n "${ALSO_FILE:-}" ]; then
-    python3 -c 'import sys
-p, a, r = sys.argv[1:4]
-s = open(p).read()
-assert s.count(a) == 1, "ALSO anchor matched %d times" % s.count(a)
-open(p, "w").write(s.replace(a, r))' "$ALSO_FILE" "$ALSO_ANCHOR" "$ALSO_REPL"
-  fi
-  node "$HERE/build.cjs" > "$TB_OUT/mutation-build.log" 2>&1 || { echo "MUTATION $name: build failed"; cat "$TB_OUT/mutation-build.log"; }
-  out=$(python3 "$HERE/abc_tests.py" --only "$cases" 2>&1); rc=$?
-  git checkout -- "$file"
-  if [ -n "${ALSO_FILE:-}" ]; then git checkout -- "$ALSO_FILE"; fi
-  failed=$(echo "$out" | sed -n 's/^FAIL \([A-Z][0-9]*\) .*/\1/p' | paste -sd, -)
-  echo "MUTATION $name: $(echo "$out" | tail -1) -> failed [${failed}] (exit $rc)"
-  if [ "$rc" -eq 0 ]; then echo "MUTATION $name: CASES CANNOT SEE THIS DEFECT"; fail=1; fi
-  [ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] || { echo "MUTATION $name: tree not clean after revert"; fail=1; }
-}
+MUT_LABEL=ABC
+MUT_RUNNER="$HERE/abc_tests.py"
+MUT_CLEAN="src style stringResources capabilities.json tests"
+MUT_STRICT=0
+ONLY=" $* "
+# shellcheck source=tests/mutate_lib.sh
+. "$HERE/mutate_lib.sh"
 # 1. before rule: an item that STARTS exactly at the A cutoff would join A ([80,15,5] -> A gets r0 and r1)
 mutate before-rule src/abc.ts 'cls = compareShareToCut(sumBefore, scaledTotal, settings.aCut) < 0 ? "A"' 'cls = compareShareToCut(sumBefore, scaledTotal, settings.aCut) <= 0 ? "A"' B07,B12,S04,C01
 # 2. fold drops its first member (an "N more" row that selects one row fewer than it says)
@@ -128,7 +103,4 @@ mutate segment-null-as-zero src/abc.ts 'if (readings.some(r => r === null)) { ex
 mutate measure-role-name src/abc.ts 'measureName: totals[0].source.displayName ?? "", source: "total" };' 'measureName: "totalValue", source: "total" };' B04,R06
 # 36. the narrow-card squeeze is gone: Split scrolls at 176x456 again
 mutate split-no-squeeze src/abcRenderers.ts 'if (box.height > 0 && root.getBoundingClientRect().height > box.height && (barMin > barFloor || gapMin > gapFloor)) {' 'if (false) {' R07
-# leave the bundle matching the (restored) source
-node "$HERE/build.cjs" > /dev/null 2>&1
-[ -z "$(git status --porcelain -- src)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
-exit $fail
+mutate_finish

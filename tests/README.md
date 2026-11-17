@@ -79,6 +79,13 @@ a classic scrollbar), so S05, S15, C04 and X05 mount their 500-row cases on a ta
 | Script | What it proves |
 | --- | --- |
 | `python3 tests/fix4_tests.py [--only H01]` | H01 504 renders (6 sizes x title on/off x padding default/0/16/32 x light/dark/HC, Chrome with real scrollbars): no half-drawn text, row or mark, no vertical scroll. H02 every class and category stays reachable by tooltip, accessible name and Tab. |
+| `bash tests/fix4_mutations.sh` | The fix round 4 defects (shed disabled, a 1 px tolerance, folds dropped, ...): the named H cases must fail. |
+| `bash tests/mutation_selftest.sh` | One injected example per runner path: dead anchor, tsc type error, build failure, checker exception, unknown case (each a HARNESS ERROR), a real defect (CAUGHT), a no-op (SURVIVED). |
+
+All five mutation suites source `tests/mutate_lib.sh`. A mutant is caught only by a named case's FAIL line
+whose detail is an assertion; a dead anchor, a `tsc --noEmit` failure (build.cjs emits through type
+errors), a non-zero build exit, an unknown case or a checker exception is a HARNESS ERROR, counted apart
+(the suite exits 2). Each suite ends `<LABEL> MUTATIONS: caught X, survived Y, harness errors Z (of N)`.
 
 ## Content padding (Phase 2)
 

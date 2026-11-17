@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+# Can the fix round 4 cases (tests/fix4_tests.py) fail? Each mutation re-introduces what a fix-round-4 item
+# removed; the named cases must FAIL (an assertion, not a checker exception) while it is in place. Uses the
+# shared runner tests/mutate_lib.sh: a dead anchor, a tsc or build failure, an unknown case or a checker
+# exception is a HARNESS ERROR (exit 2), never a kill.
+#   bash tests/fix4_mutations.sh [name ...]
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO="$(cd "$HERE/.." && pwd)"
+MUT_LABEL=FIX4
+MUT_RUNNER="$HERE/fix4_tests.py"
+MUT_CLEAN="src style stringResources capabilities.json tests"
+MUT_STRICT=1
+ONLY=" $* "
+# shellcheck source=tests/mutate_lib.sh
+. "$HERE/mutate_lib.sh"
+V=src/visual.ts; RR=src/abcRenderers.ts
+# item 1: the height shed disabled (Rows keeps every author row, Twin and Split stop at their chrome levels)
+ALSO_FILE=$V ALSO_ANCHOR='            while (over && shed < maxShed) over = draw(applied, ++shed, limit);
+            // The caption comes back' ALSO_REPL='            // The caption comes back' \
+mutate shed-disabled $V 'if (over && style === "rows") {' 'if (false) {' H01,H02
+# item 1: one pixel of overflow is taken as fitting again (a classic scrollbar shows for it)
+mutate overflow-tolerance $V '            return body.scrollHeight > body.clientHeight;' '            return body.scrollHeight > body.clientHeight + 1;' H01
+# item 1: the "N more" folds drop once Rows lowers its rows (categories past the shown rows unreachable)
+mutate folds-dropped $V 'renderClassRows(body, model, foldRows(model.rows, limit), palette, host, box)' 'renderClassRows(body, model, foldRows(model.rows, limit).filter(e => limit >= settings.rowLimit || e.kind === "item"), palette, host, box)' H01,H02
+mutate_finish

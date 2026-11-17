@@ -7,35 +7,13 @@
 set -u
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO="$(cd "$HERE/.." && pwd)"
-cd "$REPO"
-export TB_OUT="${TB_OUT:-/tmp/tb-abc-harness}"
-[ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] || { echo "REFUSE: src or the reference is not clean"; exit 2; }
+MUT_LABEL=FIX1
+MUT_RUNNER="$HERE/fix1_tests.py"
+MUT_CLEAN="src style stringResources capabilities.json tests"
+MUT_STRICT=1
 ONLY=" $* "
-fail=0; caught=0; total=0
-mutate() {  # name file anchor replacement cases-that-must-fail
-  local name="$1" file="$2" anchor="$3" replacement="$4" cases="$5"
-  [ "$ONLY" = "  " ] || [[ "$ONLY" == *" $name "* ]] || return 0
-  total=$((total + 1))
-  local n; n=$(python3 -c 'import sys; print(open(sys.argv[1]).read().count(sys.argv[2]))' "$file" "$anchor")
-  if [ "$n" != "1" ]; then echo "MUTATION $name: anchor matched $n times (need exactly 1)"; fail=1; return; fi
-  python3 - "$file" "$anchor" "$replacement" <<'PY'
-import sys
-p, a, r = sys.argv[1:4]
-s = open(p).read()
-assert s.count(a) == 1
-open(p, 'w').write(s.replace(a, r))
-PY
-  node "$HERE/build.cjs" > "$TB_OUT/fix1-mutation-build.log" 2>&1 || { echo "MUTATION $name: build failed"; cat "$TB_OUT/fix1-mutation-build.log"; }
-  out=$(python3 "$HERE/fix1_tests.py" --only "$cases" 2>&1); rc=$?
-  git checkout -- "$file"
-  failed=$(echo "$out" | sed -n 's/^FAIL \(Q[0-9]*\) .*/\1/p' | paste -sd, -)
-  echo "MUTATION $name: $(echo "$out" | tail -1) -> failed [${failed}] (exit $rc)"
-  for c in ${cases//,/ }; do
-    echo "$out" | grep -q "^FAIL $c " || { echo "MUTATION $name: named case $c did NOT fail"; fail=1; }
-  done
-  if [ "$rc" -eq 0 ]; then echo "MUTATION $name: CASES CANNOT SEE THIS DEFECT"; fail=1; else caught=$((caught + 1)); fi
-  [ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] || { echo "MUTATION $name: tree not clean after revert"; fail=1; }
-}
+# shellcheck source=tests/mutate_lib.sh
+. "$HERE/mutate_lib.sh"
 V=src/visual.ts; A=src/abc.ts; RR=src/abcRenderers.ts; P=src/padding.ts
 # reference: readings as binary doubles again (5/363 disagreements with production in the review)
 mutate ref-binary tests/abc_reference.py "return Fraction(v) if isinstance(v, int) else Fraction(repr(float(v)))" "return Fraction(v)" Q12,Q13
@@ -80,8 +58,4 @@ mutate no-pad-yield $V "if (keeps(atPad)) {" "if (atPad || true) {" Q03
 mutate ytitle-margin $V "margin.left = Math.min(width / 2, Math.max(margin.left, Math.ceil(baseline + descent + 2)));" "" Q04
 # F4: the Y title baseline is today's again (glyphs off the card at large fonts)
 mutate ytitle-baseline $V ".attr(\"y\", this.yTitleBaseline ?? 12 + Math.max(0, -this.legacyPadDx))" ".attr(\"y\", 12 + Math.max(0, -this.legacyPadDx))" Q04
-# leave the bundle matching the (restored) source
-node "$HERE/build.cjs" > /dev/null 2>&1
-[ -z "$(git status --porcelain -- src tests/abc_reference.py)" ] && echo "tree clean after mutations" || { echo "TREE DIRTY"; fail=1; }
-echo "FIX1 MUTATIONS: $caught/$total caught"
-exit $fail
+mutate_finish
