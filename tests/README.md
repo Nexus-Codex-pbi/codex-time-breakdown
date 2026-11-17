@@ -90,6 +90,7 @@ errors), a non-zero build exit, an unknown case or a checker exception is a HARN
 H03: default class marks carry a 1 px outline stepped toward the ink only as far as 3:1 against the card
 and the track, and the track steps to 1.3:1 against the card (light, dark, background fill on and off).
 An author's colours and high contrast are unchanged.
+H04: a Split or Twin class mark with one member selected is shown selected, not dimmed.
 
 ## Content padding (Phase 2)
 

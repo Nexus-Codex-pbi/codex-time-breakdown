@@ -12,6 +12,7 @@
               >= 1.3:1 against the surface, light and dark, background fill on and off; A, B, C distinct
               without colour (letter chip); an author's class colours untouched, fill and outline (the class
               colours have no fx rule, so no conditional colour reaches abcPalette); high contrast unchanged
+  H04 item 4  Split / Twin class mark of a PARTLY selected class is not dimmed (members.some, not every)
 
   python3 tests/fix4_tests.py [--only H01] [--json OUT]
 Rendered with Chrome's scrollbars ON (Playwright's default --hide-scrollbars removed), so a classic
@@ -395,6 +396,30 @@ def h03(rig):
 # high contrast Rows marks are the system foreground on the system background.
 OVERRIDE_OUTLINES = {'A': 'rgb(80, 59, 140)', 'B': 'rgb(151, 138, 191)', 'C': 'rgb(179, 176, 191)'}
 HC_ROWS = {('rgb(255, 255, 255)', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)'), ('rgb(0, 0, 0)', 'rgb(255, 255, 255)', 'rgb(0, 0, 0)')}
+
+
+# ─── H04 item 4: a partly selected class mark is not dimmed ─────────
+
+@case('H04', 'Split / Twin class mark of a partly selected class is not dimmed; an unselected class is')
+def h04(rig):
+    out = []
+    model = at.ref_model(DEPOTS)
+    a_members = [r['index'] for r in model['rows'] if r['cls'] == 'A']
+    check(len(a_members) >= 2, f'fixture precondition: class A has {len(a_members)} members')
+    for style in ('split', 'twin'):
+        # select ONE member of class A (as a Rows item click or another visual's cross-filter would)
+        p = mount(rig, DEPOTS, abc_objects(style), 'light', (720, 400))
+        rig.page.evaluate("""(i) => { const inst = TBH.instances.host;
+            const id = inst.host.createSelectionIdBuilder().withCategory(inst.options.dataViews[0].categorical.categories[0], i).createSelectionId();
+            return inst.host.createSelectionManager().select([id], false).then(ids => { inst.visual.applySelection(ids); }); }""", a_members[0])
+        st = rig.page.evaluate("""() => Array.from(document.querySelectorAll('.tb-abc-mark')).filter(e => e.dataset.abcKind === 'class')
+            .map(e => ({ cls: e.dataset.abcClass, opacity: e.style.opacity, pressed: e.getAttribute('aria-pressed') }))""")
+        a = [m for m in st if m['cls'] == 'A']
+        others = [m for m in st if m['cls'] != 'A']
+        check(a and all(m['opacity'] == '' and m['pressed'] == 'true' for m in a), f'{style}: class A marks with one of {len(a_members)} members selected: {a}')
+        check(others and all(m['opacity'] == '0.35' and m['pressed'] == 'false' for m in others), f'{style}: unselected class marks {others}')
+        out.append(f'{style}: {len(a)} class A marks full opacity and pressed, {len(others)} B/C marks dimmed')
+    return '; '.join(out)
 
 
 def main():

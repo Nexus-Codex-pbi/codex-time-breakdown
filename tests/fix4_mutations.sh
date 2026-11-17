@@ -27,4 +27,6 @@ mutate folds-dropped $V 'renderClassRows(body, model, foldRows(model.rows, limit
 mutate outline-not-reached $V 'c => contrastRatio(c, surface) >= 3 && contrastRatio(c, track) >= 3),' '() => true),' H03
 # item 3: the track is no longer strengthened to 1.3:1 against the card
 mutate track-not-reached $V 'c => contrastRatio(c, surface) >= 1.3);' '() => true);' H03
+# item 4: a class mark counts as selected only when EVERY member is (a partly selected class stays dimmed)
+mutate group-select-every $V 'const selected = members.some(key => keys.has(key));' 'const selected = members.every(key => keys.has(key));' H04
 mutate_finish
