@@ -82,7 +82,7 @@ mutate fold-empty-at-1 src/abc.ts 'const limit = Math.max(0, Math.floor(rowLimit
 mutate cut-ulps-40 src/abc.ts 'export const ABC_CUT_ULPS = 16;' 'export const ABC_CUT_ULPS = 40;' X06
 # --- Codex re-review round 5 (tests only): Z1, Z2 ---
 # 28. Z1: every production fold value sum is 0 (S07 must check production, not the reference)
-mutate fold-valuesum-zero src/abc.ts 'cls, count: members.length, valueSum: Number.isFinite(rawSum) ? rawSum : null, share,' 'cls, count: members.length, valueSum: 0, share,' S07
+mutate fold-valuesum-zero src/abc.ts 'cls, count: members.length, valueSum: rawAmount(members.map(m => m.value)), share,' 'cls, count: members.length, valueSum: 0, share,' S07
 # 29. Z1: production folding drops the C fold (the reference keeps it)
 mutate fold-drop-c src/abc.ts 'if (members.length === 0) continue;' 'if (members.length === 0 || cls === "C") continue;' S05,S07
 # 30. Z1: production AND the reference drop the C fold (S05's hard-coded literal must still see it)
