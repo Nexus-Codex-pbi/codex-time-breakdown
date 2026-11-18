@@ -25,6 +25,7 @@ scrollbar that takes width or a body that scrolls shows up as it would in Power 
 """
 import argparse
 import json
+import os
 import sys
 import time
 from pathlib import Path
@@ -153,9 +154,17 @@ def name_of(fx, style, size, theme, title, pad):
     return f"{fx}_{style}_{size[0]}x{size[1]}_{theme}_{'T' if title else 'noT'}_{'def' if pad is None else pad[0]}"
 
 
-def scan_jobs(jobs, workers=6):
-    """Render and SCAN each (rows, fx, style, size, theme, title, pad) job in `workers` processes, each with
-    its own Chrome (scrollbars on). Returns [(name, scan or {'error': text}, page errors)] in job order."""
+def worker_count():
+    """Render worker processes (each its own Chrome, beside the runner's own): TB_WORKERS, default 6. On a loaded
+    shared machine run TB_WORKERS=1 (two Chrome instances in all)."""
+    return max(1, int(os.environ.get('TB_WORKERS', '6')))
+
+
+def scan_jobs(jobs, workers=None):
+    """Render and SCAN each (rows, fx, style, size, theme, title, pad) job in `workers` processes (default
+    worker_count()), each with its own Chrome (scrollbars on). Returns [(name, scan or {'error': text}, page errors)]
+    in job order."""
+    workers = workers or worker_count()
     from multiprocessing import get_context
     chunks = [jobs[i::workers] for i in range(workers)]
     with get_context('spawn').Pool(workers) as pool:

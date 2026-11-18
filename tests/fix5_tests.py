@@ -140,7 +140,7 @@ def _short_strings():
 def k01(rig):
     from multiprocessing import get_context
     jobs = list(enumerate(state_jobs()))
-    workers = 6
+    workers = f4.worker_count()
     chunks = [jobs[i::workers] for i in range(workers)]
     with get_context('spawn').Pool(workers) as pool:
         parts = pool.map(_state_chunk, [c for c in chunks if c])
