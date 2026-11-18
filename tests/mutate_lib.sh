@@ -8,6 +8,13 @@
 #   a non-zero build exit
 #   a named case that printed no PASS/FAIL line (unknown case name, or the runner died)
 #   a named case whose FAIL detail is a checker exception ("ERROR: ...")
+#   fix round 5 (item 3; Codex: a FAIL line followed by a failing sub-tool was counted as a kill) - a harness failure
+#   takes precedence over every assertion failure in the same run:
+#     a Python traceback or an exception line ("RuntimeError: ...", "subprocess.CalledProcessError: ...") anywhere in
+#       the runner's output, outside the PASS/FAIL lines (a sub-tool or the runner died after the case printed)
+#     a named case with more than one PASS/FAIL line (duplicate or conflicting results)
+#     no completion record: the runner's last line must be "<LABEL> CASES: p/n passed", once, with n and p equal to
+#       the PASS/FAIL lines it printed, and its exit status must agree (0 when p == n, else 1)
 # Otherwise the mutant SURVIVED (with MUT_STRICT=1, also when any named case passed).
 # tests/mutation_selftest.sh proves each harness-error path with an injected example.
 #
@@ -75,12 +82,37 @@ mutate() {  # name file anchor replacement cases-that-must-fail
 import sys
 cases = [c for c in sys.argv[1].split(",") if c]
 strict = sys.argv[2] == "1"
+rc = int(sys.argv[3])
+import re
 lines = sys.stdin.read().splitlines()
 failed, passed, errors = [], [], []
+results = [l for l in lines if re.match(r"(PASS|FAIL) \S+ ", l)]
+other = [l for l in lines if l not in results]
+crash = [l for l in other if l.startswith("Traceback (most recent call last)")
+         or re.match(r"^\s*([A-Za-z_][\w.]*)?(Error|Exception|Interrupt|Exit)(\b|:)", l)
+         or re.match(r"^[A-Za-z_][\w.]*(Error|Exception): ", l.strip())]
+if crash:
+    errors.append("harness failure in the run: " + crash[-1].strip()[:160])
+done = [l for l in lines if re.fullmatch(r"[A-Z0-9_]+ CASES: \d+/\d+ passed( .*)?", l)]
+if len(done) != 1:
+    errors.append(f"no single completion record ({len(done)} CASES lines)")
+else:
+    p, n = map(int, re.search(r"(\d+)/(\d+)", done[0]).groups())
+    tail = [l for l in lines if l.strip()]
+    if tail[-1] != done[0]:
+        errors.append("output continues after the completion record: " + tail[-1][:120])
+    np_ = sum(l.startswith("PASS ") for l in results)
+    if n != len(results) or p != np_:
+        errors.append(f"completion record {p}/{n} disagrees with {np_}/{len(results)} PASS/FAIL lines")
+    if rc != (0 if p == n else 1):
+        errors.append(f"exit status {rc} disagrees with the completion record {p}/{n}")
 for c in cases:
-    hit = [l for l in lines if l.startswith(f"PASS {c} ") or l.startswith(f"FAIL {c} ")]
+    hit = [l for l in results if l.startswith(f"PASS {c} ") or l.startswith(f"FAIL {c} ")]
     if not hit:
         errors.append(f"{c}: no PASS/FAIL line (unknown case or runner died)")
+        continue
+    if len(hit) > 1:
+        errors.append(f"{c}: {len(hit)} PASS/FAIL lines (duplicate or conflicting results)")
         continue
     l = hit[0]
     if l.startswith("PASS "):
@@ -100,7 +132,7 @@ elif failed and not (strict and passed):
     print("CAUGHT|failed [" + fl + "]" + (", passed [" + pl + "]" if passed else ""))
 else:
     print("SURVIVED|failed [" + fl + "], passed [" + pl + "]")
-' "$cases" "$MUT_STRICT")
+' "$cases" "$MUT_STRICT" "$rc")
   local kind="${verdict%%|*}" text="${verdict#*|}"
   local head; head=$(printf '%s\n' "$out" | tail -1 | cut -c1-120)
   case "$kind" in
