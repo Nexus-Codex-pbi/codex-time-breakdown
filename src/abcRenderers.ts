@@ -93,44 +93,45 @@ export const ABC_MAX_SHED: Record<string, number> = { split: 7, rows: 4, twin: 7
 
 // ─── formatting ─────────────────────────────────────────────────────
 
-/** Share as a percentage with one decimal that never rounds a partial share to 100% or a non-zero share to 0%. */
+/** Share as a percentage with one decimal that never rounds a partial share to 100% or a non-zero share to 0%.
+ *  Fix round 5 (item 2): a share that would read 0.0 or 100.0 reads as the bound it is ("<0.1%", ">99.9%"), never
+ *  as a measured 0.1 or 99.9. */
 export function pct(share: number): string {
     if (!(share > 0)) return "0%";
     if (share >= 1) return "100%";
     const text = (share * 100).toFixed(1);
-    if (text === "100.0") return "99.9%";
+    if (text === "100.0") return ">99.9%";
     if (text === "0.0") return "<0.1%";
     return `${text}%`;
 }
 
 /** A SET of shares that make up one whole (the three classes of one bar, the rows of one view)
- *  as one-decimal percentages whose displayed values total exactly 100.0 (review F5: rounding
- *  each share alone showed 36.4 + 36.4 + 27.3 = 100.1). Largest remainder in tenths of a
- *  percent: every share takes its floor, then the tenths still missing go to the largest
- *  remainders; equal remainders go to the EARLIER share (class A before B before C, a higher
- *  ranked row before a lower one). As pct() promises, a non-zero share never reads 0% (it
- *  takes at least 0.1, from the share showing the most) and a partial share never reads 100%.
- *  Geometry never reads these: bars and tracks keep the exact shares. */
+ *  as one-decimal percentages (review F5: rounding each share alone showed 36.4 + 36.4 + 27.3 = 100.1).
+ *  Largest remainder in tenths of a percent: every share takes its floor, then the tenths still missing go to the
+ *  largest remainders; equal remainders go to the EARLIER share (class A before B before C, a higher ranked row
+ *  before a lower one). Ordinary sets total exactly 100.0.
+ *  Fix round 5 (item 2): truthful bounds beat an exact displayed sum. A non-zero share under half a tenth (it would
+ *  read 0.0) reads "<0.1%" and takes no tenth, from the remainders or from a donor (it used to be handed 0.1 taken
+ *  from the largest share, so Main=1000000 / Tail=1 read 99.9% and 0.1%, true 99.9999% and 0.0001%); a partial
+ *  share that reaches 100.0 reads ">99.9%". Such a set no longer sums to 100.0 on screen; every figure in it is
+ *  true. Geometry never reads these: bars and tracks keep the exact shares. */
 export function pctSet(shares: number[]): string[] {
     const n = shares.length;
     const clean = shares.map(s => (s > 0 && Number.isFinite(s) ? s : 0));
     const sum = clean.reduce((a, b) => a + b, 0);
     if (!(sum > 0)) return clean.map(() => "0%");
     const raw = clean.map(s => (s / sum) * 1000);
+    // under half a tenth: shown as the bound "<0.1%", never handed a tenth
+    const tiny = raw.map((r, i) => clean[i] > 0 && r < 0.5);
     const units = raw.map(Math.floor);
     let missing = 1000 - units.reduce((a, b) => a + b, 0);
-    const order = raw.map((r, i) => i).sort((a, b) => (raw[b] - units[b]) - (raw[a] - units[a]) || a - b);
-    for (let k = 0; missing > 0 && k < n; k++, missing--) units[order[k]]++;
-    for (let i = 0; i < n; i++) {
-        if (clean[i] > 0 && units[i] === 0) {
-            let donor = -1;
-            for (let j = 0; j < n; j++) if (units[j] > 1 && (donor < 0 || units[j] > units[donor])) donor = j;
-            if (donor >= 0) { units[donor]--; units[i] = 1; }
-        }
-    }
+    const order = raw.map((r, i) => i).filter(i => !tiny[i])
+        .sort((a, b) => (raw[b] - units[b]) - (raw[a] - units[a]) || a - b);
+    for (let k = 0; missing > 0 && k < order.length; k++, missing--) units[order[k]]++;
     return units.map((u, i) => {
         if (clean[i] === 0) return "0%";
-        if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? "99.9%" : "100%";
+        if (tiny[i]) return "<0.1%";
+        if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? ">99.9%" : "100%";
         return `${(u / 10).toFixed(1)}%`;
     });
 }

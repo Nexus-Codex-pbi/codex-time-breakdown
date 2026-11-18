@@ -303,6 +303,16 @@ def k02(rig):
                     for tok in PCT_TOKEN.findall(str(v)):
                         check(tok not in ('99.9%', '0.1%'), f'{where}: tooltip {k} {v!r} shows a tiny share as a figure')
             seen.append(f'{fx}/{style} {sorted(set(tokens))}')
+    # the wider bound labels fit small cards too (nothing half drawn, nothing scrolls, real scrollbars)
+    small = 0
+    rows = [{'category': f'Site {i}', 'total': v} for i, v in enumerate(EXTREME['main-tail'])]
+    for style in ('twin', 'split', 'rows'):
+        for size in ((200, 150), (300, 200), (440, 300)):
+            for title in (True, False):
+                healthy(rig.mount(rows, f4.objects_for(style, title, None), vp=size, formats={'total': '0'}))
+                probs = f4.problems_of(rig.page.evaluate(f4.SCAN))
+                check(not probs, f'main-tail {style} {size[0]}x{size[1]} title {title}: {probs[:2]}')
+                small += 1
     # ordinary shares: one largest-remainder set per measure that sums to exactly 100.0, each share truthful
     values = [600, 250, 100, 50, 7, 3]
     rows = [{'category': f'Site {i}', 'total': v} for i, v in enumerate(values)]
@@ -321,7 +331,7 @@ def k02(rig):
     # the pure formatters, beside (never as) the oracle
     got = at.pure([{'fn': 'pct', 'args': [v]} for v in (0.999999, 0.0000004, 0.5)])
     check(got == ['>99.9%', '<0.1%', '50.0%'], f'pct {got}')
-    return f'{n} extreme renders truthful ({"; ".join(seen[:3])} ...); ordinary class shares {shares} sum 100.0'
+    return f'{n} extreme renders truthful, {small} small main-tail cards fit ({"; ".join(seen[:3])} ...); ordinary class shares {shares} sum 100.0'
 
 
 # ─── K05 item 5: displayed totals ────────────────────────────────────

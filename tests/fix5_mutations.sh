@@ -33,4 +33,12 @@ mutate class-amount-naive $A '        const rawSum = rawAmount(members.map(m => 
 mutate fold-amount-naive $A 'valueSum: rawAmount(members.map(m => m.value)), share,' 'valueSum: members.reduce((a, m) => a + m.value, 0), share,' K05
 # item 5: an amount past the number range reads Infinity instead of too large
 mutate amount-overflow-infinity $A '    return Number.isFinite(total) ? total : null;' '    return total;' K05
+# item 2: no share is treated as under half a tenth (Tail=1 beside Main=1000000 reads 0.0%)
+mutate tiny-never-a-bound $RR '    const tiny = raw.map((r, i) => clean[i] > 0 && r < 0.5);' '    const tiny = raw.map((r, i) => clean[i] > 0 && r < 0);' K02
+# item 2: the tenth handed back to a tiny share, taken from the largest (11bf1e3: 99.9% and 0.1%)
+mutate tiny-takes-a-tenth $RR '        if (tiny[i]) return "<0.1%";' '        if (tiny[i]) return "0.1%";' K02
+# item 2: a partial share of a set that reaches 100.0 reads a measured 99.9%
+mutate set-upper-bound-dropped $RR 'if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? ">99.9%" : "100%";' 'if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? "99.9%" : "100%";' K02
+# item 2: pct() (running share, fold interval) reads a measured 99.9% for a share that would read 100.0
+mutate pct-upper-bound-dropped $RR '    if (text === "100.0") return ">99.9%";' '    if (text === "100.0") return "99.9%";' K02
 mutate_finish

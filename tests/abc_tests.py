@@ -653,14 +653,15 @@ def b13(rig):
     check(sum(cl[c]['count'] for c in 'ABC') == m['itemCount'] == len(rows), 'counts do not add up')
     check(close(sum(cl[c]['itemShare'] for c in 'ABC'), 1, 1e-12) and close(sum(cl[c]['valueShare'] for c in 'ABC'), 1, 1e-12), 'shares do not add to 1')
     fmt = pure([{'fn': 'pct', 'args': [v]} for v in (0.99996, 0.0000004, 1, 0, 0.5, -0.1)])
-    check(fmt == ['99.9%', '<0.1%', '100%', '0%', '50.0%', '0%'], f'pct {fmt}')
+    # fix round 5 (item 2): a share that would read 100.0 reads as the bound it is (">99.9%"), not a measured 99.9
+    check(fmt == ['>99.9%', '<0.1%', '100%', '0%', '50.0%', '0%'], f'pct {fmt}')
     p = rig.mount(rows, abc_objects('split'), vp='wide')
     healthy(p)
     import re
     bases = [float(x) for x in rig.page.evaluate("() => Array.from(document.querySelectorAll('.tb-abc-seg')).map(e => parseFloat(e.style.flexBasis))")]
     # the style attribute keeps ~6 significant digits (82.3805%), so the sum is exact to 1e-3, not 1e-9
     check(len(bases) == 6 and close(sum(bases[:3]), 100, 1e-3) and close(sum(bases[3:]), 100, 1e-3), f'segment bases {bases}')
-    return f'counts {[cl[c]["count"] for c in "ABC"]} sum {m["itemCount"]}; both split bars sum to 100% (6 segments); pct(0.99996)=99.9%, pct(4e-7)=<0.1%'
+    return f'counts {[cl[c]["count"] for c in "ABC"]} sum {m["itemCount"]}; both split bars sum to 100% (6 segments); pct(0.99996)=>99.9%, pct(4e-7)=<0.1%'
 
 
 @case('B14', 'class click/Ctrl/Meta/keyboard select member arrays; context menu and tooltip data')
