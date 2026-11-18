@@ -253,6 +253,17 @@ class ExactSum {
     get value(): number { return this.sum + this.comp; }
 }
 
+/** Fix round 5 (item 5): an amount (overall, class or fold) as the compensated sum of its raw readings, so small
+ *  values beside a large one still count ([1e16] + eleven 1s is 10000000000000012, not 1e16). Readings are finite
+ *  and non-negative here; a sum past the number range (Infinity, or NaN from its compensation) is null, shown as
+ *  "too large", never Infinity. */
+export function rawAmount(values: number[]): number | null {
+    const sum = new ExactSum();
+    for (const v of values) sum.add(v);
+    const total = sum.value;
+    return Number.isFinite(total) ? total : null;
+}
+
 /** Ulps of the compared quantity inside which a running share and a cutoff count as equal. */
 export const ABC_CUT_ULPS = 16;
 
@@ -311,8 +322,7 @@ export function classifyAbc(
     const totalSum = new ExactSum();
     for (const v of scaled) totalSum.add(v);
     const scaledTotal = totalSum.value;
-    let rawTotal = 0;
-    for (const r of ranked) rawTotal += r.value;
+    const rawTotal = rawAmount(ranked.map(r => r.value));
 
     const out: AbcRankedRow[] = [];
     const running = new ExactSum();
@@ -334,14 +344,14 @@ export function classifyAbc(
     for (const cls of ABC_CLASSES) {
         const members = out.filter(r => r.cls === cls);
         const scaledSum = new ExactSum();
-        let rawSum = 0;
-        for (const m of members) { scaledSum.add(m.value / maxValue); rawSum += m.value; }
+        for (const m of members) scaledSum.add(m.value / maxValue);
+        const rawSum = rawAmount(members.map(m => m.value));
         const itemShare = members.length / out.length;
         const valueShare = scaledSum.value / scaledTotal;
         classes[cls] = {
             cls,
             count: members.length,
-            valueSum: Number.isFinite(rawSum) ? rawSum : null,
+            valueSum: rawSum,
             itemShare,
             valueShare,
             concentration: members.length > 0 ? valueShare / itemShare : null,
@@ -350,7 +360,7 @@ export function classifyAbc(
     }
     return {
         status: "ok", rows: out, classes, itemCount: out.length,
-        valueTotal: Number.isFinite(rawTotal) ? rawTotal : null, excluded, settings,
+        valueTotal: rawTotal, excluded, settings,
     };
 }
 
@@ -389,12 +399,12 @@ export function foldRows(rows: AbcRankedRow[], rowLimit: number): AbcViewRow[] {
     for (const cls of ABC_CLASSES) {
         const members = rest.filter(r => r.cls === cls);
         if (members.length === 0) continue;
-        let share = 0, rawSum = 0;
-        for (const m of members) { share += m.share; rawSum += m.value; }
+        let share = 0;
+        for (const m of members) share += m.share;
         view.push({
             kind: "fold",
             fold: {
-                cls, count: members.length, valueSum: Number.isFinite(rawSum) ? rawSum : null, share,
+                cls, count: members.length, valueSum: rawAmount(members.map(m => m.value)), share,
                 cumBefore: members[0].cumBefore, cumAfter: members[members.length - 1].cumAfter,
                 members: members.map(m => m.index),
             },

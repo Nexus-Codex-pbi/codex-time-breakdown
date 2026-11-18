@@ -25,4 +25,12 @@ mutate state-no-hover-text $V '                state.title = full;' '           
 mutate state-no-whole-lines $V '        if (settled === 3) {' '        if (settled === 4) {' K01
 # item 1: padding never yields for a state (only the short form is used)
 mutate state-padding-never-yields $V '        if (atPad > 0 && !samePadding(base, pad)) {' '        if (false) {' K01
+# item 5: the overall amount summed naively again ([1e16] + eleven 1s reads 1e16)
+mutate total-naive $A '    const rawTotal = rawAmount(ranked.map(r => r.value));' '    const rawTotal = ranked.reduce((a, r) => a + r.value, 0);' K05
+# item 5: class amounts summed naively again
+mutate class-amount-naive $A '        const rawSum = rawAmount(members.map(m => m.value));' '        const rawSum = members.reduce((a, m) => a + m.value, 0);' K05
+# item 5: fold amounts summed naively again
+mutate fold-amount-naive $A 'valueSum: rawAmount(members.map(m => m.value)), share,' 'valueSum: members.reduce((a, m) => a + m.value, 0), share,' K05
+# item 5: an amount past the number range reads Infinity instead of too large
+mutate amount-overflow-infinity $A '    return Number.isFinite(total) ? total : null;' '    return total;' K05
 mutate_finish

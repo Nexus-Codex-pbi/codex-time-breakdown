@@ -326,6 +326,12 @@ def k02(rig):
 
 # ─── K05 item 5: displayed totals ────────────────────────────────────
 
+def num(x):
+    """A number read back from abc_pure.cjs JSON as a float: JavaScript writes the shortest round-trip digits
+    (5e16 + 8 as 50000000000000010), which json.loads reads as an int that differs from the double it names."""
+    return None if x is None else float(x)
+
+
 def exact_sum(values):
     """The correctly rounded binary64 value of the exact sum (Fraction): the independent oracle."""
     s = sum(Fraction(v) for v in values)
@@ -349,17 +355,17 @@ def k05(rig):
         rows = [{'index': i, 'label': f'C{i}', 'value': v} for i, v in enumerate(values)]
         model, = at.pure([{'fn': 'classifyAbc', 'args': [rows, 0, dict(at.DEFAULTS)]}])
         want_total = exact_sum(values)
-        check(model['valueTotal'] == want_total, f'{fx}: overall total {model["valueTotal"]!r}, exact {want_total!r}')
+        check(num(model['valueTotal']) == want_total, f'{fx}: overall total {model["valueTotal"]!r}, exact {want_total!r}')
         for c in 'ABC':
             mem = model['classes'][c]['members']
             want = exact_sum([values[i] for i in mem]) if mem else 0
-            check(model['classes'][c]['valueSum'] == want, f'{fx}: class {c} amount {model["classes"][c]["valueSum"]!r}, exact {want!r}')
+            check(num(model['classes'][c]['valueSum']) == want, f'{fx}: class {c} amount {model["classes"][c]["valueSum"]!r}, exact {want!r}')
         view, = at.pure([{'fn': 'foldRows', 'args': [model['rows'], 1]}])
         for e in view:
             if e['kind'] == 'fold':
                 f = e['fold']
                 want = exact_sum([values[i] for i in f['members']])
-                check(f['valueSum'] == want, f'{fx}: fold {f["cls"]} amount {f["valueSum"]!r}, exact {want!r}')
+                check(num(f['valueSum']) == want, f'{fx}: fold {f["cls"]} amount {f["valueSum"]!r}, exact {want!r}')
         out.append(f'{fx} total {int(want_total)}')
     # overflow: finite inputs whose exact sum lies past the number range
     big = [1.7e308, 1.7e308]
@@ -367,7 +373,7 @@ def k05(rig):
     check(exact_sum(big) is None and model['valueTotal'] is None, f'overflow total {model["valueTotal"]!r} (exact sum overflows)')
     near = [1.7e308, 1e292, 1]
     model, = at.pure([{'fn': 'classifyAbc', 'args': [[{'index': i, 'label': 'x', 'value': v} for i, v in enumerate(near)], 0, dict(at.DEFAULTS)]}])
-    check(model['valueTotal'] == exact_sum(near), f'near-max total {model["valueTotal"]!r}, exact {exact_sum(near)!r}')
+    check(num(model['valueTotal']) == exact_sum(near), f'near-max total {model["valueTotal"]!r}, exact {exact_sum(near)!r}')
     # what the reader sees: the Twin footer and the class tooltips, plain number format
     values = TOTAL_FIXTURES['big-plus-ones']
     p = rig.mount([{'category': f'C{i}', 'total': v} for i, v in enumerate(values)], abc_objects('twin'), vp=(800, 500), formats={'total': '0'})
@@ -379,8 +385,12 @@ def k05(rig):
     p = rig.mount([{'category': f'C{i}', 'total': v} for i, v in enumerate(values)], abc_objects('twin'), vp=(800, 500), formats={'total': '0'})
     healthy(p)
     c_tip = [dict(items) for m, items in tooltips(rig, p['marks']) if m['data'].get('abcKind') == 'class' and m['data'].get('abcClass') == 'C']
-    want_c = f'{int(exact_sum([4e16, 1e16] + [1] * 11)):,}'
-    check(c_tip and c_tip[0][STR['Abc_Tip_Value']].startswith(want_c), f'class C tooltip value {c_tip[:1]}, exact {want_c}')
+    want_c = exact_sum([4e16, 1e16] + [1] * 11)
+    shown = re.match(r'([\d,]+)', c_tip[0][STR['Abc_Tip_Value']]) if c_tip else None
+    # past 2^53 the formatter writes the double's shortest digits (5e16 + 8 reads 50,000,000,000,000,010): the shown
+    # figure must name the correctly rounded exact sum's double (the naive sum, 5e16, names another)
+    check(shown and float(shown.group(1).replace(',', '')) == want_c, f'class C tooltip value {c_tip[:1]}, exact sum rounds to {int(want_c):,}')
+    want_c = shown.group(1)
     return '; '.join(out) + f'; visible footer {want_text}; class C tooltip {want_c}; overflow -> too large'
 
 
