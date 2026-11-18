@@ -68,12 +68,20 @@ def load_fixtures():
     return json.loads((HERE / 'fixtures.json').read_text())
 
 
+def standards_mode():
+    """TB_DOCTYPE=1: pages start with <!doctype html> (standards mode, CSS1Compat), as Power BI's visual
+    iframe does. Unset or 0: the original doctype-less page (quirks mode), which the legacy baselines
+    were rendered in, so the legacy control never changes with this switch (fix round 5, item 6)."""
+    return os.environ.get('TB_DOCTYPE', '0') == '1'
+
+
 def make_page(browser, width, height, bundle):
     context = browser.new_context(viewport={'width': width, 'height': height}, device_scale_factor=1, reduced_motion='reduce')
     page = context.new_page()
     errors = []
     page.on('pageerror', lambda e: errors.append(str(e)))
-    page.set_content('<html><head></head><body style="margin:0"></body></html>')
+    doctype = '<!doctype html>' if standards_mode() else ''
+    page.set_content(doctype + '<html><head></head><body style="margin:0"></body></html>')
     page.add_script_tag(path=str(bundle))
     page.add_script_tag(path=str(HERE / 'host.js'))
     page.add_script_tag(path=str(HERE / 'normalize.js'))

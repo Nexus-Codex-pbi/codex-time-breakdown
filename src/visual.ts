@@ -170,6 +170,8 @@ export class Visual implements IVisual {
     private abcMarkKeys: Map<HTMLElement, string[]> = new Map();
     // The notices of this render: full and short text (fix round 4, item 1: compactAbcNotices).
     private abcNoticeTexts: Array<{ line: HTMLElement; full: string; short: string }> = [];
+    // The explanatory state's short form of this render (fix round 5, item 1: fitAbcState).
+    private abcStateShort: HTMLElement | null = null;
     /** Removers for every listener bound to an ABC mark (released before each render). */
     private abcListeners: Array<() => void> = [];
 
@@ -1448,6 +1450,18 @@ export class Visual implements IVisual {
         const svgNode = this.svg.node() as SVGSVGElement;
         svgNode.parentNode.insertBefore(layer, svgNode.nextSibling);
         this.abcLayer = layer;
+        // The padding the content may yield to: the requested sides held at the defaults (review F3).
+        const base: Insets = {
+            top: Math.min(pad.top, ABC_PADDING_DEFAULTS.top), right: Math.min(pad.right, ABC_PADDING_DEFAULTS.right),
+            bottom: Math.min(pad.bottom, ABC_PADDING_DEFAULTS.bottom), left: Math.min(pad.left, ABC_PADDING_DEFAULTS.left),
+        };
+        // Fix round 5 (item 1): an explanatory state is fitted by the same available-height policy as the
+        // classes (padding yields first; then a short visible form; never centred past its box).
+        const showState = (message: string, short: string): void => {
+            this.renderAbcState(message, short, hc);
+            const applied = this.fitAbcState(layer, pad, base, setLayerPadding);
+            if (!samePadding(applied, pad)) placeTitle(applied);
+        };
 
         const binding: AbcBinding = bindAbc(dv?.categorical as any);
         if (binding.status !== "ok") {
@@ -1455,7 +1469,11 @@ export class Visual implements IVisual {
                 : binding.status === "multiCategory" ? this.t("Abc_State_MultiCategory")
                 : binding.status === "noMeasure" ? this.t("Abc_State_NoMeasure")
                 : this.t("Abc_State_MultiMeasure", this.t(`Abc_Role_${(binding as { role: string }).role}`));
-            this.renderAbcState(message, hc);
+            const short = binding.status === "noCategory" ? this.t("Abc_State_NoCategoryShort")
+                : binding.status === "multiCategory" ? this.t("Abc_State_MultiCategoryShort")
+                : binding.status === "noMeasure" ? this.t("Abc_State_NoMeasureShort")
+                : this.t("Abc_State_MultiMeasureShort", this.t(`Abc_Role_${(binding as { role: string }).role}`));
+            showState(message, short);
             return;
         }
 
@@ -1472,7 +1490,8 @@ export class Visual implements IVisual {
         const check = checkAbcSettings(settings);
         // rowLimit only governs Class-marked rows; a bad value never blanks the other styles.
         if (!check.ok && (check.problem === "cutoffs" || style === "rows")) {
-            this.renderAbcState(this.t(check.problem === "cutoffs" ? "Abc_State_Cutoffs" : "Abc_State_RowLimit"), hc);
+            showState(this.t(check.problem === "cutoffs" ? "Abc_State_Cutoffs" : "Abc_State_RowLimit"),
+                this.t(check.problem === "cutoffs" ? "Abc_State_CutoffsShort" : "Abc_State_RowLimitShort"));
             return;
         }
 
@@ -1514,8 +1533,8 @@ export class Visual implements IVisual {
             this.renderAbcNotices(binding, completeness, measureName, hc);
             const inputs = binding.negativeRoles
                 .map(role => this.abcInputLabel(binding.inputs.find(x => x.role === role) ?? { role, name: "" })).join(", ");
-            this.renderAbcState(binding.negative === 1 ? this.t("Abc_State_NegativeSegmentOne", inputs)
-                : this.t("Abc_State_NegativeSegment", this.abcCount(binding.negative), inputs), hc);
+            showState(binding.negative === 1 ? this.t("Abc_State_NegativeSegmentOne", inputs)
+                : this.t("Abc_State_NegativeSegment", this.abcCount(binding.negative), inputs), this.t("Abc_State_NegativeShort"));
             return;
         }
         const model = classifyAbc(binding.rows, binding.excluded, settings, keyOf);
@@ -1526,7 +1545,8 @@ export class Visual implements IVisual {
                 : model.status === "negative" ? (model.negatives === 1 ? this.t("Abc_State_NegativeOne", measureName)
                     : this.t("Abc_State_Negative", this.abcCount(model.negatives), measureName))
                 : (model.itemCount === 1 ? this.t("Abc_State_NoPositiveTotalOne") : this.t("Abc_State_NoPositiveTotal", this.abcCount(model.itemCount)));
-            this.renderAbcState(message, hc);
+            showState(message, this.t(model.status === "empty" ? "Abc_State_EmptyShort"
+                : model.status === "negative" ? "Abc_State_NegativeShort" : "Abc_State_NoPositiveTotalShort"));
             return;
         }
 
@@ -1710,11 +1730,7 @@ export class Visual implements IVisual {
         // content at the default (or smaller) sides is the reference; when the requested sides
         // change it (texts, roles, font sizes, shed level, row limit, or a scroll the reference
         // does not have), the extra padding is cut back by bisection to the largest fraction
-        // that keeps it. Padding never takes content away: it takes only spare room.
-        const base: Insets = {
-            top: Math.min(pad.top, ABC_PADDING_DEFAULTS.top), right: Math.min(pad.right, ABC_PADDING_DEFAULTS.right),
-            bottom: Math.min(pad.bottom, ABC_PADDING_DEFAULTS.bottom), left: Math.min(pad.left, ABC_PADDING_DEFAULTS.left),
-        };
+        // that keeps it. Padding never takes content away: it takes only spare room. (`base`: above.)
         let applied = pad;
         if (!samePadding(base, pad)) {
             // a body that already scrolls at the reference (a Rows list longer than the card)
@@ -1958,17 +1974,113 @@ export class Visual implements IVisual {
         });
     }
 
-    /** One centred explanatory state (binding, data or settings problem). */
-    private renderAbcState(message: string, hc: ReturnType<typeof applyHighContrast>): void {
+    /** One explanatory state (binding, data or settings problem): the full message, and the short form a card
+     *  too short for it shows (fix round 5, item 1: fitAbcState). Centred only while it fits its box. */
+    private renderAbcState(message: string, short: string, hc: ReturnType<typeof applyHighContrast>): void {
         const state = document.createElement("div");
         state.className = "tb-abc-state";
         state.setAttribute("role", "status");
+        const ink = hc.active ? this.highContrastForeground : mutedInk(this.adaptiveInk(), this.surfaceHex);
         const text = document.createElement("div");
         text.className = "tb-abc-state-text";
         text.textContent = message;
-        text.style.color = hc.active ? this.highContrastForeground : mutedInk(this.adaptiveInk(), this.surfaceHex);
+        text.style.color = ink;
         state.appendChild(text);
+        const brief = document.createElement("div");
+        brief.className = "tb-abc-state-short";
+        // the full message is read once, from the (then visually hidden) full text
+        brief.setAttribute("aria-hidden", "true");
+        brief.textContent = short;
+        brief.style.color = ink;
+        this.abcStateShort = brief;
         this.abcLayer.appendChild(state);
+    }
+
+    /**
+     * Fix round 5 (item 1): fit the explanatory state by the classes' available-height policy. Levels, lightest
+     * first: 0 the full message in its 20px inset; 1 the inset tightened (chrome); 2 the short message, the full one
+     * visually hidden (still the status text read aloud) and on hover, the notices in their short form. The level
+     * that fits at the padding held to the defaults is the reference; padding above the defaults yields (by
+     * bisection) only as far as needed to keep that level, as for the classes (review F3). Below every level the
+     * short message keeps only the whole lines that fit (none when not one fits): nothing is half drawn, nothing
+     * scrolls. Returns the padding applied.
+     */
+    private fitAbcState(layer: HTMLElement, pad: Insets, base: Insets, setLayerPadding: (applied: Insets) => void): Insets {
+        const state = layer.querySelector(".tb-abc-state") as HTMLElement;
+        const text = state.querySelector(".tb-abc-state-text") as HTMLElement;
+        const brief = this.abcStateShort;
+        const full = text.textContent;
+        let level = -1;
+        const setLevel = (next: number): void => {
+            if (next === level) return;
+            level = next;
+            state.classList.toggle("tb-abc-state-tight", next >= 1);
+            const shortForm = next >= 2;
+            text.classList.toggle("tb-abc-sr", shortForm);
+            if (shortForm) {
+                if (!brief.parentNode) state.appendChild(brief);
+                state.title = full;
+            } else {
+                brief.remove();
+                state.removeAttribute("title");
+            }
+            this.compactAbcNotices(shortForm);
+        };
+        const fits = (): boolean => {
+            if (layer.scrollHeight > layer.clientHeight) return false;
+            const box = state.getBoundingClientRect();
+            const shown = (level >= 2 ? brief : text).getBoundingClientRect();
+            return shown.top >= box.top - 0.5 && shown.bottom <= box.bottom + 0.5;
+        };
+        const levelAt = (applied: Insets): number => {
+            setLayerPadding(applied);
+            for (let l = 0; l <= 2; l++) {
+                setLevel(l);
+                if (fits()) return l;
+            }
+            return 3;
+        };
+        let applied = pad;
+        const atPad = levelAt(pad);
+        let settled = atPad;
+        if (atPad > 0 && !samePadding(base, pad)) {
+            const want = levelAt(base);
+            if (want !== atPad) {
+                const at = (t: number): Insets => ({
+                    top: Math.round(base.top + (pad.top - base.top) * t), right: Math.round(base.right + (pad.right - base.right) * t),
+                    bottom: Math.round(base.bottom + (pad.bottom - base.bottom) * t), left: Math.round(base.left + (pad.left - base.left) * t),
+                });
+                let lo = 0, hi = 1;
+                for (let i = 0; i < 7; i++) {
+                    const mid = (lo + hi) / 2;
+                    if (levelAt(at(mid)) === want) lo = mid; else hi = mid;
+                }
+                applied = at(lo);
+            }
+            settled = levelAt(applied);
+        }
+        if (settled === 3) {
+            // the short message at its last level: whole lines only. Short notices on a card this small are tucked
+            // away first (visually hidden, still read; their text joins the state's hover text): the state is the
+            // message the card exists to give.
+            setLevel(2);
+            const notices = layer.querySelector(".tb-abc-notices") as HTMLElement | null;
+            if (notices) {
+                notices.classList.add("tb-abc-sr");
+                state.title = `${this.abcNoticeTexts.map(n => n.full).join("\n")}\n${full}`;
+            }
+            const cs = getComputedStyle(state);
+            const room = state.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+            const line = parseFloat(getComputedStyle(brief).lineHeight) || 18;
+            const lines = Math.floor((room + 0.5) / line);
+            if (lines >= 1) {
+                brief.classList.add("tb-abc-state-clamp");
+                brief.style.setProperty("-webkit-line-clamp", String(lines));
+            } else {
+                brief.style.display = "none";
+            }
+        }
+        return applied;
     }
 
     public getFormattingModel(): powerbi.visuals.FormattingModel {

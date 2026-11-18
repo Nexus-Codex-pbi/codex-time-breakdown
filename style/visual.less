@@ -27,20 +27,36 @@
 
 .tb-abc-state {
     display: flex;
+    // Fix round 5 (item 1): centred only while the text fits; a taller text starts at the top (safe), so it
+    // never spills above the box into the title. visual.ts fitAbcState keeps it from spilling below.
     align-items: center;
+    align-items: safe center;
     justify-content: center;
+    justify-content: safe center;
     flex: 1;
     min-height: 0;
     padding: 20px;
     box-sizing: border-box;
     text-align: center;
 
-    .tb-abc-state-text {
+    &.tb-abc-state-tight {
+        padding: 2px 4px;
+    }
+
+    .tb-abc-state-text,
+    .tb-abc-state-short {
         font-size: 12px;
         line-height: 1.5;
         max-width: 300px;
         overflow-wrap: anywhere;
         text-wrap: balance;
+    }
+
+    // the last level: whole lines of the short form only (visual.ts sets -webkit-line-clamp)
+    .tb-abc-state-clamp {
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
     }
 }
 
