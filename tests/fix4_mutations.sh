@@ -30,5 +30,11 @@ mutate track-not-reached $V 'c => contrastRatio(c, surface) >= 1.3);' '() => tru
 # item 4: a class mark counts as selected only when EVERY member is (a partly selected class stays dimmed)
 mutate group-select-every $V 'const selected = members.some(key => keys.has(key));' 'const selected = members.every(key => keys.has(key));' H04
 # item 1: the notices never take their short form (a short card with notices scrolls again)
+# fix round 5 (item 4), Codex's two survivors at 11bf1e3: a fully transparent default track; a fully transparent
+# default outline (H03 read their RGB and ignored the alpha)
+mutate transparent-track $V '            track,
+            // Opaque' '            track: toRgba(track, 100),
+            // Opaque' H03
+mutate invisible-default-outline $V ': reach(mix(surface, pole, Math.min(1, tiers[k] + 0.18)), pole, c => contrastRatio(c, surface) >= 3 && contrastRatio(c, track) >= 3),' ': toRgba(reach(mix(surface, pole, Math.min(1, tiers[k] + 0.18)), pole, c => contrastRatio(c, surface) >= 3 && contrastRatio(c, track) >= 3), 100),' H03
 mutate notices-never-short $V '            if (over && notices === "full" && this.compactAbcNotices()) return fit(applied, "short");' '' H05
 mutate_finish

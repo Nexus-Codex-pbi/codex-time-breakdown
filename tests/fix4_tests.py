@@ -12,6 +12,8 @@
               >= 1.3:1 against the surface, light and dark, background fill on and off; A, B, C distinct
               without colour (letter chip); an author's class colours untouched, fill and outline (the class
               colours have no fx rule, so no conditional colour reaches abcPalette); high contrast unchanged
+              (fix round 5, item 4: every colour is measured as painted, composited through its background, its
+              alpha and its effective opacity, so a transparent track or outline measures 1:1)
   H04 item 4  Split / Twin class mark of a PARTLY selected class is not dimmed (members.some, not every)
   H05 item 1  the notices fit too (excluded categories; 30,000 rows, completeness unverified): nothing half
               drawn, no scroll; on a card too short for the full notices each warning stays visible as one
@@ -308,6 +310,14 @@ def contrast(a, b):
     return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
 
 
+def composite(top, bottom, opacity=1.0):
+    """Fix round 5 (item 4): the colour a reader sees, `top` (r, g, b[, a]) painted over the opaque `bottom` with its
+    own alpha times the element's effective opacity. Contrast is measured on composited colours only: a zero-alpha
+    track composites to its surface and measures 1:1 (H03 used to read the RGB and ignore the alpha)."""
+    a = (top[3] if len(top) > 3 else 1.0) * opacity
+    return tuple(top[i] * a + bottom[i] * (1 - a) for i in range(3))
+
+
 # surface per theme x background fill: off = the page behind (the visual's default, transparency 100),
 # on = an opaque card colour of the author's own (not the page)
 FILLS = {('light', 'off'): ('#ffffff', None), ('light', 'on'): ('#f4f5fa', '#f4f5fa'),
@@ -315,6 +325,8 @@ FILLS = {('light', 'off'): ('#ffffff', None), ('light', 'on'): ('#f4f5fa', '#f4f
 COLOURS_JS = r"""() => {
   const css = e => getComputedStyle(e);
   const shadow = e => { const m = (css(e).boxShadow || '').match(/rgba?\([^)]+\)/); return m ? m[0] : null; };
+  // effective opacity: the product of every ancestor's opacity up to the layer (fix round 5, item 4)
+  const opacity = e => { let o = 1; for (let x = e; x && !x.classList.contains('tb-abc-layer'); x = x.parentElement) o *= parseFloat(css(x).opacity); return o; };
   const markOf = { rows: '.tb-abc-own', twin: '.tb-abc-twin-track-value .tb-abc-twin-fill', split: '.tb-abc-seg' };
   const style = (document.querySelector('.tb-abc').className.match(/tb-abc-style-(\w+)/) || [])[1];
   const out = [];
@@ -324,6 +336,7 @@ COLOURS_JS = r"""() => {
     const chip = (style === 'split' ? null : mark.querySelector('.tb-abc-chip-letter'));
     out.push({ cls: mark.dataset.abcClass || (e.querySelector('.tb-abc-seg-label') || {}).textContent, fill: css(e).backgroundColor, outline: shadow(e),
                track: track ? css(track).backgroundColor : null, letter: chip ? chip.textContent : null,
+               opacity: opacity(e), trackOpacity: track ? opacity(track) : 1,
                label: (e.querySelector('.tb-abc-seg-label') || {}).textContent || null });
   });
   const legend = Array.from(document.querySelectorAll('.tb-abc-legend-item .tb-abc-chip-letter')).map(e => e.textContent);
@@ -353,16 +366,24 @@ def h03(rig):
                 check(got['marks'], f'{where}: no class marks found')
                 for m in got['marks']:
                     cls = (m['cls'] or '?')[0]
-                    fill_c, line_c = _rgb(m['fill']), _rgb(m['outline'])
-                    check(fill_c and fill_c[3] == 1, f'{where}: class {cls} fill {m["fill"]} is not opaque')
+                    fill_raw, line_raw = _rgb(m['fill']), _rgb(m['outline'])
+                    check(fill_raw and fill_raw[3] == 1, f'{where}: class {cls} fill {m["fill"]} is not opaque')
                     against = [('surface', surface)]
+                    below = surface
                     if m['track']:
-                        track = _rgb(m['track'])
+                        # the track as painted: its colour composited over the surface (alpha x opacity)
+                        track = composite(_rgb(m['track']), surface, m['trackOpacity'])
+                        below = track
                         tr = contrast(track, surface)
                         worst['track'] = min(worst.get('track', 99), tr)
                         if tr < 1.3:
                             bad.append(f'{where}: track {m["track"]} {tr:.2f}:1 against surface {surface_hex}')
                         against.append(('track', track))
+                    # the mark as painted: the fill over what is below it; the inset 1px outline over the fill; then the
+                    # mark's effective opacity over what is below it
+                    inner = composite(fill_raw, below)
+                    fill_c = composite(inner, below, m['opacity'])
+                    line_c = composite(composite(line_raw, inner), below, m['opacity']) if line_raw else None
                     for what, ref in against:
                         # the mark's edge: its fill, or the 1px outline drawn inside it, whichever reads more
                         r = max(contrast(fill_c, ref), contrast(line_c, ref) if line_c else 0)
