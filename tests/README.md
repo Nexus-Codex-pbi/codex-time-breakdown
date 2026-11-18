@@ -99,6 +99,50 @@ and wraps each constructed instance on the packaged bundle (`ReviewVisual.Visual
 old prototype patch never reached it and B18/C04 summed an empty list to 0 ms). `update_total()` fails when
 no update time was recorded.
 
+### Fix round 5: Codex review at 11bf1e3
+
+| Script | What it proves |
+| --- | --- |
+| `python3 tests/fix5_tests.py [--only K01]` | K01 item 1: the explanatory states (all-zero, blank and negative Totals with a long display name, a negative segment, no measure, two Totals, bad cutoffs) fit the card: 1302 renders in standards mode with real scrollbars, every style, 200x150 to 720x400, title on/off, padding default/0/16/32, dark and high contrast, plus three cards below the minimum. Nothing half drawn, nothing scrolls; padding yields before the text shortens; the short form keeps the full message in the DOM (the status text) and on hover. K02 item 2: tiny shares read as bounds against an exact Fraction oracle. K05 item 5: overall, class and fold amounts equal the correctly rounded exact sum. |
+| `bash tests/fix5_mutations.sh` | The fix round 5 defects (state unfitted, tiny share handed a tenth, naive sums, ...): the named K cases must fail. |
+
+Item 1: an explanatory state is fitted like the classes (`fitAbcState`): the full message in its inset, then the
+inset tightened, then a short message (the full one visually hidden, still read, and on hover, with the notices in
+their short form). The level that fits at the padding held to the defaults is the reference and padding above the
+defaults yields only as far as that level needs. Below every level only whole lines of the short message show; on
+a card too short for one line nothing is visible and the full text stays on hover and for screen readers. The
+state is centred with `safe center`, so a text taller than its box starts at its top instead of spilling into the title.
+P05 gives the state the same F3 allowance as the body (padding never yields past min(request, default)).
+
+Item 2: truthful bounds beat an exact displayed sum. A non-zero share under half a tenth reads `<0.1%`, a partial
+share that would read 100.0 reads `>99.9%`; such a set no longer adds up to 100.0 on screen. Ordinary sets keep
+largest-remainder rounding and add up to 100.0. B13 now expects `pct(0.99996)` to read `>99.9%` (it read `99.9%`,
+a measured figure for a share that rounds to 100.0).
+
+Item 3: `mutate_lib.sh` gives a harness failure precedence over an assertion in the same run: a traceback or
+exception line outside the PASS/FAIL lines, a duplicate or conflicting case result, or a missing or inconsistent
+completion record (`<LABEL> CASES: p/n passed` last, counts equal to the PASS/FAIL lines, exit 0 only for
+p == n > 0). `mutation_selftest.sh` adds Codex's mixed-outcome injection (HARNESS ERROR, suite exit 2) and a
+runner that exits before its record: 9 paths.
+
+Item 4: H03 measures colours as painted: the track composited over the surface, the fill over the track, the inset
+outline over the fill, then the mark's effective opacity. A zero-alpha track measures 1:1. Codex's two survivors
+(transparent-track, invisible-default-outline) are in `fix4_mutations.sh`.
+
+Item 5: amounts use the compensated accumulator the shares use (`rawAmount`), null (shown as too large) past the
+number range. Past 2^53 the formatter writes the double's shortest digits, so K05 compares a shown amount by the
+double it names.
+
+Item 6: `TB_DOCTYPE=1` makes every page start with `<!doctype html>` (standards mode, as Power BI's iframe). Unset,
+the pages stay doctype-less (quirks mode), the mode the legacy baselines were rendered in, so the legacy control
+does not change. Run any ABC suite both ways: `TB_DOCTYPE=1 python3 tests/abc_tests.py`.
+`TB_WORKERS=n` bounds the Chrome render pool of H01 and K01 (default 6); `TB_WORKERS=1` keeps a run at two Chrome
+instances on a loaded shared machine.
+
+Item 7, Codex ruling (review at 11bf1e3): Rows at 200x150 keeps the three-fold minimum. A reader benefits from another
+complete row when there is room, but empty space alone does not show that a row, its label and the required folds
+fit; the measured 300x200 cases already restore individual rows. No change.
+
 ## Content padding (Phase 2)
 
 | Script | What it proves |
