@@ -14,7 +14,7 @@
 #       the runner's output, outside the PASS/FAIL lines (a sub-tool or the runner died after the case printed)
 #     a named case with more than one PASS/FAIL line (duplicate or conflicting results)
 #     no completion record: the runner's last line must be "<LABEL> CASES: p/n passed", once, with n and p equal to
-#       the PASS/FAIL lines it printed, and its exit status must agree (0 when p == n, else 1)
+#       the PASS/FAIL lines it printed, and its exit status must agree (0 when p == n > 0, else 1)
 # Otherwise the mutant SURVIVED (with MUT_STRICT=1, also when any named case passed).
 # tests/mutation_selftest.sh proves each harness-error path with an injected example.
 #
@@ -88,24 +88,6 @@ lines = sys.stdin.read().splitlines()
 failed, passed, errors = [], [], []
 results = [l for l in lines if re.match(r"(PASS|FAIL) \S+ ", l)]
 other = [l for l in lines if l not in results]
-crash = [l for l in other if l.startswith("Traceback (most recent call last)")
-         or re.match(r"^\s*([A-Za-z_][\w.]*)?(Error|Exception|Interrupt|Exit)(\b|:)", l)
-         or re.match(r"^[A-Za-z_][\w.]*(Error|Exception): ", l.strip())]
-if crash:
-    errors.append("harness failure in the run: " + crash[-1].strip()[:160])
-done = [l for l in lines if re.fullmatch(r"[A-Z0-9_]+ CASES: \d+/\d+ passed( .*)?", l)]
-if len(done) != 1:
-    errors.append(f"no single completion record ({len(done)} CASES lines)")
-else:
-    p, n = map(int, re.search(r"(\d+)/(\d+)", done[0]).groups())
-    tail = [l for l in lines if l.strip()]
-    if tail[-1] != done[0]:
-        errors.append("output continues after the completion record: " + tail[-1][:120])
-    np_ = sum(l.startswith("PASS ") for l in results)
-    if n != len(results) or p != np_:
-        errors.append(f"completion record {p}/{n} disagrees with {np_}/{len(results)} PASS/FAIL lines")
-    if rc != (0 if p == n else 1):
-        errors.append(f"exit status {rc} disagrees with the completion record {p}/{n}")
 for c in cases:
     hit = [l for l in results if l.startswith(f"PASS {c} ") or l.startswith(f"FAIL {c} ")]
     if not hit:
@@ -125,6 +107,27 @@ for c in cases:
         failed.append(c)
     else:
         errors.append(f"{c}: FAIL line without a FAIL/ERROR detail")
+# run-level harness failures follow the per-case reasons (both are HARNESS ERRORs)
+run_errors = []
+crash = [l for l in other if l.startswith("Traceback (most recent call last)")
+         or re.match(r"^\s*([A-Za-z_][\w.]*)?(Error|Exception|Interrupt|Exit)(\b|:)", l)
+         or re.match(r"^[A-Za-z_][\w.]*(Error|Exception): ", l.strip())]
+if crash:
+    run_errors.append("harness failure in the run: " + crash[-1].strip()[:160])
+done = [l for l in lines if re.fullmatch(r"[A-Z0-9_]+ CASES: \d+/\d+ passed( .*)?", l)]
+if len(done) != 1:
+    run_errors.append(f"no single completion record ({len(done)} CASES lines)")
+else:
+    p, n = map(int, re.search(r"(\d+)/(\d+)", done[0]).groups())
+    tail = [l for l in lines if l.strip()]
+    if tail[-1] != done[0]:
+        run_errors.append("output continues after the completion record: " + tail[-1][:120])
+    np_ = sum(l.startswith("PASS ") for l in results)
+    if n != len(results) or p != np_:
+        run_errors.append(f"completion record {p}/{n} disagrees with {np_}/{len(results)} PASS/FAIL lines")
+    if rc != (0 if p == n and n > 0 else 1):
+        run_errors.append(f"exit status {rc} disagrees with the completion record {p}/{n}")
+errors += run_errors
 fl, pl = ",".join(failed), ",".join(passed)
 if errors:
     print("HARNESS|" + "; ".join(errors))
