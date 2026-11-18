@@ -699,9 +699,11 @@ def p05(rig):
                 want = {'top': top, 'right': right, 'bottom': bottom, 'left': left}
                 n += 1
                 if g['pad'] != want:
-                    # fix round 1 (F3): the body may yield further, never past min(request, default)
+                    # fix round 1 (F3): the body may yield further, never past min(request, default). Fix round 5
+                    # (item 1, Codex review at 11bf1e3): an explanatory state yields by the same policy (it used to keep
+                    # the requested padding and clip its message), so the state takes the same allowance.
                     lo = {k: min(want[k], held(k, min(req[k], ABC_DEFAULTS[k]))) for k in SIDES}
-                    if name != 'abc-state' and all(lo[k] <= g['pad'][k] <= want[k] for k in SIDES):
+                    if all(lo[k] <= g['pad'][k] <= want[k] for k in SIDES):
                         f3_yields.append(f'{name} {w}x{h} {req}')
                     else:
                         bad.append(f'{name} {w}x{h} {req}: applied {g["pad"]}, rule says {want}')
