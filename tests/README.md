@@ -114,7 +114,8 @@ a card too short for one line nothing is visible and the full text stays on hove
 state is centred with `safe center`, so a text taller than its box starts at its top instead of spilling into the title.
 P05 gives the state the same F3 allowance as the body (padding never yields past min(request, default)).
 
-Item 2: truthful bounds beat an exact displayed sum. A non-zero share under half a tenth reads `<0.1%`, a partial
+Item 2: truthful bounds beat an exact displayed sum. A non-zero share under half a tenth (fix round 6: or one that floors to
+zero tenths) reads `<0.1%`, a partial
 share that would read 100.0 reads `>99.9%`; such a set no longer adds up to 100.0 on screen. Ordinary sets keep
 largest-remainder rounding and add up to 100.0. B13 now expects `pct(0.99996)` to read `>99.9%` (it read `99.9%`,
 a measured figure for a share that rounds to 100.0).
@@ -142,6 +143,34 @@ instances on a loaded shared machine.
 Item 7, Codex ruling (review at 11bf1e3): Rows at 200x150 keeps the three-fold minimum. A reader benefits from another
 complete row when there is room, but empty space alone does not show that a row, its label and the required folds
 fit; the measured 300x200 cases already restore individual rows. No change.
+
+### Fix round 6: independent review 6 at 32c6575
+
+| Script | What it proves |
+| --- | --- |
+| `python3 tests/fix6_tests.py [--only L01]` | L01 F2: every piece of text is whole or absent at 120x80 .. 200x150 and taller-than-wide tiles (every style, title on/off, padding default/0/16/32, light/dark/HC, standards mode, real scrollbars): no text cut sideways, no sideways overflow or horizontal scrollbar, a vertical scrollbar only where main (ABC off) scrolls the same card. L02 F3: a non-zero multiple under 0.005 reads `<0.01×`. L03 F4a: an explanatory state whose own text fits while the layer overflows takes a shorter level. L04 F4b: a negative segment of -0.3 rejects the classification. |
+| `bash tests/fix6_mutations.sh` | The fix round 6 defects and review 6's two surviving mutants: the named L cases must fail. Finding 1's mutant is in `fix5_mutations.sh` (K02). |
+
+F1: a share of half to one tenth that lost the largest-remainder hand-out floored to 0 units and printed `0.0%`. It now reads
+`<0.1%` like a share under half a tenth; the other figures of the set still sum to 100.0. K02 adds the review's data (labels,
+tooltips and accessible names, all three styles), `pctSet` direct calls, and a property test over 200,000 random sets
+(every label truthful against an exact Fraction share, no non-zero share labelled as zero). `abc_pure.cjs` exposes `pctSet`.
+
+F2: the fit read vertical overflow only, so below about 140 px of usable width a Rows body was wider than its box and cut
+its Share figures at the right edge (`overflow-x: hidden`: no scrollbar reached them). After the fit settles, a Rows body
+wider than its box fits again from level 4 (no tracks), and from level 5 (`ABC_ROWS_FIGURELESS`, chip and name; the Share
+figure stays in the tooltip and the accessible name) when level 4 is still too wide. Level 5 is reached only by width.
+Split and Twin cut their labels the same way on tiles about 100-120 px wide and 240+ px tall (found by the L01 sweep,
+not by the review); a too-wide Split or Twin body fits again from its next level, up to its last.
+P03 adds 120x80 and 160x100 for the ABC configurations.
+
+F3: `multiple()` printed `0.00×` for 0.0018; a non-zero multiple that rounds to 0.00 reads `<0.01×`.
+
+Not changed (inherited from main, `src/shared/numberFormat.ts`): scaled masks, literal suffixes and tiny values that print
+as `0` beside a non-zero share (review 6 finding 4). Open; no ABC workaround.
+
+Also open (found by L03, identical at 32c6575): a blank-Totals explanatory state on a tile 40-44 px tall with the title
+on (40 px with it off) has no level that fits; the layer scrolls or cuts the short message. L03 sweeps from 48 px.
 
 ## Content padding (Phase 2)
 
