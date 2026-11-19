@@ -79,6 +79,9 @@ export interface AbcBox {
      *  value; its segments become the class tab stops), 7 that bar's head line.
      *  Rows: 2 the scale header (cut-off ticks, column headings and the dashed guides), 3 tight rows,
      *  4 the tracks (chip, name and share on one line; names no longer stack).
+     *  Fix round 6 (review 6 F2), the width-driven Rows levels: the visual moves Rows to level 4 (no tracks)
+     *  whenever the body is wider than its box at a lighter level, and to 5 (ABC_ROWS_FIGURELESS: chip and
+     *  name, the Share column dropped) when level 4 is still too wide. Never reached by height.
      *  Twin: 6 one line per class (chip, value track, multiple), 7 a one-line summary (chip and
      *  share of value per class).
      *  Every figure shed stays in the tooltips and accessible names; every class (and in Rows
@@ -90,6 +93,11 @@ export interface AbcBox {
 export const ABC_CHROME_SHED: Record<string, number> = { split: 4, rows: 1, twin: 5 };
 /** Highest shed level each style defines (see AbcBox.shed). */
 export const ABC_MAX_SHED: Record<string, number> = { split: 7, rows: 4, twin: 7 };
+/** Rows: the level without tracks (chip, name, share), the first a too-wide body moves to (fix round 6). */
+export const ABC_ROWS_BARE = 4;
+/** Rows: past every height level, reached only by width: chip and name; the Share figure stays in the tooltip and
+ *  the accessible name (fix round 6, review 6 F2: every piece of text is whole or absent). */
+export const ABC_ROWS_FIGURELESS = 5;
 
 // ─── formatting ─────────────────────────────────────────────────────
 
@@ -148,10 +156,13 @@ export function classShareTexts(model: OkModel): { item: Record<AbcClass, string
     return { item, value };
 }
 
-/** Concentration multiple: share of value / share of items. */
+/** Concentration multiple: share of value / share of items. A non-zero multiple under 0.005 reads "<0.01×". */
 export function multiple(r: number | null, unavailable: string): string {
     if (r === null || !Number.isFinite(r)) return unavailable;
-    return `${r < 1 ? r.toFixed(2) : r.toFixed(1)}×`;
+    const text = r < 1 ? r.toFixed(2) : r.toFixed(1);
+    // fix round 6 (review 6 F3): a non-zero multiple that rounds to 0.00 reads as the bound, never "0.00×"
+    if (r > 0 && text === "0.00") return "<0.01×";
+    return `${text}×`;
 }
 
 /** A cutoff exactly as configured, for rule text (tooltip, accessible description): the
@@ -528,7 +539,8 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
     // 4 (bare) drops the tracks: chip, name and share on one line per row (the interval stays in the tooltip).
     const headless = (box.shed || 0) >= 2;
     const tight = (box.shed || 0) >= 3;
-    const bare = (box.shed || 0) >= 4;
+    const bare = (box.shed || 0) >= ABC_ROWS_BARE;
+    const figureless = (box.shed || 0) >= ABC_ROWS_FIGURELESS;
     const small = Math.max(10, f - 1.5);
     const chipSize = Math.max(p.hc ? 20 : 16, f + 4);
     const numWidth = Math.ceil(Math.max(48, small * 4.6, f * 3.6));
@@ -539,11 +551,13 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
     // Under ~6 em a name would cut to a letter or two: each name takes its own line instead.
     const stacked = !bare && nameRoom < 6 * f;
     const grid = host.subgrid;
-    const root = el("div", `tb-abc-rows${grid ? " tb-abc-rows-grid" : ""}${compact ? " tb-abc-rows-compact" : ""}${stacked ? " tb-abc-rows-stacked" : ""}${tight ? " tb-abc-rows-tight" : ""}${bare ? " tb-abc-rows-bare" : ""}`, parent);
+    const root = el("div", `tb-abc-rows${grid ? " tb-abc-rows-grid" : ""}${compact ? " tb-abc-rows-compact" : ""}${stacked ? " tb-abc-rows-stacked" : ""}${tight ? " tb-abc-rows-tight" : ""}${bare ? " tb-abc-rows-bare" : ""}${figureless ? " tb-abc-rows-figureless" : ""}`, parent);
     const { aCut, bCut } = model.settings;
     // Stacked drops the name column: chip, track, Share[, Running]; the name spans the line above.
     const trackCol = stacked ? 2 : 3;
-    if (grid && bare) {
+    if (grid && figureless) {
+        root.style.gridTemplateColumns = `${chipSize}px minmax(0, 1fr)`;
+    } else if (grid && bare) {
         root.style.gridTemplateColumns = `${chipSize}px minmax(0, 1fr) max-content`;
     } else if (grid) {
         root.style.gridTemplateColumns = `${chipSize}px${stacked ? "" : ` fit-content(${Math.round(nameFrac * 100)}%)`} minmax(72px, 1fr) max-content${compact ? "" : " max-content"}`;
@@ -623,6 +637,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
 
         const shareEl = el("span", "tb-abc-num", row, shareTexts[at]);
         sizeText(shareEl, f, 700, p.ink);
+        if (figureless) shareEl.remove();
         const runEl = compact ? null : el("span", "tb-abc-num", row, pct(after));
         if (runEl) sizeText(runEl, small, 400, p.muted);
         if (stacked) {

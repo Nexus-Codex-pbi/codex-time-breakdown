@@ -12,7 +12,7 @@ Defaults are today's spacing per mode: Time breakdown 8/12/0/12, ABC 8/12/8/12.
   P02  T2  each side x mode x N in {0, 8, 32}: that content edge moves by exactly N from N=0, the
            other three do not move (narrow and wide)
   P03  T3  no content box crosses the padded box, padding 0/8/32, at the suite sizes and 240x520;
-           ABC text is never cut mid-glyph
+           ABC text is never cut mid-glyph (fix round 6: ABC configs also at 120x80 and 160x100)
   P04  T4  contextmenu inside each padding strip (padding 32) and at the root reaches
            showContextMenu once with no identity; a click there does what an empty-space click
            does today; the root stays edge-to-edge (no padding/margin, scroll box fills it)
@@ -464,10 +464,15 @@ def p03(rig):
         'abc-state': (NEG_STATE, abc_objects('split'), 'abc'),
     }
     sizes = {'narrow': 'narrow', 'wide': 'wide', '240x520': (240, 520)}
+    # fix round 6 (review 6 F2): the two small tiles where Rows cut its Share figures sideways, ABC configs only
+    abc_only = {'120x80': (120, 80), '160x100': (160, 100)}
+    sizes.update(abc_only)
     base = base_bundle()
     bad, n, boxes, head_scrolls, allowances, equivalent = [], 0, 0, [], set(), 0
     for cname, (fixture, objects, surface) in configs.items():
         for sname, vp in sizes.items():
+            if surface == 'tb' and sname in abc_only:
+                continue
             base_objects = render.deep_merge(fixture.get('objects', {}), objects)
             w, h = render.VIEWPORTS[vp] if isinstance(vp, str) else vp
             allow = None
@@ -513,7 +518,7 @@ def p03(rig):
                 for prob in r['problems'][:2]:
                     bad.append(f'{cname} {sname} pad {value}: {prob}')
     check(not bad, f'{len(bad)} problems: {bad[:6]}')
-    return (f'{n} renders ({len(configs)} configs x 3 sizes x 3 paddings), {boxes} boxes inside the padded box, no ABC text cut; '
+    return (f'{n} renders ({len(configs)} configs x 3 sizes x 3 paddings, ABC configs also at 120x80 and 160x100), {boxes} boxes inside the padded box, no ABC text cut; '
             f'ABC scrolls only where {PAD_BASE} scrolls the same content box ({len(head_scrolls)}: {head_scrolls}); '
             f'{equivalent} ABC renders lay out identically to a default card with the same content box; '
             f'legacy elements outside today\'s box in the default render (class:box/edge px, allowed no further): {sorted(allowances)}')

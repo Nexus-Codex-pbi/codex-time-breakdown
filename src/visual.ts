@@ -43,7 +43,7 @@ import { LicenseGate } from "./shared/licensing";
 import { mix } from "./shared/designTokens";
 import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcRankingInput, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows, rankingSource } from "./abc";
 import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, clearStrokes, holdRequested, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
-import { ABC_CHROME_SHED, ABC_MAX_SHED, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
+import { ABC_CHROME_SHED, ABC_MAX_SHED, ABC_ROWS_BARE, ABC_ROWS_FIGURELESS, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
 
 /** Unique ids for the per-render ABC accessible description (aria-describedby target). */
 let abcDescriptionSeq = 0;
@@ -1654,7 +1654,8 @@ export class Visual implements IVisual {
             body.style.overflowY = "";
             return over;
         };
-        const fit = (applied: Insets, notices = "full"): { over: boolean; shed: number; limit: number } => {
+        // `floor` (Rows, fix round 6): the lightest level the width allows; every ladder starts there.
+        const fit = (applied: Insets, notices = "full", floor = 0): { over: boolean; shed: number; limit: number } => {
             // every fit starts from the full notices (the padding yield compares fits)
             if (notices === "full") this.compactAbcNotices(false);
             const chromeShed = ABC_CHROME_SHED[style] ?? 0;
@@ -1664,7 +1665,7 @@ export class Visual implements IVisual {
             let shed = 0;
             // The style's chrome ladder: drawn at shed 0, then one level more while the body overflows.
             const ladder = (): boolean => {
-                shed = 0;
+                shed = floor;
                 let over = draw(applied, shed, limit);
                 while (over && shed < chromeShed) over = draw(applied, ++shed, limit);
                 return over;
@@ -1714,7 +1715,7 @@ export class Visual implements IVisual {
             }
             // Still over at the last level: the notices take their short form and the fit runs again
             // (once per update: the short form stays). Fix round 4 (item 1).
-            if (over && notices === "full" && this.compactAbcNotices()) return fit(applied, "short");
+            if (over && notices === "full" && this.compactAbcNotices()) return fit(applied, "short", floor);
             // Laid out again beside the scrollbar the overflow caused, only when that scrollbar takes
             // width the last draw did not reserve (a classic scrollbar). The width used to be measured
             // on the emptied body, so this redraw repeated the same layout: at 30,000 rows a 500-row
@@ -1722,6 +1723,16 @@ export class Visual implements IVisual {
             if (over) {
                 const bar = Math.max(0, body.offsetWidth - body.clientWidth);
                 if (bar !== drawnBar) over = draw(applied, shed, limit, bar);
+            }
+            // Fix round 6 (review 6 F2): every piece of text is whole or absent, and the body never scrolls
+            // sideways (overflow-x is hidden, so a too-wide Rows body cut its Share figures at the right edge with
+            // nothing to reach them; Split and Twin cut their labels the same way on tiles about 120 px wide). Read on
+            // the settled layout (beside its scrollbar when it scrolls): a body wider than its box fits again from a
+            // heavier level. Rows: the level without tracks, then the level without the Share column; Split and Twin:
+            // their next level, up to their last.
+            if (body.scrollWidth > body.clientWidth) {
+                if (style === "rows" && shed < ABC_ROWS_FIGURELESS) return fit(applied, "full", shed < ABC_ROWS_BARE ? ABC_ROWS_BARE : ABC_ROWS_FIGURELESS);
+                if (style !== "rows" && shed < maxShed) return fit(applied, "full", shed + 1);
             }
             return { over, shed, limit };
         };

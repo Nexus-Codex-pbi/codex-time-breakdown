@@ -570,6 +570,12 @@
     grid-template-columns: auto minmax(0, 1fr) var(--tb-abc-num, 48px);
 }
 
+// Rows 5 (fix round 6, reached only by width): chip and name; the Share figure is in the tooltip and the accessible name.
+.tb-abc-rows-figureless .tb-abc-row,
+.tb-abc-rows-figureless.tb-abc-rows-compact .tb-abc-row {
+    grid-template-columns: auto minmax(0, 1fr);
+}
+
 // Twin 6: one line per class (chip, value track, multiple).
 .tb-abc-twin.tb-abc-twin-lines .tb-abc-twin-row-line {
     grid-template-columns: auto minmax(24px, 1fr) auto;
