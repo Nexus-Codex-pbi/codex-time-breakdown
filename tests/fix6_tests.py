@@ -120,6 +120,12 @@ def sweep_jobs():
                     yield d, style, size, theme, title, pad
 
 
+# TB_FAILFAST=1 (set by fix6_mutations.sh): the sweep stops at its first bad render, every worker, so a mutant run
+# fails in seconds instead of rendering all 2016 cases. The case still fails on an assertion naming that render.
+FAILFAST = os.environ.get('TB_FAILFAST') == '1'
+FAILFAST_MARK = 'fix6-l01-failfast'
+
+
 def _sweep_chunk(chunk):
     os.environ['TB_DOCTYPE'] = '1'
     out = {}
@@ -128,7 +134,10 @@ def _sweep_chunk(chunk):
                                          ignore_default_args=['--hide-scrollbars'])
         rig = at.Rig(browser, render.OUT_ROOT / 'bundle' / 'visual.js')
         legacy = {}
+        stop = render.OUT_ROOT / FAILFAST_MARK
         for idx, (d, style, size, theme, title, pad) in chunk:
+            if FAILFAST and stop.exists():
+                break
             rows, extra = SWEEP_DATA[d]
             name = f4.name_of(d, style, size, theme, title, pad)
             try:
@@ -151,6 +160,9 @@ def _sweep_chunk(chunk):
             finally:
                 rig.close()
             out[idx] = (name, res)
+            if FAILFAST and ('error' in res or sweep_problems(res)):
+                stop.write_text(name + '\n')
+                break
         browser.close()
     return out
 
@@ -182,6 +194,7 @@ def sweep_problems(res):
 def l01(rig):
     from multiprocessing import get_context
     jobs = list(enumerate(sweep_jobs()))
+    (render.OUT_ROOT / FAILFAST_MARK).unlink(missing_ok=True)
     workers = f4.worker_count()
     chunks = [jobs[i::workers] for i in range(workers)]
     with get_context('spawn').Pool(workers) as pool:

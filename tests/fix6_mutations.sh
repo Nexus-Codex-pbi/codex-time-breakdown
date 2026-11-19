@@ -12,6 +12,8 @@ MUT_LABEL=FIX6
 MUT_RUNNER="$HERE/fix6_tests.py"
 MUT_CLEAN="src style stringResources capabilities.json tests"
 MUT_STRICT=1
+# L01 stops at its first bad render under a mutant (fix6_tests.py FAILFAST); a full L01 is 2016 renders
+export TB_FAILFAST=1
 ONLY=" $* "
 # shellcheck source=tests/mutate_lib.sh
 . "$HERE/mutate_lib.sh"
