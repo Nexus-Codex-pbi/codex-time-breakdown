@@ -435,6 +435,9 @@ ABC_LAYOUT = """() => {
   const br = b.getBoundingClientRect();
   const layout = [b.scrollHeight > b.clientHeight + 1, Math.round(br.width), Math.round(br.height)];
   for (const e of b.querySelectorAll('*')) {
+    // not rendered (display: none, e.g. the Rows tracks at levels 4-5): its 0x0 rect at the viewport origin would read
+    // as the applied padding, not as layout (fix round 6)
+    if (!e.getClientRects().length) continue;
     const r = e.getBoundingClientRect();
     layout.push([typeof e.className === 'string' ? e.className : e.tagName,
                  Math.round(r.left - br.left), Math.round(r.top - br.top), Math.round(r.width), Math.round(r.height)]);
