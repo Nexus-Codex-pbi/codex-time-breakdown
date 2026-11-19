@@ -1,7 +1,7 @@
 // Transpiles the pure ABC modules (src/abc.ts, src/abcRenderers.ts) to CommonJS in
 // $TB_OUT/pure and evaluates a batch of calls read as JSON from stdin:
 //   [{"fn": "classifyAbc", "args": [...]}, ...]  ->  [{"ok": true, "value": ...} | {"ok": false, "error": "..."}]
-// abcRenderers' DOM functions are never called here; only its pure formatters (pct, multiple).
+// abcRenderers' DOM functions are never called here; only its pure formatters (pct, pctSet, multiple).
 const fs = require('fs');
 const path = require('path');
 const { execSync } = require('child_process');
@@ -19,7 +19,7 @@ for (const name of ['abc', 'abcRenderers']) {
 }
 const abc = require(path.join(out, 'abc.js'));
 const renderers = require(path.join(out, 'abcRenderers.js'));
-const fns = Object.assign({}, abc, { pct: renderers.pct, multiple: renderers.multiple });
+const fns = Object.assign({}, abc, { pct: renderers.pct, pctSet: renderers.pctSet, multiple: renderers.multiple });
 const TAGS = { '@@undef': undefined, '@@Inf': Infinity, '@@-Inf': -Infinity, '@@NaN': NaN, '@@MAX': Number.MAX_VALUE, '@@false': false, '@@true': true };
 const decode = v => Array.isArray(v) ? v.map(decode) : (v && typeof v === 'object') ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, decode(x)])) : (typeof v === 'string' && v in TAGS ? TAGS[v] : v);
 const calls = JSON.parse(fs.readFileSync(0, 'utf8'));

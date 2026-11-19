@@ -41,4 +41,6 @@ mutate tiny-takes-a-tenth $RR '        if (tiny[i]) return "<0.1%";' '        if
 mutate set-upper-bound-dropped $RR 'if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? ">99.9%" : "100%";' 'if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? "99.9%" : "100%";' K02
 # item 2: pct() (running share, fold interval) reads a measured 99.9% for a share that would read 100.0
 mutate pct-upper-bound-dropped $RR '    if (text === "100.0") return ">99.9%";' '    if (text === "100.0") return "99.9%";' K02
+# fix round 6 (review 6 F1): a share of half to one tenth that lost the hand-out reads "0.0%" again
+mutate band-share-reads-zero $RR '        if (u === 0) return "<0.1%";' '' K02
 mutate_finish

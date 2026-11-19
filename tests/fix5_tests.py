@@ -331,7 +331,98 @@ def k02(rig):
     # the pure formatters, beside (never as) the oracle
     got = at.pure([{'fn': 'pct', 'args': [v]} for v in (0.999999, 0.0000004, 0.5)])
     check(got == ['>99.9%', '<0.1%', '50.0%'], f'pct {got}')
-    return f'{n} extreme renders truthful, {small} small main-tail cards fit ({"; ".join(seen[:3])} ...); ordinary class shares {shares} sum 100.0'
+    review6 = review6_band(rig)
+    prop = pctset_property()
+    return (f'{n} extreme renders truthful, {small} small main-tail cards fit ({"; ".join(seen[:3])} ...); ordinary class shares '
+            f'{shares} sum 100.0; {review6}; {prop}')
+
+
+# Fix round 6 (review 6 F1): a share of half to one tenth that loses the largest-remainder hand-out printed "0.0%".
+REVIEW6_ROWS = [{'category': 'Alpha', 'total': 7639}, {'category': 'Beta', 'total': 5.65}, {'category': 'Gamma', 'total': 1824}]
+REVIEW6_CLASSES = [{'category': 'A1', 'total': 7997}, {'category': 'B1', 'total': 1997}, {'category': 'C1', 'total': 6}]
+ZERO_TOKENS = ('0.0%', '0%')
+ACCESSIBLE_JS = r'''() => Array.from(document.querySelectorAll('.tb-abc-layer [aria-label], .tb-abc-layer .tb-abc-sr'))
+  .map(e => e.getAttribute('aria-label') || e.textContent)'''
+
+
+def review6_band(rig):
+    """Review 6 F1 data (Rows/Split/Twin 800x500, format 0.00): no "0.0%" for a non-zero share in the visible labels,
+    the accessible names or the tooltips; Beta (0.0597%) reads "<0.1%" and the set's figures still sum to 100.0."""
+    tip_value = STR['Abc_Tip_Value']
+    checked = 0
+    for fx, rows, overlay in (('alpha-beta-gamma', REVIEW6_ROWS, {}),
+                              ('classes-79.9-99.9', REVIEW6_CLASSES, {'abcSettings': {'aCut': 79.9, 'bCut': 99.9}})):
+        values = [r['total'] for r in rows]
+        exact = {r['category']: exact_pct(Fraction(r['total']), sum(Fraction(v) for v in values)) for r in rows}
+        want = oracle_classes(values, *((79.9, 99.9) if overlay else (80, 95)))
+        for style in ('rows', 'split', 'twin'):
+            p = rig.mount(rows, render.deep_merge(abc_objects(style), overlay), vp=(800, 500), formats={'total': '0.00'})
+            healthy(p)
+            where = f'review6 {fx} {style}'
+            texts = [('visible', rig.page.locator('.tb-abc').inner_text())]
+            texts += [('accessible', t) for t in rig.page.evaluate(ACCESSIBLE_JS)]
+            for m, items in tooltips(rig, p['marks']):
+                texts += [('tooltip', f'{k}: {v}') for k, v in items]
+                if m['data'].get('abcKind') == 'class':
+                    c = m['data'].get('abcClass')
+                    lab = re.search(r'\(([^)]*)\)\s*$', dict(items).get(tip_value, ''))
+                    check(lab and truthful(lab.group(1), want[c]['value']),
+                          f'{where}: class {c} value share {lab and lab.group(1)!r} false for exact {float(want[c]["value"]):.6f}%')
+            for kind, t in texts:
+                bad = [tok for tok in PCT_TOKEN.findall(t) if tok in ZERO_TOKENS]
+                check(not bad, f'{where}: a non-zero share prints as zero in the {kind} text {t[:160]!r}')
+            if style == 'rows' and fx == 'alpha-beta-gamma':
+                rows_text = texts[0][1]
+                share = {}
+                for name in exact:
+                    mm = re.search(rf'{name}\s+([<>]?\d+(?:\.\d)?%)', rows_text)
+                    check(mm, f'{where}: no share beside {name} in {rows_text[:200]!r}')
+                    share[name] = mm.group(1)
+                    check(truthful(share[name], exact[name]), f'{where}: {name} share {share[name]} false for exact {float(exact[name]):.6f}%')
+                check(share['Beta'] == '<0.1%', f'{where}: Beta (exact {float(exact["Beta"]):.4f}%) reads {share["Beta"]}')
+                figures = sum(Fraction(s.rstrip('%')) for s in share.values() if re.fullmatch(r'\d+(\.\d)?%', s))
+                check(figures <= 100, f'{where}: the set {share} reads more than 100%: {float(figures)}')
+                checked_rows = share
+            checked += 1
+    # direct: the reviewer's sets, and a share under half a tenth with the largest remainder (it must not win a tenth)
+    got = at.pure([{'fn': 'pctSet', 'args': [s]} for s in ([7639, 5.65, 1824], [7997, 1997, 6], [3332, 3332, 3332, 4])])
+    check(got[0] == ['80.7%', '<0.1%', '19.3%'], f'pctSet [7639, 5.65, 1824] {got[0]}')
+    check(got[1] == ['80.0%', '20.0%', '<0.1%'], f'pctSet [7997, 1997, 6] {got[1]}')
+    check(got[2] == ['33.4%', '33.3%', '33.3%', '<0.1%'], f'pctSet [3332 x3, 4] {got[2]}')
+    return f'review-6 band: {checked} renders, Rows {checked_rows}, pctSet {got}'
+
+
+def pctset_property(n_sets=200000, seed=6):
+    """Random sets over six decades (2..6 shares, some zeros): every label truthful against the exact Fraction share,
+    no non-zero share labelled as zero, and the set's figures never sum past 100.0 (exactly 100.0 without a bound)."""
+    import random
+    rnd = random.Random(seed)
+    sets = []
+    for _ in range(n_sets):
+        k = rnd.randint(2, 6)
+        s = [0 if rnd.random() < 0.05 else round(10 ** rnd.uniform(-2, 4), rnd.choice((0, 2, 4))) for _ in range(k)]
+        if not any(v > 0 for v in s):
+            s[0] = 1
+        sets.append(s)
+    got = at.pure([{'fn': 'pctSet', 'args': [s]} for s in sets])
+    zero_labelled, false_labels, over, bounded_sets, band = 0, [], [], 0, 0
+    for s, labels in zip(sets, got):
+        total = sum(Fraction(v) for v in s)
+        band += sum(1 for v in s if Fraction(1, 20) <= Fraction(v) * 100 / total < Fraction(1, 10))
+        has_bound = any(lab in ('<0.1%', '>99.9%') for lab in labels)
+        bounded_sets += has_bound
+        for v, lab in zip(s, labels):
+            if v > 0 and lab in ZERO_TOKENS:
+                zero_labelled += 1
+            if not truthful(lab, Fraction(v) * 100 / total) and len(false_labels) < 3:
+                false_labels.append((s, labels))
+        figures = sum(Fraction(lab.rstrip('%')) for lab in labels if re.fullmatch(r'\d+(\.\d)?%', lab))
+        if figures > 100 or (not has_bound and labels.count('100%') == 0 and figures != 100):
+            over.append((s, labels))
+    check(zero_labelled == 0, f'property: {zero_labelled} non-zero shares labelled as zero in {n_sets} sets')
+    check(not false_labels, f'property: false labels {false_labels}')
+    check(not over, f'property: {len(over)} sets whose figures do not sum to 100.0 (or exceed it), first {over[:2]}')
+    return f'property: {n_sets} random sets, 0 non-zero shares labelled as zero, every label truthful, {bounded_sets} sets carry a bound, {band} shares in the 0.05-0.1% band'
 
 
 # ─── K05 item 5: displayed totals ────────────────────────────────────

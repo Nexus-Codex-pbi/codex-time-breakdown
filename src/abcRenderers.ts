@@ -131,6 +131,9 @@ export function pctSet(shares: number[]): string[] {
     return units.map((u, i) => {
         if (clean[i] === 0) return "0%";
         if (tiny[i]) return "<0.1%";
+        // fix round 6 (review 6 F1): a share of half to one tenth that lost the largest-remainder hand-out floors
+        // to 0 units; it reads as the bound, never "0.0%" (a non-zero share never prints as zero)
+        if (u === 0) return "<0.1%";
         if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? ">99.9%" : "100%";
         return `${(u / 10).toFixed(1)}%`;
     });
