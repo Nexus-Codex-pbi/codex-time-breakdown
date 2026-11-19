@@ -100,6 +100,21 @@ export function formatModelNumber(n: number, format: string | null | undefined, 
             return formatModelNumber(n, sections[0], locale);
         }
     }
+    // Quoted ("kg", 'hrs') and backslash-escaped literals around the number
+    // (shared-code round 1, 2026-11-19). The branches below read only the digit
+    // pattern, so `0.0" kg"` printed 12.25 as "12.3" and `#,0.00 "hrs"` lost
+    // its unit. A section whose literals the legacy path already renders (no
+    // literal at all, or an escaped currency prefix such as Desktop's own
+    // `\$#,0.00`) keeps that path byte for byte.
+    if (typeof n === "number" && isFinite(n)) {
+        const layout = literalLayout(format);
+        if (layout) return formatWithLiterals(n, layout, locale);
+    }
+    return formatSection(n, format, locale);
+}
+
+/** One numeric section through the legacy branches (no literal handling). */
+function formatSection(n: number, format: string, locale?: string): string {
     if (format.indexOf("\\") >= 0) format = format.replace(/\\(.)/g, "$1");
 
     // Percentage formats: "0.00%;-0.00%;0.00%", "0%", "0.0%". Power BI stores
@@ -111,7 +126,7 @@ export function formatModelNumber(n: number, format: string | null | undefined, 
         // re-review 2026-09-11, Callback Card and Equaliser Bar). No grouping, so
         // "0.00%" keeps rendering exactly as before for large percentages.
         const { min, max } = fractionDigitsFor(format);
-        return `${(n * 100).toLocaleString(locale, { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: false })}%`;
+        return `${percentDigits(n, min, max, locale)}%`;
     }
 
     const { min, max } = fractionDigitsFor(format);
@@ -134,4 +149,114 @@ export function formatModelNumber(n: number, format: string | null | undefined, 
 
     // Decimal formats: "0.0", "0.00", "#,##0", "#,##0.00", "0.##"…
     return n.toLocaleString(locale, { minimumFractionDigits: min, maximumFractionDigits: max });
+}
+
+/**
+ *  `n * 100` at the percent branch's digits. A finite n above ~1.8e306
+ *  overflowed the multiplication and printed "∞%" (shared-code round 1). The
+ *  decimal exponent is shifted in text instead: such a value is an integer
+ *  (|n| * 100 >= 1.8e308), so the exact digits of n's shortest decimal form,
+ *  zero-padded, then `min` zero decimals, are what the locale formatter
+ *  would print with grouping off. Intl cannot do it: it clamps a decimal
+ *  string above the binary64 range to infinity as well (measured, V8 11.3).
+ */
+function percentDigits(n: number, min: number, max: number, locale?: string): string {
+    const scaled = n * 100;
+    if (isFinite(scaled) || !isFinite(n)) {
+        return scaled.toLocaleString(locale, { minimumFractionDigits: min, maximumFractionDigits: max, useGrouping: false });
+    }
+    const parts = Math.abs(n).toExponential().split("e");
+    const exponent = Number(parts[1]) + 2;
+    const mantissa = parts[0].replace(".", "");
+    const whole = mantissa + "0".repeat(Math.max(0, exponent + 1 - mantissa.length));
+    const point = (1.5).toLocaleString(locale).replace(/\d/g, "") || ".";
+    return `${n < 0 ? "-" : ""}${whole}${min > 0 ? point + "0".repeat(min) : ""}`;
+}
+
+interface FormatToken { text: string; raw: boolean; quoted: boolean; }
+
+interface LiteralLayout { prefix: string; suffix: string; core: string; percent: boolean; currency: boolean; only?: boolean; }
+
+/** Split one section into raw characters and literal runs ("…", '…', \x). Null on an unterminated quote. */
+function tokenizeSection(format: string): FormatToken[] | null {
+    const out: FormatToken[] = [];
+    for (let i = 0; i < format.length; i++) {
+        const c = format[i];
+        if (c === "\\" && i + 1 < format.length) {
+            out.push({ text: format[i + 1], raw: false, quoted: false });
+            i++;
+        } else if (c === '"' || c === "'") {
+            const end = format.indexOf(c, i + 1);
+            if (end < 0) return null;
+            out.push({ text: format.slice(i + 1, end), raw: false, quoted: true });
+            i = end;
+        } else {
+            out.push({ text: c, raw: true, quoted: false });
+        }
+    }
+    return out;
+}
+
+/**
+ *  Where the literals of a single section sit around its digit pattern, or
+ *  null when the legacy branches already render the section correctly (or it
+ *  is a shape this pass does not take over: literals inside the digit run,
+ *  scale commas, exponents, per-mille, unterminated quotes).
+ */
+function literalLayout(format: string): LiteralLayout | null {
+    const tokens = tokenizeSection(format);
+    if (!tokens || !tokens.some((t) => !t.raw)) return null;
+    const isDigit = (t: FormatToken): boolean => t.raw && (t.text === "0" || t.text === "#");
+    let first = -1;
+    let last = -1;
+    tokens.forEach((t, i) => { if (isDigit(t)) { if (first < 0) first = i; last = i; } });
+    if (first < 0) {
+        // A section that is only a literal (`$#,##0;($#,##0);"-"` zero section,
+        // `"n/a"`) prints the literal; legacy printed the bare number.
+        if (tokens.some((t) => t.raw && !/^\s$/.test(t.text))) return null;
+        const whole = tokens.map((t) => t.text).join("");
+        return { prefix: whole, suffix: "", core: "", percent: false, currency: false, only: true };
+    }
+    const core = tokens.slice(first, last + 1);
+    if (core.some((t) => !t.raw || "0#,.".indexOf(t.text) < 0)) return null;
+    const prefix = tokens.slice(0, first);
+    const suffix = tokens.slice(last + 1);
+    if (prefix.some((t) => t.raw && !/^[\s%$£€¥]$/.test(t.text))) return null;
+    if (suffix.some((t) => t.raw && !/^[\s%]$/.test(t.text))) return null;
+
+    // Legacy already right: nothing quoted, nothing escaped after the number,
+    // and any escaped prefix is one the currency branch prints (`\$#,0.00`).
+    if (!tokens.some((t) => t.quoted) && !suffix.some((t) => !t.raw)) {
+        const unescaped = format.replace(/\\(.)/g, "$1");
+        const cm = unescaped.match(/^([^#0]*)([#0][,#0]*(?:\.[0#]+)?)/);
+        const currencyBranch = unescaped.indexOf("%") < 0 && !!cm && !!cm[1] && /[$£€¥]/.test(cm[1]);
+        if (currencyBranch || !prefix.some((t) => !t.raw)) return null;
+    }
+
+    const text = (list: FormatToken[]): string => list.map((t) => t.text).join("");
+    const prefixText = text(prefix);
+    return {
+        prefix: prefixText,
+        suffix: text(suffix),
+        core: text(core),
+        percent: tokens.some((t) => t.raw && t.text === "%"),
+        currency: /[$£€¥]/.test(prefixText),
+    };
+}
+
+/** Sign first (as .NET and the currency branch do), then prefix, digits, suffix. */
+function formatWithLiterals(n: number, layout: LiteralLayout, locale?: string): string {
+    if (layout.only) return layout.prefix;
+    const { min, max } = fractionDigitsFor(layout.core);
+    let digits: string;
+    if (layout.percent) {
+        digits = percentDigits(n, min, max, locale);
+    } else if (layout.currency) {
+        const body = Math.abs(n).toLocaleString(locale, { minimumFractionDigits: min, maximumFractionDigits: max });
+        return `${n < 0 && /[1-9]/.test(body) ? "-" : ""}${layout.prefix}${body}${layout.suffix}`;
+    } else {
+        digits = n.toLocaleString(locale, { minimumFractionDigits: min, maximumFractionDigits: max });
+    }
+    const negative = digits.charAt(0) === "-";
+    return `${negative ? "-" : ""}${layout.prefix}${negative ? digits.slice(1) : digits}${layout.suffix}`;
 }
