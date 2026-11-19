@@ -98,15 +98,21 @@ export const ABC_ROWS_BARE = 4;
 /** Rows: past every height level, reached only by width: chip and name; the Share figure stays in the tooltip and
  *  the accessible name (fix round 6, review 6 F2: every piece of text is whole or absent). */
 export const ABC_ROWS_FIGURELESS = 5;
+/** Twin: past its last height level (7, the one-line summary), reached only by width: the summary's chips without
+ *  their share figures, which stay in each class mark's tooltip and accessible name (fix round 7, review 7 F6: at
+ *  90x60 beside a scrollbar "93.2%" was cut at the clip edge). */
+export const ABC_TWIN_FIGURELESS = 8;
 
 // ─── formatting ─────────────────────────────────────────────────────
 
 /** Share as a percentage with one decimal that never rounds a partial share to 100% or a non-zero share to 0%.
  *  Fix round 5 (item 2): a share that would read 0.0 or 100.0 reads as the bound it is ("<0.1%", ">99.9%"), never
- *  as a measured 0.1 or 99.9. */
-export function pct(share: number): string {
-    if (!(share > 0)) return "0%";
-    if (share >= 1) return "100%";
+ *  as a measured 0.1 or 99.9.
+ *  Fix round 7 (review 7 F4): `positive` says the share stands for a positive amount (value / max can underflow to 0),
+ *  `partial` that a positive amount lies outside it (a share of 1 is then not the whole). */
+export function pct(share: number, positive = false, partial = false): string {
+    if (!(share > 0)) return positive ? "<0.1%" : "0%";
+    if (share >= 1) return partial ? ">99.9%" : "100%";
     const text = (share * 100).toFixed(1);
     if (text === "100.0") return ">99.9%";
     if (text === "0.0") return "<0.1%";
@@ -121,28 +127,41 @@ export function pct(share: number): string {
  *  Fix round 5 (item 2): truthful bounds beat an exact displayed sum. A non-zero share under half a tenth (it would
  *  read 0.0) reads "<0.1%" and takes no tenth, from the remainders or from a donor (it used to be handed 0.1 taken
  *  from the largest share, so Main=1000000 / Tail=1 read 99.9% and 0.1%, true 99.9999% and 0.0001%); a partial
- *  share that reaches 100.0 reads ">99.9%". Such a set no longer sums to 100.0 on screen; every figure in it is
- *  true. Geometry never reads these: bars and tracks keep the exact shares. */
-export function pctSet(shares: number[]): string[] {
-    const n = shares.length;
+ *  share that reaches 100.0 reads ">99.9%". Geometry never reads these: bars and tracks keep the exact shares.
+ *  Fix round 7 (review 7 F3): when any share of the set reads as the bound "<0.1%", the exact figures beside it
+ *  share 999 tenths, not 1000 (800000 / 199999 / 1 read 80.0%, 20.0%, <0.1%: already the whole before a positive
+ *  tail; now 80.0%, 19.9%, <0.1%). A share that the hand-out leaves at zero tenths joins the bounds and the hand-out
+ *  runs again; a share that would still read 100.0 or more beside a bound reads ">99.9%".
+ *  Fix round 7 (review 7 F4): `positive[i]` marks a share that stands for a positive amount even where it underflowed
+ *  to 0 (1e-100 beside 1e300): it reads "<0.1%", never "0%". */
+export function pctSet(shares: number[], positive?: boolean[]): string[] {
     const clean = shares.map(s => (s > 0 && Number.isFinite(s) ? s : 0));
+    const pos = clean.map((s, i) => s > 0 || !!(positive && positive[i]));
     const sum = clean.reduce((a, b) => a + b, 0);
-    if (!(sum > 0)) return clean.map(() => "0%");
+    if (!(sum > 0)) return clean.map((s, i) => (pos[i] ? "<0.1%" : "0%"));
     const raw = clean.map(s => (s / sum) * 1000);
-    // under half a tenth: shown as the bound "<0.1%", never handed a tenth
-    const tiny = raw.map((r, i) => clean[i] > 0 && r < 0.5);
-    const units = raw.map(Math.floor);
-    let missing = 1000 - units.reduce((a, b) => a + b, 0);
-    const order = raw.map((r, i) => i).filter(i => !tiny[i])
-        .sort((a, b) => (raw[b] - units[b]) - (raw[a] - units[a]) || a - b);
-    for (let k = 0; missing > 0 && k < order.length; k++, missing--) units[order[k]]++;
+    // a positive share under half a tenth (or underflowed to 0): the bound "<0.1%", never handed a tenth
+    const bound = raw.map((r, i) => pos[i] && r < 0.5);
+    let units: number[] = [];
+    for (;;) {
+        const budget = bound.some(b => b) ? 999 : 1000;
+        units = raw.map((r, i) => (bound[i] ? 0 : Math.min(budget, Math.floor(r))));
+        let missing = budget - units.reduce((a, b) => a + b, 0);
+        const order = raw.map((r, i) => i).filter(i => !bound[i])
+            .sort((a, b) => (raw[b] - Math.floor(raw[b])) - (raw[a] - Math.floor(raw[a])) || a - b);
+        for (let k = 0; missing > 0 && k < order.length; k++, missing--) units[order[k]]++;
+        // fix round 6 (review 6 F1): a share of half to one tenth that lost the hand-out floors to 0 units; it reads as
+        // the bound, never "0.0%" (round 7: and the others then share 999 tenths)
+        const lost = units.map((u, i) => !bound[i] && pos[i] && u === 0);
+        if (!lost.some(x => x)) break;
+        lost.forEach((x, i) => { if (x) bound[i] = true; });
+    }
+    const anyBound = bound.some(b => b);
     return units.map((u, i) => {
-        if (clean[i] === 0) return "0%";
-        if (tiny[i]) return "<0.1%";
-        // fix round 6 (review 6 F1): a share of half to one tenth that lost the largest-remainder hand-out floors
-        // to 0 units; it reads as the bound, never "0.0%" (a non-zero share never prints as zero)
-        if (u === 0) return "<0.1%";
-        if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? ">99.9%" : "100%";
+        if (!pos[i]) return "0%";
+        if (bound[i]) return "<0.1%";
+        const others = pos.some((p, j) => j !== i && p);
+        if (u >= 1000 || (anyBound && raw[i] >= 999.5)) return others ? ">99.9%" : "100%";
         return `${(u / 10).toFixed(1)}%`;
     });
 }
@@ -150,18 +169,21 @@ export function pctSet(shares: number[]): string[] {
 /** The class percentages of a classified model, one largest-remainder set per measure. */
 export function classShareTexts(model: OkModel): { item: Record<AbcClass, string>; value: Record<AbcClass, string> } {
     const items = pctSet(ABC_CLASSES.map(c => model.classes[c].itemShare));
-    const values = pctSet(ABC_CLASSES.map(c => model.classes[c].valueShare));
+    // fix round 7 (review 7 F4): a class holding a positive amount never reads 0% (its share may have underflowed)
+    const values = pctSet(ABC_CLASSES.map(c => model.classes[c].valueShare), ABC_CLASSES.map(c => model.classes[c].positive));
     const item = {} as Record<AbcClass, string>, value = {} as Record<AbcClass, string>;
     ABC_CLASSES.forEach((c, i) => { item[c] = items[i]; value[c] = values[i]; });
     return { item, value };
 }
 
-/** Concentration multiple: share of value / share of items. A non-zero multiple under 0.005 reads "<0.01×". */
-export function multiple(r: number | null, unavailable: string): string {
+/** Concentration multiple: share of value / share of items. A non-zero multiple under 0.005 reads "<0.01×".
+ *  Fix round 7 (review 7 F4): `positive` says the class holds a positive amount, so a multiple that underflowed to 0
+ *  is still the bound. */
+export function multiple(r: number | null, unavailable: string, positive = false): string {
     if (r === null || !Number.isFinite(r)) return unavailable;
     const text = r < 1 ? r.toFixed(2) : r.toFixed(1);
     // fix round 6 (review 6 F3): a non-zero multiple that rounds to 0.00 reads as the bound, never "0.00×"
-    if (r > 0 && text === "0.00") return "<0.01×";
+    if ((r > 0 || positive) && text === "0.00") return "<0.01×";
     return `${text}×`;
 }
 
@@ -589,7 +611,8 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
     const firstBody = line;
     let folded = false;
     // The Share column is one set (every item and fold of the view): largest remainder (F5).
-    const shareTexts = pctSet(view.map(e => (e.kind === "fold" ? e.fold.share : e.row.share)));
+    const shareTexts = pctSet(view.map(e => (e.kind === "fold" ? e.fold.share : e.row.share)),
+        view.map(e => (e.kind === "fold" ? e.fold.positive : e.row.positive)));
     view.forEach((entry, at) => {
         const isFold = entry.kind === "fold";
         if (isFold && !folded) {
@@ -638,7 +661,8 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
         const shareEl = el("span", "tb-abc-num", row, shareTexts[at]);
         sizeText(shareEl, f, 700, p.ink);
         if (figureless) shareEl.remove();
-        const runEl = compact ? null : el("span", "tb-abc-num", row, pct(after));
+        const tailPositive = isFold ? entry.fold.tailPositive : entry.row.tailPositive;
+        const runEl = compact ? null : el("span", "tb-abc-num", row, pct(after, true, tailPositive));
         if (runEl) sizeText(runEl, small, 400, p.muted);
         if (stacked) {
             // name on line 1 beside the chip, full width; track and figures on line 2
@@ -661,7 +685,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
                     [host.t("Abc_Tip_Items"), host.count(fold.count)],
                     [host.t("Abc_Tip_Value"), host.value(fold.valueSum)],
                     [host.t("Abc_Tip_ShareOfValue"), shareTexts[at]],
-                    [host.t("Abc_Tip_Interval"), `${pct(fold.cumBefore)} – ${pct(fold.cumAfter)}`],
+                    [host.t("Abc_Tip_Interval"), `${pct(fold.cumBefore, fold.beforePositive)} – ${pct(fold.cumAfter, true, fold.tailPositive)}`],
                     ...context,
                 ],
             });
@@ -674,7 +698,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
                     [host.t("Abc_Tip_Class"), cls],
                     [host.t("Abc_Tip_Value"), host.value(r.value)],
                     [host.t("Abc_Tip_ShareOfValue"), shareTexts[at]],
-                    [host.t("Abc_Tip_Running"), pct(r.cumAfter)],
+                    [host.t("Abc_Tip_Running"), pct(r.cumAfter, true, r.tailPositive)],
                     ...context,
                 ],
             });
@@ -711,7 +735,7 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
     const valueTrack = Math.round(clamp(box.height * 0.022, 10, 18));
     const itemTrack = Math.round(clamp(box.height * 0.013, 6, 11));
     if (shed >= 6) {
-        renderTwinShort(root, model, p, host, shed >= 7, texts, valueTrack);
+        renderTwinShort(root, model, p, host, shed >= 7, texts, valueTrack, shed >= ABC_TWIN_FIGURELESS);
         return;
     }
 
@@ -767,7 +791,7 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
             el("span", "tb-abc-nowrap", pair, host.t("Abc_OfItems", texts.item[cls]));
         }
 
-        const mult = el("div", "tb-abc-twin-multiple", row, multiple(agg.concentration, host.t("Abc_Unavailable")));
+        const mult = el("div", "tb-abc-twin-multiple", row, multiple(agg.concentration, host.t("Abc_Unavailable"), agg.positive));
         sizeText(mult, Math.round(Math.min(f * 1.6, Math.max(f, box.width / 10))), 700, agg.concentration === null ? p.muted : p.ink);
 
         host.bindMark(row, classMark(model, cls, host));
@@ -800,7 +824,7 @@ export function renderTwinShares(parent: HTMLElement, model: OkModel, p: AbcPale
  *  multiple); 7: one summary line, chip and share of value per class. Each class stays one mark
  *  whose tooltip and accessible name carry every figure the full layout shows. */
 function renderTwinShort(root: HTMLElement, model: OkModel, p: AbcPalette, host: AbcHost, summary: boolean,
-    texts: { item: Record<AbcClass, string>; value: Record<AbcClass, string> }, valueTrack: number): void {
+    texts: { item: Record<AbcClass, string>; value: Record<AbcClass, string> }, valueTrack: number, figureless = false): void {
     const f = p.fontSize;
     const small = Math.max(10, f - 1);
     const chipSize = Math.max(16, f + 4);
@@ -809,7 +833,7 @@ function renderTwinShort(root: HTMLElement, model: OkModel, p: AbcPalette, host:
         for (const cls of ABC_CLASSES) {
             const item = el("div", "tb-abc-twin-sum", root);
             chip(item, cls, p, chipSize);
-            sizeText(el("span", "tb-abc-nowrap", item, texts.value[cls]), small, 700, p.ink);
+            if (!figureless) sizeText(el("span", "tb-abc-nowrap", item, texts.value[cls]), small, 700, p.ink);
             host.bindMark(item, classMark(model, cls, host));
         }
         return;
@@ -829,7 +853,7 @@ function renderTwinShort(root: HTMLElement, model: OkModel, p: AbcPalette, host:
             fill.style.width = `${agg.valueShare * 100}%`;
             paintClass(fill, p.cls[cls], p.hc);
         }
-        const mult = el("div", "tb-abc-twin-multiple", row, multiple(agg.concentration, host.t("Abc_Unavailable")));
+        const mult = el("div", "tb-abc-twin-multiple", row, multiple(agg.concentration, host.t("Abc_Unavailable"), agg.positive));
         sizeText(mult, Math.max(10, f), 700, agg.concentration === null ? p.muted : p.ink);
         host.bindMark(row, classMark(model, cls, host));
     });

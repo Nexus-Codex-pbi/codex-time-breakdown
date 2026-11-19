@@ -29,7 +29,7 @@ mutate floor-dropped $V '                shed = floor;' '                shed = 
 # F2: the figureless level keeps its Share figures
 mutate figureless-keeps-share $RR '        if (figureless) shareEl.remove();' '' L01
 # F3: a non-zero multiple under 0.005 reads 0.00× again
-mutate multiple-reads-zero $RR '    if (r > 0 && text === "0.00") return "<0.01×";' '' L02
+mutate multiple-reads-zero $RR '    if ((r > 0 || positive) && text === "0.00") return "<0.01×";' '' L02
 # F4a (review 6 survivor R6-state-fits-ignores-layer-overflow): the state fit ignores the layer's overflow
 mutate state-fits-ignores-layer $V '            if (layer.scrollHeight > layer.clientHeight) return false;' '' L03
 # F4b (review 6 survivor R6-negseg-small-missed): a negative segment above -0.5 is not seen

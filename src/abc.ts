@@ -197,6 +197,11 @@ export interface AbcRankedRow extends AbcInputRow {
     /** Cumulative share before / after this row, 0..1. */
     cumBefore: number;
     cumAfter: number;
+    /** Fix round 7 (review 7 F4): the raw value is positive. value / max can underflow to 0 (1e-100 beside 1e300),
+     *  so a share of 0 is a zero only when this is false. */
+    positive: boolean;
+    /** A later ranked row holds a positive value: a cumulative share of 1 after this row is then partial. */
+    tailPositive: boolean;
 }
 
 export interface AbcClassAggregate {
@@ -208,6 +213,9 @@ export interface AbcClassAggregate {
     valueShare: number;
     /** valueShare / itemShare; null for an empty class (0/0 is unavailable, not Infinity). */
     concentration: number | null;
+    /** Fix round 7 (review 7 F4): some member's raw value is positive (its valueShare and concentration may have
+     *  underflowed to 0). */
+    positive: boolean;
     /** Original category indexes of every member, in rank order. */
     members: number[];
 }
@@ -337,7 +345,10 @@ export function classifyAbc(
         } else {
             cls = compareShareToCut(sumBefore, scaledTotal, settings.aCut) < 0 ? "A" : compareShareToCut(sumBefore, scaledTotal, settings.bCut) < 0 ? "B" : "C";
         }
-        out.push({ ...ranked[i], rank: i + 1, cls, share: scaled[i] / scaledTotal, cumBefore: sumBefore / scaledTotal, cumAfter: sumAfter / scaledTotal });
+        out.push({
+            ...ranked[i], rank: i + 1, cls, share: scaled[i] / scaledTotal, cumBefore: sumBefore / scaledTotal, cumAfter: sumAfter / scaledTotal,
+            positive: ranked[i].value > 0, tailPositive: i + 1 < ranked.length && ranked[i + 1].value > 0,
+        });
     }
 
     const classes = {} as Record<AbcClass, AbcClassAggregate>;
@@ -355,6 +366,7 @@ export function classifyAbc(
             itemShare,
             valueShare,
             concentration: members.length > 0 ? valueShare / itemShare : null,
+            positive: members.some(m => m.positive),
             members: members.map(m => m.index),
         };
     }
@@ -380,6 +392,11 @@ export interface AbcFold {
     share: number;
     cumBefore: number;
     cumAfter: number;
+    /** Fix round 7 (review 7 F4): some member is positive (share may have underflowed); a row ranked above the fold
+     *  is positive (cumBefore may have underflowed); a row ranked below it is positive (cumAfter of 1 is partial). */
+    positive: boolean;
+    beforePositive: boolean;
+    tailPositive: boolean;
     members: number[];
 }
 
@@ -407,6 +424,8 @@ export function foldRows(rows: AbcRankedRow[], rowLimit: number): AbcViewRow[] {
                 cls, count: members.length, valueSum: rawAmount(members.map(m => m.value)), share,
                 cumBefore: members[0].cumBefore, cumAfter: members[members.length - 1].cumAfter,
                 members: members.map(m => m.index),
+                positive: members.some(m => m.positive), beforePositive: members[0].rank > 1,
+                tailPositive: members[members.length - 1].tailPositive,
             },
         });
     }

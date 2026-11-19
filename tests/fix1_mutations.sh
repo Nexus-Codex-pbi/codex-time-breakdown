@@ -34,7 +34,7 @@ mutate no-aria-pressed $V 'node.setAttribute("aria-pressed", String(selected));'
 # F5: every share rounds alone again (no largest-remainder distribution of the missing tenths)
 mutate lr-no-distribution $RR "for (let k = 0; missing > 0 && k < order.length; k++, missing--) units[order[k]]++;" "for (let i = 0; i < n; i++) units[i] = Math.round(raw[i]);" Q05
 # F5: equal remainders go to the LATER class
-mutate lr-ties-later $RR "(raw[b] - units[b]) - (raw[a] - units[a]) || a - b);" "(raw[b] - units[b]) - (raw[a] - units[a]) || b - a);" Q05
+mutate lr-ties-later $RR "(raw[b] - Math.floor(raw[b])) - (raw[a] - Math.floor(raw[a])) || a - b);" "(raw[b] - Math.floor(raw[b])) - (raw[a] - Math.floor(raw[a])) || b - a);" Q05
 # palette decision: the class ramp is the accent (Segment 1 cyan in dark mode) again
 mutate accent-ramp $V "const fill = valid ? overrides[k] : mix(surface, pole, tiers[k]);" "const fill = valid ? overrides[k] : mix(surface, accent, tiers[k]);" Q14
 # F10: Split bar segments are tab stops again (9 for 3 classes)

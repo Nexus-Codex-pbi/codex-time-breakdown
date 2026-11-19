@@ -1236,6 +1236,33 @@ export class Visual implements IVisual {
         return formatModelNumber(value, format, this.host?.locale || undefined);
     }
 
+    /** Fix round 7 (review 7 F5), ABC readouts only: a positive amount that the model format rounds to zero (0.0004
+     *  with no format read "0" beside a 57.1% share) is formatted again with the decimals that show its first
+     *  significant digit, up to 20 (the format's own literals and percent scaling kept: only its digit pattern
+     *  widens); smaller still, it reads as the truthful bound "<" + the smallest step at 20 decimals. Time breakdown
+     *  mode never comes here (formatDuration). */
+    private abcAmountText(value: number, format: string | null | undefined): string {
+        const text = this.formatDuration(value, format);
+        if (!(value > 0) || !Number.isFinite(value) || /[1-9]/.test(text)) return text;
+        const locale = this.host?.locale || undefined;
+        const pattern = format && /[#0]/.test(format) ? format : "0";
+        let widened = text;
+        // the first digit run's decimals, as formatTick rewrites them; other sections are untouched
+        const at = (decimals: number): string =>
+            formatModelNumber(value, pattern.replace(/([#0][,#0]*)(?:\.[0#]+)?/, `$1.${"0".repeat(decimals)}`), locale);
+        for (let decimals = 1; decimals <= 20; decimals++) {
+            widened = at(decimals);
+            if (!/[1-9]/.test(widened)) continue;
+            // the first non-zero decimal may be a round-up (0.0006 reads 0.001 at three): one more decimal shows the
+            // first significant digit itself when it is not a zero (0.0006, never 0.00040 for 0.0004)
+            const finer = decimals < 20 ? at(decimals + 1) : widened;
+            return /[1-9][^0-9]*$/.test(finer) ? finer : widened;
+        }
+        // the last digit of the 20-decimal zero becomes 1: "<0.00000000000000000001" (with the format's literals)
+        const last = widened.search(/0(?=[^0-9]*$)/);
+        return last >= 0 ? `<${widened.slice(0, last)}1${widened.slice(last + 1)}` : text;
+    }
+
     private fitText(node: SVGTextElement, width: number): void {
         const full = node.textContent ?? "";
         if (node.getBBox().width <= width) return;
@@ -1577,7 +1604,7 @@ export class Visual implements IVisual {
             .map(([k, v]) => `${k}: ${v}`).join(". ");
         this.target.appendChild(description);
         this.abcDescription = description;
-        const valueText = (v: number): string => this.formatDuration(v, binding.format);
+        const valueText = (v: number): string => this.abcAmountText(v, binding.format);
         // Class percentages as displayed sets totalling 100.0 (review F5), shared by every
         // renderer and the class tooltips / accessible names.
         const shareTexts = classShareTexts(model);
@@ -1598,7 +1625,7 @@ export class Visual implements IVisual {
                 [this.t("Abc_Tip_Class"), agg.cls],
                 [this.t("Abc_Tip_Items"), `${this.abcCount(agg.count)} (${shareTexts.item[agg.cls]})`],
                 [this.t("Abc_Tip_Value"), `${host.value(agg.valueSum)} (${shareTexts.value[agg.cls]})`],
-                [this.t("Abc_Tip_Multiple"), multiple(agg.concentration, this.t("Abc_Unavailable"))],
+                [this.t("Abc_Tip_Multiple"), multiple(agg.concentration, this.t("Abc_Unavailable"), agg.positive)],
                 ...context,
             ],
             bindMark: (node, mark, focusable) => this.bindAbcMark(node, mark, idOf, keyOfIndex, description.id, focusable !== false),

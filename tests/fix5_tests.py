@@ -386,9 +386,10 @@ def review6_band(rig):
             checked += 1
     # direct: the reviewer's sets, and a share under half a tenth with the largest remainder (it must not win a tenth)
     got = at.pure([{'fn': 'pctSet', 'args': [s]} for s in ([7639, 5.65, 1824], [7997, 1997, 6], [3332, 3332, 3332, 4])])
-    check(got[0] == ['80.7%', '<0.1%', '19.3%'], f'pctSet [7639, 5.65, 1824] {got[0]}')
-    check(got[1] == ['80.0%', '20.0%', '<0.1%'], f'pctSet [7997, 1997, 6] {got[1]}')
-    check(got[2] == ['33.4%', '33.3%', '33.3%', '<0.1%'], f'pctSet [3332 x3, 4] {got[2]}')
+    # fix round 7 (review 7 F3): beside a bound "<0.1%" the figures sum to at most 99.9 (was 80.7/19.3, 80.0/20.0, 33.4/...)
+    check(got[0] == ['80.7%', '<0.1%', '19.2%'], f'pctSet [7639, 5.65, 1824] {got[0]}')
+    check(got[1] == ['80.0%', '19.9%', '<0.1%'], f'pctSet [7997, 1997, 6] {got[1]}')
+    check(got[2] == ['33.3%', '33.3%', '33.3%', '<0.1%'], f'pctSet [3332 x3, 4] {got[2]}')
     return f'review-6 band: {checked} renders, Rows {checked_rows}, pctSet {got}'
 
 
@@ -417,7 +418,9 @@ def pctset_property(n_sets=200000, seed=6):
             if not truthful(lab, Fraction(v) * 100 / total) and len(false_labels) < 3:
                 false_labels.append((s, labels))
         figures = sum(Fraction(lab.rstrip('%')) for lab in labels if re.fullmatch(r'\d+(\.\d)?%', lab))
-        if figures > 100 or (not has_bound and labels.count('100%') == 0 and figures != 100):
+        # fix round 7 (review 7 F3): beside a bound "<0.1%" the figures sum to at most 99.9
+        if figures > 100 or (not has_bound and labels.count('100%') == 0 and figures != 100) \
+                or ('<0.1%' in labels and figures > Fraction(999, 10)):
             over.append((s, labels))
     check(zero_labelled == 0, f'property: {zero_labelled} non-zero shares labelled as zero in {n_sets} sets')
     check(not false_labels, f'property: false labels {false_labels}')
