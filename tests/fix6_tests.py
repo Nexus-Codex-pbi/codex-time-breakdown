@@ -91,7 +91,8 @@ SCAN_XY = r'''() => {
   const sb = e => e ? {barV: e.offsetWidth - e.clientWidth, barH: e.offsetHeight - e.clientHeight,
                        overY: e.scrollHeight - e.clientHeight, overX: e.scrollWidth - e.clientWidth} : null;
   return {texts, cutX, cutY, off, body: sb(body), layer: sb(layer), mode: document.compatMode,
-          state: !!layer.querySelector('.tb-abc-state'), rows: (layer.querySelector('.tb-abc-rows') || {}).className || null};
+          state: !!layer.querySelector('.tb-abc-state'), rows: (layer.querySelector('.tb-abc-rows') || {}).className || null,
+          rowNums: layer.querySelectorAll('.tb-abc-rows .tb-abc-row .tb-abc-num').length};
 }'''
 
 # main's scroller for the same card with ABC off (the legacy identity suites prove head == main with ABC off)
@@ -183,6 +184,10 @@ def sweep_problems(res):
             probs.append(f'{k} shows a horizontal scrollbar ({s[k]["barH"]}px)')
     if s['body'] and s['body']['overX'] > 0:
         probs.append(f"body overflows sideways by {s['body']['overX']}px (hidden content)")
+    # level 5 (figureless) is chip and name only: a Share figure left in the row wraps whole onto a line of its own,
+    # which the cut checks cannot see
+    if 'figureless' in (s.get('rows') or '') and s.get('rowNums'):
+        probs.append(f"figureless Rows level still shows {s['rowNums']} Share figures")
     if 'legacy' in res:
         lg = res['legacy']
         if not lg or not (lg['barV'] > 0 or lg['overY'] > 1):
