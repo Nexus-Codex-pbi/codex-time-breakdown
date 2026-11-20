@@ -172,6 +172,30 @@ as `0` beside a non-zero share (review 6 finding 4). Open; no ABC workaround.
 Also open (found by L03, identical at 32c6575): a blank-Totals explanatory state on a tile 40-44 px tall with the title
 on (40 px with it off) has no level that fits; the layer scrolls or cuts the short message. L03 sweeps from 48 px.
 
+### Fix round 7: independent review 7 at 96cc35a
+
+| Script | What it proves |
+| --- | --- |
+| `python3 tests/fix7_tests.py [--only M01]` | M01 F1: `0.0"%"` prints 1.23 as `1.2%` and 1e308 at `0.0%` prints digits, never `∞`. M02 F2: a larger card never shows fewer individual category readings (one card resized in 2 px steps: Rows sweeps widths 90..400 at heights 100/150/185/220/300 and heights 60..300 at widths 110/150/164/250/400; Twin and Split, which draw no individual rows, sweep 185 px and 164 px and fail if they ever show one; `TB_M02_RESUME=1` resumes an interrupted run; Rows/Twin/Split, title on/off, padding 0/16/32, 3/7/19 rows, both page modes; resize spot checks equal a fresh mount). M03 F3: beside a `<0.1%` bound the figures sum to at most 99.9 (rows, tooltips, accessible names; review 7's biased corpus and 200,000 random sets against an exact Fraction oracle). M04 F4: 1e300 beside 1e-100 never prints a zero share, `0.00×` or an unqualified 100%. M05 F5: a positive amount the format rounds to zero shows its first significant digit or a truthful bound. M06 F6: no figure cut sideways at 90x60 (648 renders). M07 F7: a blank-Totals card 40..60 px tall has no outer or layer scroller, a whole message line, and a title that yields into the hover text and the accessible name. M08 F8: a scrolling detail viewport rests on whole lines at its first and last positions (real scrollbars). |
+| `bash tests/fix7_mutations.sh` | One mutant per finding (two for F1, F4, F5, F7): the named M case must fail. |
+| `python3 tests/format_check.py` | Step 0 (`src/shared/numberFormat.ts` copied from `_shared`): with ABC off, A renders the 108 legacy cases in six formats without quoted or escaped text and requires DOM + PNG identical to the shipped 1.1.0.15 package; B renders a format matrix (plain, currency, active percent, quoted percent, quoted unit, huge percent, sections) and requires every text that differs from the shipped package to be a registered delta (`DELTAS`) in one of the four owner-approved classes. Run `package_check.sh`, `packaged_bundle.py` and `packaged_bundle.py --copy shipped --allow-no-css` first. |
+
+F2: the height ladder folded rows to keep the tracks and scale; at 164x185 that replaced three named rows with two folds that
+the trackless level (160x185's layout) kept. When a Rows layout folded rows by height, the trackless (4) and figureless (5)
+candidates are laid out too and the one keeping the most individual rows wins (ties keep the lighter level; a candidate that
+scrolls where the best so far does not never wins). M02 found the figureless case (7 rows, 90 -> 92 px at 100 px tall). M02 also found the title rung: at 140 px wide
+the title took its height from the rows (7 rows at 100 px tall: 1 named row at 138 px, 0 at 140). When the title costs
+individual rows the card is laid out without it as well and the layout keeping more rows wins (ties keep the title); a
+yielded title is read first (visually hidden). F6: Twin gains a last level (`ABC_TWIN_FIGURELESS`) that drops the summary figures beside the scrollbar; they stay
+in the tooltip and the accessible name. F7: the outer frame is `overflow: hidden` in ABC mode (the corner signature's fixed
+56 px brackets gave a 42 px card scrollbars on both axes; Time breakdown mode restores `auto`), and when the title and the
+message cannot both fit, the title yields: its text is read first (visually hidden) and leads the state's hover text.
+F8: a scrolling body is cut to the tallest height whose edges cross no visible text line at the top and bottom rest.
+
+Open: scale commas (`#,0.0,,"M"` prints 4,567,890.0; shared file, owner decision), review 7 finding 9 (forced Dark/Light
+replaces the author's title and background colours; `src/shared/codexThemeSettings.ts`), and the Low (d3-selection's html
+helper ships in the certified package too).
+
 ## Content padding (Phase 2)
 
 | Script | What it proves |
