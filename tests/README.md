@@ -186,7 +186,9 @@ candidates are laid out too and the one keeping the most individual rows wins (t
 scrolls where the best so far does not, or that cuts more row text, never wins: abc_tests B16/F02 caught level 4 truncating names and breaking `19.7%` at 240 px, which the first version of the choice reached). M02 found the figureless case (7 rows, 90 -> 92 px at 100 px tall). M02 also found the title rung: at 140 px wide
 the title took its height from the rows (7 rows at 100 px tall: 1 named row at 138 px, 0 at 140). When the title costs
 individual rows the card is laid out without it as well and the layout keeping more rows wins (ties keep the title); a
-yielded title is read first (visually hidden). F6: Twin gains a last level (`ABC_TWIN_FIGURELESS`) that drops the summary figures beside the scrollbar; they stay
+yielded title is read first (visually hidden). The candidate layouts cost draws: fix2 G05's caps rise for Rows at
+30,000 rows (500-row limit, narrow card: 3 -> 9 per update; 160x70: 12 -> 22), measured, with the cause in the case's
+comments; a cheaper order (lightest candidate drawn last, so a tie needs no second layout) is noted, not built. F6: Twin gains a last level (`ABC_TWIN_FIGURELESS`) that drops the summary figures beside the scrollbar; they stay
 in the tooltip and the accessible name. F7: the outer frame is `overflow: hidden` in ABC mode (the corner signature's fixed
 56 px brackets gave a 42 px card scrollbars on both axes; Time breakdown mode restores `auto`), and when the title and the
 message cannot both fit, the title yields: its text is read first (visually hidden) and leads the state's hover text.

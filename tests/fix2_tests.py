@@ -263,14 +263,19 @@ def g05(rig):
     for label, data, style, limit, node_cap, draw_cap, vp in (
             # fix round 4 (item 1): Rows also sheds by height, so a card too short for 500 rows adds ONE draw at
             # the lowered row count (the chrome ladder's 2 draws at 500 rows, then 1 at what fits): cap 2 -> 3
-            ('rows/500 distinct', rows_n(n), 'rows', 500, 9 * 500 + 120, 3, 'narrow'),
+            # fix round 7 (review 7 F2): a Rows layout that folded rows by height also lays out the levels without
+            # tracks (4) and without Share figures (5), each a full-limit draw plus one height step (+2 each), and
+            # lays the winner out again when it was not the last drawn (+2): measured 9 per update, cap 3 -> 9
+            ('rows/500 distinct', rows_n(n), 'rows', 500, 9 * 500 + 120, 9, 'narrow'),
             ('rows/6 equal', rows_n(n, True), 'rows', 6, 200, 2, 'narrow'),
             ('split distinct', rows_n(n), 'split', 6, 200, 5, 'narrow'),
             ('twin equal', rows_n(n, True), 'twin', 6, 200, 6, 'narrow'),
             # fix round 4: a card below every style's minimum (160x70) runs the whole ladder, the notices'
             # short form and the ladder again, and still overflows, so the scrollbar-reserve step runs:
             # per fit at most maxShed + 1 draws (+1 Rows height step), two fits (rows 2 x 6, twin 2 x 8)
-            ('rows/500 below minimum', rows_n(n), 'rows', 500, 200, 12, (160, 70)),
+            # fix round 7 (review 7 F2): + the level-5 candidate (4 draws: its own ladder and short notices) and the
+            # original laid out again when it wins the tie (6): measured 22 per update, cap 12 -> 22
+            ('rows/500 below minimum', rows_n(n), 'rows', 500, 200, 22, (160, 70)),
             ('twin below minimum', rows_n(n, True), 'twin', 6, 200, 16, (160, 70))):
         p = rig.mount(data, abc_objects(style, abcSettings={'rowLimit': limit}), vp=vp, before=COUNT_JS)
         healthy(p)
