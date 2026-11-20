@@ -174,6 +174,10 @@ on (40 px with it off) has no level that fits; the layer scrolls or cuts the sho
 
 ### Fix round 7: independent review 7 at 96cc35a
 
+F3 note: the 999-tenth hand-out ties equal remainders by order only when the doubles agree, so 7997 / 1997 / 6 read
+79.9 / 20.0 against fix5 K02's exact oracle (80.0 / 19.9); remainders within 1e-9 now tie (`fix5_mutations.sh`
+remainder-float-tie).
+
 | Script | What it proves |
 | --- | --- |
 | `python3 tests/fix7_tests.py [--only M01]` | M01 F1: `0.0"%"` prints 1.23 as `1.2%` and 1e308 at `0.0%` prints digits, never `∞`. M02 F2: a larger card never shows fewer individual category readings (one card resized in 2 px steps: Rows sweeps widths 90..400 at heights 100/150/185/220/300 and heights 60..300 at widths 110/150/164/250/400; Twin and Split, which draw no individual rows, sweep 185 px and 164 px and fail if they ever show one; `TB_M02_RESUME=1` resumes an interrupted run; Rows/Twin/Split, title on/off, padding 0/16/32, 3/7/19 rows, both page modes; resize spot checks equal a fresh mount). M03 F3: beside a `<0.1%` bound the figures sum to at most 99.9 (rows, tooltips, accessible names; review 7's biased corpus and 200,000 random sets against an exact Fraction oracle). M04 F4: 1e300 beside 1e-100 never prints a zero share, `0.00×` or an unqualified 100%. M05 F5: a positive amount the format rounds to zero shows its first significant digit or a truthful bound. M06 F6: no figure cut sideways at 90x60 (648 renders). M07 F7: a blank-Totals card 40..60 px tall has no outer or layer scroller, a whole message line, and a title that yields into the hover text and the accessible name. M08 F8: a scrolling detail viewport rests on whole lines at its first and last positions (real scrollbars). |
