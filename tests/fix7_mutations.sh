@@ -23,8 +23,9 @@ V=src/visual.ts; RR=src/abcRenderers.ts; A=src/abc.ts; NF=src/shared/numberForma
 mutate quoted-percent-active $NF '        percent: tokens.some((t) => t.raw && t.text === "%"),' '        percent: tokens.some((t) => t.text === "%"),' M01
 # F1 (step 0): a huge finite percentage overflows to infinity again
 mutate huge-percent-infinity $NF '    if (isFinite(scaled) || !isFinite(n)) {' '    if (true) {' M01
-# F2: no readings-based choice (164x185 folds the three named rows again)
-mutate readings-choice-gone $V '            if (alternative && style === "rows" && shed < ABC_ROWS_FIGURELESS && limit < Math.min(settings.rowLimit, model.rows.length)) {' '            if (false) {' M02
+# F2: no readings-based choice (164x185 folds the three named rows again). `shed < 0` never holds; a bare `if (false)`
+# fails tsc (the block reads model.rows, which the condition's style test narrows)
+mutate readings-choice-gone $V '            if (alternative && style === "rows" && shed < ABC_ROWS_FIGURELESS && limit < Math.min(settings.rowLimit, model.rows.length)) {' '            if (alternative && style === "rows" && shed < 0 && limit < Math.min(settings.rowLimit, model.rows.length)) {' M02
 # F2: the title rung takes rows again (138 -> 140 px at 100 px tall folds the last named row)
 mutate title-rung-takes-rows $V '        if (title === "auto" && showTitle && style === "rows" && readings() < Math.min(settings.rowLimit, model.rows.length)) {' '        if (false) {' M02
 # F3: a bound "<0.1%" no longer takes a tenth from the figures beside it (80.0%, 20.0%, <0.1%)
