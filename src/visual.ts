@@ -1813,17 +1813,18 @@ export class Visual implements IVisual {
             // height ladder folds rows to keep the tracks and scale; the levels without tracks (4) and without Share
             // figures (5, a narrower card's layouts) can keep more of them. When this layout folded rows by height,
             // those candidates are laid out too and the one keeping the most individual rows wins (ties keep the
-            // lighter level; a candidate that scrolls where the best so far does not never wins).
+            // lighter level; a candidate that scrolls where the best so far does not, or that cuts more text, never
+            // wins: level 4 never stacks names, so at 240 px it truncated names that this layout gives their own line).
             if (alternative && style === "rows" && shed < ABC_ROWS_FIGURELESS && limit < Math.min(settings.rowLimit, model.rows.length)) {
                 const all = Math.min(settings.rowLimit, model.rows.length);
-                let best = { kept: readings(), over, floor, notices: layer.querySelector(".tb-abc-notices-short") ? "short" : "full" };
+                let best = { kept: readings(), cut: this.abcCutTexts(body), over, floor, notices: layer.querySelector(".tb-abc-notices-short") ? "short" : "full" };
                 let drawn = best, result = { over, shed, limit };
                 for (const level of [ABC_ROWS_BARE, ABC_ROWS_FIGURELESS]) {
                     if (level <= shed) continue;
                     const r = fit(applied, "full", level, false);
-                    const candidate = { kept: readings(), over: r.over, floor: level, notices: "full" };
+                    const candidate = { kept: readings(), cut: this.abcCutTexts(body), over: r.over, floor: level, notices: "full" };
                     drawn = candidate;
-                    if (candidate.kept > best.kept && (!r.over || best.over)) { best = candidate; result = r; }
+                    if (candidate.kept > best.kept && candidate.cut <= best.cut && (!r.over || best.over)) { best = candidate; result = r; }
                     if (r.limit >= all) break;
                 }
                 if (drawn === best && best.floor !== floor) return result;
@@ -1878,10 +1879,11 @@ export class Visual implements IVisual {
         // card is laid out without it as well and the layout keeping more rows wins (ties keep the title); a
         // yielded title is read first and stays in the formatting pane.
         if (title === "auto" && showTitle && style === "rows" && readings() < Math.min(settings.rowLimit, model.rows.length)) {
-            const withTitle = readings();
+            const withTitle = readings(), cutWith = this.abcCutTexts(layer);
             this.renderAbc(options, dv, theme, hc, "yield");
-            const without = this.abcLayer ? this.abcLayer.querySelectorAll(".tb-abc-row[data-abc-kind='item']").length : 0;
-            if (without <= withTitle) this.renderAbc(options, dv, theme, hc, "keep");
+            const yielded = this.abcLayer;
+            const without = yielded ? yielded.querySelectorAll(".tb-abc-row[data-abc-kind='item']").length : 0;
+            if (without <= withTitle || !yielded || this.abcCutTexts(yielded) > cutWith) this.renderAbc(options, dv, theme, hc, "keep");
         }
     }
 
@@ -2095,6 +2097,25 @@ export class Visual implements IVisual {
             e.preventDefault();
             e.stopPropagation();
         });
+    }
+
+    /**
+     * Fix round 7 (F2): how many pieces of row text a layout cuts: a text box narrower than its text (a truncated name)
+     * or a single word wrapped onto a second line (a broken share figure). A layout chosen for keeping more rows may
+     * never cut more than the layout it replaces.
+     */
+    private abcCutTexts(root: HTMLElement): number {
+        let cut = 0;
+        root.querySelectorAll<HTMLElement>(".tb-abc-row *").forEach(e => {
+            if (!Array.from(e.childNodes).some(n => n.nodeType === 3 && !!n.textContent && n.textContent.trim() !== "")) return;
+            const cs = getComputedStyle(e);
+            if (cs.display === "inline" || cs.display === "none" || e.clientWidth < 1) return;
+            if (e.scrollWidth > e.clientWidth + 1) { cut++; return; }
+            const text = (e.textContent || "").trim();
+            const line = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.2;
+            if (!/\s/.test(text) && e.clientHeight > line * 1.5) cut++;
+        });
+        return cut;
     }
 
     /**

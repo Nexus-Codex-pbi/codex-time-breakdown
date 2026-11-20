@@ -103,4 +103,6 @@ mutate segment-null-as-zero src/abc.ts 'if (readings.some(r => r === null)) { ex
 mutate measure-role-name src/abc.ts 'measureName: totals[0].source.displayName ?? "", source: "total" };' 'measureName: "totalValue", source: "total" };' B04,R06
 # 36. the narrow-card squeeze is gone: Split scrolls at 176x456 again
 mutate split-no-squeeze src/abcRenderers.ts 'if (box.height > 0 && root.getBoundingClientRect().height > box.height && (barMin > barFloor || gapMin > gapFloor)) {' 'if (false) {' R07
+# fix round 7 (F2): a readings candidate may cut text (level 4 truncates names at 240 px, breaks "19.7%" at font 18)
+mutate readings-candidate-cuts src/visual.ts 'if (candidate.kept > best.kept && candidate.cut <= best.cut && (!r.over || best.over)) {' 'if (candidate.kept > best.kept && (!r.over || best.over)) {' F02,B16
 mutate_finish

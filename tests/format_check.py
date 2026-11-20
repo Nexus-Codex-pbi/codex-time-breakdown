@@ -4,7 +4,9 @@ percent sign is text, huge finite percentages print digits, a text-only zero sec
 (the certified Time breakdown mode) the head package is compared with the shipped 1.1.0.15 package:
 
   A  formats with NO quoted or escaped text: the 108 legacy cases (tests/fixtures.json matrix) with every measure in each
-     format must stay DOM + PNG identical to the shipped package, format by format.
+     format must stay DOM + PNG identical to the shipped package, format by format, except a case whose only
+     difference is the approved HUGE_PERCENT class (the "extreme" fixture's 1e308 and MAX at a percent format:
+     digits where ∞ was, and the comparison note that no longer fits beside them; huge_percent_only).
   B  a format matrix (plain, currency, active percent, quoted percent, quoted unit, huge percent, sections): every text
      that differs from the shipped package must be a REGISTERED delta (DELTAS: exact head-only and shipped-only texts,
      each in one of the four owner-approved classes, with its customer wording); an unregistered difference, a
@@ -19,6 +21,7 @@ Prints "FORMAT A <format>: N/108 identical ..." per format, "FORMAT B <case>: ..
 import argparse
 import json
 import os
+import re
 import sys
 from collections import Counter
 from pathlib import Path
@@ -53,7 +56,44 @@ MATRIX = {
 # Registered deltas: case -> (approved class, customer wording, head-only texts, shipped-only texts), measured
 # 2026-11-20 at fix round 7 (head vs shipped 1.1.0.15, ABC off, narrow light). The four approved classes (owner,
 # "match what Power BI prints"): QUOTED_TEXT, QUOTED_PERCENT, HUGE_PERCENT, TEXT_ZERO_SECTION.
-DELTAS = {}
+DELTAS = {
+    'quoted-percent': ('QUOTED_PERCENT', 'A format with a quoted percent sign, such as 0.0"%", prints the value as it is (2.5 reads '
+                       '2.5%), as Power BI does; it was multiplied by 100 (250.0%).',
+                       ["2.0%", "2.5%min", "3.0%min", "4.0%", "4.7% min", "5.6% min", "6.0%", "7.6% min", "At scene 3.5%min", "At scene 4.0%min"],
+                       ["200.0%", "250.0%min", "300.0%min", "350.0%min", "400.0%", "400.0%min", "473.0% min", "560.0% min", "600.0%", "762.0% min"]),
+    'quoted-unit': ('QUOTED_TEXT', 'Quoted text in a format, such as 0.0" kg", is printed with the value (2.5 kg), as Power BI '
+                    'does; it was dropped (2.5). The wider axis labels show every other tick (0, 2, 4, 6 kg).',
+                    ["0.0 kg", "2.0 kg", "2.5 kgmin", "3.0 kgmin", "3.5 kgmin", "4.0 kg", "4.7 kg min", "5.6 kg min", "6.0 kg", "7.6 kg min", "At scene 4.0 kgmin"],
+                    ["0.0", "1.0", "1.8min", "2.0", "2.5min", "3.0", "4.0", "4.7 min", "5.0", "5.6 min", "6.0", "7.0", "7.6 min", "At scene 3.0min", "At scene 3.5min", "At scene 4.0min"]),
+    # a 1e308 amount at 0.0%: 310 digits, shortened with an ellipsis on the bar (in full in its hover text)
+    'huge-percent': ('HUGE_PERCENT', 'A huge finite percentage prints its digits (shortened with an ellipsis, in full in the '
+                     'hover text), as Power BI does; it read \u221e%. The labels that no longer fit beside it are left out, as for '
+                     'any long value: the comparison note (baseline, \u221250%) and the axis ticks, which read \u221e%.',
+                     ['1' + '0' * 310 + '.0% min', '1' + '0' * 47 + '\u2026', '5' + '0' * 309 + '.0% min', '5' + '0' * 47 + '\u2026'],
+                     ["Dispatch ∞%min", "Dispatch ∞%min", "baseline", "−50%", "∞%", "∞%", "∞%", "∞%", "∞%", "∞% min", "∞% min"]),
+    'sections': ('TEXT_ZERO_SECTION', 'A format whose zero section is text, such as $#,##0;($#,##0);"-", prints that text for '
+                 'zero (-), as Power BI does; it printed 0.',
+                 ["-"],
+                 ["0"]),
+}
+
+
+CLASSES = {'QUOTED_TEXT', 'QUOTED_PERCENT', 'HUGE_PERCENT', 'TEXT_ZERO_SECTION'}
+assert all(v[0] in CLASSES for v in DELTAS.values()), 'a registered delta outside the four approved classes'
+
+
+HUGE_DIGITS = re.compile(r'^\d{20,}')          # a huge finite percentage printed in digits (head; shortened on a tiny card)
+DROPPED_BESIDE = re.compile(r'^(baseline|[+\u2212]\d+%)$')   # the comparison note that no longer fits beside it
+
+
+def huge_percent_only(shipped_dom, head_dom):
+    """A: the approved HUGE_PERCENT class applies to unquoted percent formats too (1e308 at 0.0% read \u221e%). A legacy
+    case may differ only by that: every head-only text is a digit run, every shipped-only text carries \u221e or is the
+    comparison note dropped beside the long label."""
+    ta, tb = Counter(texts_of(shipped_dom)), Counter(texts_of(head_dom))
+    head_only, shipped_only = list((tb - ta).elements()), list((ta - tb).elements())
+    return bool(head_only) and all(HUGE_DIGITS.match(t) for t in head_only) and \
+        all('\u221e' in t or DROPPED_BESIDE.match(t) for t in shipped_only)
 
 
 def texts_of(dom):
@@ -91,19 +131,22 @@ def part_a(fixtures):
     ok_formats = 0
     for i, fmt in enumerate(PLAIN_FORMATS):
         mine = [j[0] for j in jobs if j[0].startswith(f'A{i}__')]
-        same, diff, findings = 0, [], []
+        same, huge, diff, findings = 0, [], [], []
         for n in mine:
             a, b = res['shipped'][n], res['head'][n]
             if a[2] or b[2]:
                 findings.append(n)
             if a[0] is not None and a[0] == b[0] and a[1] == b[1]:
                 same += 1
+            elif a[0] is not None and b[0] is not None and huge_percent_only(a[0], b[0]):
+                huge.append(n)
             else:
                 diff.append(n)
-        print(f'FORMAT A {fmt!r}: {same}/{len(mine)} identical to the shipped package (DOM + PNG; render findings {len(findings)})')
+        print(f'FORMAT A {fmt!r}: {same}/{len(mine)} identical to the shipped package (DOM + PNG; render findings '
+              f'{len(findings)}); HUGE_PERCENT only {len(huge)} {sorted({h.split("__")[1] for h in huge})}; other differences {len(diff)}')
         for n in (diff + findings)[:5]:
             print('  DIFFERS' if n in diff else '  FINDING', n)
-        ok_formats += (same == len(mine) and not findings)
+        ok_formats += (not diff and not findings)
     return ok_formats, len(PLAIN_FORMATS)
 
 
@@ -147,7 +190,7 @@ def main():
     fixtures = render.load_fixtures()
     a = part_a(fixtures) if 'A' in args.part else (0, 0)
     b = part_b() if 'B' in args.part else (0, 0)
-    print(f'FORMAT CHECK: A {a[0]}/{a[1]} formats identical, B {b[0]}/{b[1]} cases as registered')
+    print(f'FORMAT CHECK: A {a[0]}/{a[1]} formats identical or HUGE_PERCENT only, B {b[0]}/{b[1]} cases as registered')
     sys.exit(0 if a[0] == a[1] and b[0] == b[1] else 1)
 
 
