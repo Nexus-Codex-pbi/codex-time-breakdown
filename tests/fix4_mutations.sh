@@ -36,5 +36,5 @@ mutate transparent-track $V '            track,
             // Opaque' '            track: toRgba(track, 100),
             // Opaque' H03
 mutate invisible-default-outline $V ': reach(mix(surface, pole, Math.min(1, tiers[k] + 0.18)), pole, c => contrastRatio(c, surface) >= 3 && contrastRatio(c, track) >= 3),' ': toRgba(reach(mix(surface, pole, Math.min(1, tiers[k] + 0.18)), pole, c => contrastRatio(c, surface) >= 3 && contrastRatio(c, track) >= 3), 100),' H03
-mutate notices-never-short $V '            if (over && notices === "full" && this.compactAbcNotices()) return fit(applied, "short", floor);' '' H05
+mutate notices-never-short $V '            if (over && notices === "full" && this.compactAbcNotices()) return fit(applied, "short", floor, alternative);' '' H05
 mutate_finish

@@ -43,7 +43,7 @@ import { LicenseGate } from "./shared/licensing";
 import { mix } from "./shared/designTokens";
 import { AbcBinding, AbcClass, AbcCompleteness, AbcInputRow, AbcRankingInput, AbcSettingsInput, ABC_CLASSES, ABC_ROW_CAP, bindAbc, checkAbcSettings, clampRowLimit, classifyAbc, completenessOf, foldRows, rankingSource } from "./abc";
 import { ABC_PADDING_DEFAULTS, Insets, TB_PADDING_DEFAULTS, clampPadding, clearStrokes, holdRequested, samePadding, yieldAbcPadding, yieldTbPadding } from "./padding";
-import { ABC_CHROME_SHED, ABC_MAX_SHED, ABC_ROWS_BARE, ABC_ROWS_FIGURELESS, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
+import { ABC_CHROME_SHED, ABC_MAX_SHED, ABC_ROWS_BARE, ABC_ROWS_FIGURELESS, ABC_TWIN_FIGURELESS, AbcClassColours, AbcHost, AbcMark, AbcPalette, classShareTexts, cutExact, multiple, renderClassRows, renderSplitShares, renderTwinShares } from "./abcRenderers";
 
 /** Unique ids for the per-render ABC accessible description (aria-describedby target). */
 let abcDescriptionSeq = 0;
@@ -408,7 +408,8 @@ export class Visual implements IVisual {
             const w = Math.max(0, options.viewport.width);
             const h = Math.max(0, options.viewport.height);
             // Set viewport size on scroll container; render will compute actual content size
-            this.scrollContainer.style("width", w + "px").style("height", h + "px");
+            // (ABC mode clips it: fix round 7; the constructor's overflow comes back unchanged)
+            this.scrollContainer.style("width", w + "px").style("height", h + "px").style("overflow", "auto");
 
             // Content padding (layout arithmetic, never on options.element): the rows lay out in
             // a width narrowed by the sides' change from today's 12px and move by (left - 12,
@@ -526,7 +527,7 @@ export class Visual implements IVisual {
         this.container.attr("transform", samePadding(pad, TB_PADDING_DEFAULTS) ? null
             : `translate(${(pad.left - pad.right) / 2},${dy})`);
         this.borderRect.style("display", "none");
-        this.scrollContainer.style("width", w + "px").style("height", h + "px");
+        this.scrollContainer.style("width", w + "px").style("height", h + "px").style("overflow", "auto");
         this.svg.attr("width", w).attr("height", h);
         // Same Codex surface as the populated render (#819) — the empty
         // state must not fall back to the author's Background fill while a
@@ -1429,7 +1430,10 @@ export class Visual implements IVisual {
      * the classes. Ranking value: the Total when bound, else each row's segment sum
      * (abc.ts bindAbc). The caller emits renderingFinished; its catch reports failure.
      */
-    private renderAbc(options: VisualUpdateOptions, dv: DataView | undefined, theme: Theme, hc: ReturnType<typeof applyHighContrast>): void {
+    /** `title`: "auto" decides by the readings kept (fix round 7, F2), "yield" lays out without the title (its text
+     *  read first, visually hidden), "keep" with it. */
+    private renderAbc(options: VisualUpdateOptions, dv: DataView | undefined, theme: Theme, hc: ReturnType<typeof applyHighContrast>,
+        title: "auto" | "yield" | "keep" = "auto"): void {
         const w = Math.max(0, options.viewport.width);
         const h = Math.max(0, options.viewport.height);
         this.clearAbc();
@@ -1439,14 +1443,18 @@ export class Visual implements IVisual {
         this.categoryColorHelper = this.totalColorHelper = null;
         this.segmentColorHelpers = [];
         this.lastTotalByCategory.clear();
-        this.scrollContainer.style("width", w + "px").style("height", h + "px");
+        // Fix round 7 (review 7 F7): no scrollbar comes from chrome. The ABC layer is absolute and sized to the card
+        // (its body is the only scroller), so the outer frame never scrolls in ABC mode: on a 42 px card the corner
+        // signature's fixed 56 px brackets gave it gutters on both axes. Clipped, the brackets end at the card edge.
+        this.scrollContainer.style("width", w + "px").style("height", h + "px").style("overflow", "hidden");
         this.svg.attr("width", w).attr("height", h);
         this.paintSurface(w, h, options);
 
         // Title: the same Visual Title as Time breakdown, at the rows' 12px side margin,
         // hidden on the same rung of the degradation ladder (width < 140).
         const titleFmt = this.formattingSettings.titleSettings;
-        const showTitle = !!titleFmt.showTitle.value && !!titleFmt.titleText.value && w >= 140;
+        const titled = !!titleFmt.showTitle.value && !!titleFmt.titleText.value && w >= 140;
+        const showTitle = titled && title !== "yield";
         const titleFontSize = titleFmt.titleFontSize.value || 14;
         const titleH = showTitle ? titleFontSize + 12 : 0;
         const req = this.requestedPadding(ABC_PADDING_DEFAULTS);
@@ -1486,8 +1494,38 @@ export class Visual implements IVisual {
         // classes (padding yields first; then a short visible form; never centred past its box).
         const showState = (message: string, short: string): void => {
             this.renderAbcState(message, short, hc);
-            const applied = this.fitAbcState(layer, pad, base, setLayerPadding);
-            if (!samePadding(applied, pad)) placeTitle(applied);
+            const fitted = this.fitAbcState(layer, pad, base, setLayerPadding);
+            if (showTitle && fitted.lost) {
+                // Fix round 7 (review 7 F7): when the title and the message cannot both fit (a 42 px card showed only
+                // the title), the message wins: the title yields, its text joins the state's hover text and is read
+                // first (visually hidden), and the state is fitted again in the whole card.
+                const titleText = String(titleFmt.titleText.value);
+                const notices = layer.querySelector(".tb-abc-notices");
+                layer.replaceChildren();
+                if (notices) {
+                    notices.classList.remove("tb-abc-sr");
+                    layer.appendChild(notices);
+                }
+                this.paintTitle(false, w, 12, titleFontSize);
+                layer.style.top = "0px";
+                layer.style.height = `${h}px`;
+                const padFull = clearStrokes(yieldAbcPadding(holdRequested(req, ABC_PADDING_DEFAULTS, strokes), w, h), req, ABC_PADDING_DEFAULTS, strokes);
+                const baseFull: Insets = {
+                    top: Math.min(padFull.top, ABC_PADDING_DEFAULTS.top), right: Math.min(padFull.right, ABC_PADDING_DEFAULTS.right),
+                    bottom: Math.min(padFull.bottom, ABC_PADDING_DEFAULTS.bottom), left: Math.min(padFull.left, ABC_PADDING_DEFAULTS.left),
+                };
+                setLayerPadding(padFull);
+                this.renderAbcState(message, short, hc);
+                const state = layer.querySelector(".tb-abc-state") as HTMLElement;
+                const said = document.createElement("div");
+                said.className = "tb-abc-sr tb-abc-state-title";
+                said.textContent = titleText;
+                state.insertBefore(said, state.firstChild);
+                this.fitAbcState(layer, padFull, baseFull, setLayerPadding);
+                state.title = state.title ? `${titleText}\n${state.title}` : `${titleText}\n${message}`;
+                return;
+            }
+            if (!samePadding(fitted.applied, pad)) placeTitle(fitted.applied);
         };
 
         const binding: AbcBinding = bindAbc(dv?.categorical as any);
@@ -1652,6 +1690,11 @@ export class Visual implements IVisual {
             this.abcListeners.splice(listenersBefore).forEach(remove => remove());
             this.abcMarkKeys.clear();
             body.replaceChildren();
+            // a whole-line viewport (fix round 7) belongs to the layout it was measured on
+            if (body.style.height) {
+                body.style.removeProperty("height");
+                body.style.removeProperty("flex");
+            }
             setLayerPadding(applied);
             const bar = reserve >= 0 ? reserve : Math.max(0, body.offsetWidth - body.clientWidth);
             drawnBar = bar;
@@ -1682,7 +1725,9 @@ export class Visual implements IVisual {
             return over;
         };
         // `floor` (Rows, fix round 6): the lightest level the width allows; every ladder starts there.
-        const fit = (applied: Insets, notices = "full", floor = 0): { over: boolean; shed: number; limit: number } => {
+        // Fix round 7 (review 7 F2): the individual category rows a Rows layout keeps (a larger card never shows fewer).
+        const readings = (): number => body.querySelectorAll(".tb-abc-row[data-abc-kind='item']").length;
+        const fit = (applied: Insets, notices = "full", floor = 0, alternative = true): { over: boolean; shed: number; limit: number } => {
             // every fit starts from the full notices (the padding yield compares fits)
             if (notices === "full") this.compactAbcNotices(false);
             const chromeShed = ABC_CHROME_SHED[style] ?? 0;
@@ -1742,7 +1787,7 @@ export class Visual implements IVisual {
             }
             // Still over at the last level: the notices take their short form and the fit runs again
             // (once per update: the short form stays). Fix round 4 (item 1).
-            if (over && notices === "full" && this.compactAbcNotices()) return fit(applied, "short", floor);
+            if (over && notices === "full" && this.compactAbcNotices()) return fit(applied, "short", floor, alternative);
             // Laid out again beside the scrollbar the overflow caused, only when that scrollbar takes
             // width the last draw did not reserve (a classic scrollbar). The width used to be measured
             // on the emptied body, so this redraw repeated the same layout: at 30,000 rows a 500-row
@@ -1760,6 +1805,29 @@ export class Visual implements IVisual {
             if (body.scrollWidth > body.clientWidth) {
                 if (style === "rows" && shed < ABC_ROWS_FIGURELESS) return fit(applied, "full", shed < ABC_ROWS_BARE ? ABC_ROWS_BARE : ABC_ROWS_FIGURELESS);
                 if (style !== "rows" && shed < maxShed) return fit(applied, "full", shed + 1);
+                // fix round 7 (review 7 F6): Twin's summary still too wide (beside a scrollbar at 90x60): its chips
+                // without their figures (tooltip and accessible name keep them)
+                if (style === "twin" && shed < ABC_TWIN_FIGURELESS) return fit(applied, "full", ABC_TWIN_FIGURELESS);
+            }
+            // Fix round 7 (review 7 F2): widening Rows from 160 to 164 px replaced three named rows with two folds. The
+            // height ladder folds rows to keep the tracks and scale; the levels without tracks (4) and without Share
+            // figures (5, a narrower card's layouts) can keep more of them. When this layout folded rows by height,
+            // those candidates are laid out too and the one keeping the most individual rows wins (ties keep the
+            // lighter level; a candidate that scrolls where the best so far does not never wins).
+            if (alternative && style === "rows" && shed < ABC_ROWS_FIGURELESS && limit < Math.min(settings.rowLimit, model.rows.length)) {
+                const all = Math.min(settings.rowLimit, model.rows.length);
+                let best = { kept: readings(), over, floor, notices: layer.querySelector(".tb-abc-notices-short") ? "short" : "full" };
+                let drawn = best, result = { over, shed, limit };
+                for (const level of [ABC_ROWS_BARE, ABC_ROWS_FIGURELESS]) {
+                    if (level <= shed) continue;
+                    const r = fit(applied, "full", level, false);
+                    const candidate = { kept: readings(), over: r.over, floor: level, notices: "full" };
+                    drawn = candidate;
+                    if (candidate.kept > best.kept && (!r.over || best.over)) { best = candidate; result = r; }
+                    if (r.limit >= all) break;
+                }
+                if (drawn === best && best.floor !== floor) return result;
+                return fit(applied, best.notices, best.floor, false);
             }
             return { over, shed, limit };
         };
@@ -1796,8 +1864,25 @@ export class Visual implements IVisual {
             }
         }
         if (!samePadding(applied, pad)) placeTitle(applied);
+        if (state.over) this.snapAbcViewport(body);
         body.style.setProperty("--tb-abc-focus", palette.accent);
         this.applySelection();
+        if (titled && title === "yield") {
+            const said = document.createElement("div");
+            said.className = "tb-abc-sr tb-abc-title-sr";
+            said.textContent = String(titleFmt.titleText.value);
+            layer.insertBefore(said, layer.firstChild);
+        }
+        // Fix round 7 (review 7 F2): the title rung (width 140) took a title's height from the rows, so widening a
+        // 100 px tall card from 138 to 140 px folded its last named row. When the title costs individual rows, the
+        // card is laid out without it as well and the layout keeping more rows wins (ties keep the title); a
+        // yielded title is read first and stays in the formatting pane.
+        if (title === "auto" && showTitle && style === "rows" && readings() < Math.min(settings.rowLimit, model.rows.length)) {
+            const withTitle = readings();
+            this.renderAbc(options, dv, theme, hc, "yield");
+            const without = this.abcLayer ? this.abcLayer.querySelectorAll(".tb-abc-row[data-abc-kind='item']").length : 0;
+            if (without <= withTitle) this.renderAbc(options, dv, theme, hc, "keep");
+        }
     }
 
     /** Class colours: one ACHROMATIC ramp (A strongest, C faintest): the surface mixed toward
@@ -2012,6 +2097,49 @@ export class Visual implements IVisual {
         });
     }
 
+    /**
+     * Fix round 7 (review 7 F8): a detail list that scrolls rests on whole text lines. The viewport (the body) is cut
+     * to the tallest height, at most its own, whose bottom edge crosses no visible text line at the first rest
+     * position (scrolled to the top) and whose top edge crosses none at the last (scrolled to the end). At 90x60 the
+     * last visible chip letter used to hang 8 px past the viewport. The spare height stays empty below the list.
+     */
+    private snapAbcViewport(body: HTMLElement): void {
+        const full = body.clientHeight;
+        const extent = body.scrollHeight;
+        if (extent <= full) return;
+        body.scrollTop = 0;
+        const top0 = body.getBoundingClientRect().top + body.clientTop;
+        const lines: Array<[number, number]> = [];
+        const walker = document.createTreeWalker(body, NodeFilter.SHOW_TEXT);
+        const shown = (node: Element | null): boolean => {
+            for (let e = node; e && e !== body; e = e.parentElement) {
+                if (e.classList.contains("tb-abc-sr")) return false;
+                const cs = getComputedStyle(e);
+                if (cs.display === "none" || cs.visibility === "hidden") return false;
+            }
+            return true;
+        };
+        for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+            if (!n.textContent?.trim() || !shown(n.parentElement)) continue;
+            const range = document.createRange();
+            range.selectNodeContents(n);
+            for (const r of Array.from(range.getClientRects())) {
+                if (r.height >= 1 && r.width >= 0.5) lines.push([r.top - top0, r.bottom - top0]);
+            }
+        }
+        const crosses = (edge: number): boolean => lines.some(([t, b]) => t < edge - 0.5 && b > edge + 0.5);
+        for (let h = Math.floor(full); h >= 1; h--) {
+            if (crosses(h) || crosses(extent - h)) continue;
+            if (h < full) {
+                const cs = getComputedStyle(body);
+                const inset = cs.boxSizing === "border-box" ? 0 : parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+                body.style.flex = "0 0 auto";
+                body.style.height = `${h - inset}px`;
+            }
+            return;
+        }
+    }
+
     /** One explanatory state (binding, data or settings problem): the full message, and the short form a card
      *  too short for it shows (fix round 5, item 1: fitAbcState). Centred only while it fits its box. */
     private renderAbcState(message: string, short: string, hc: ReturnType<typeof applyHighContrast>): void {
@@ -2043,7 +2171,7 @@ export class Visual implements IVisual {
      * short message keeps only the whole lines that fit (none when not one fits): nothing is half drawn, nothing
      * scrolls. Returns the padding applied.
      */
-    private fitAbcState(layer: HTMLElement, pad: Insets, base: Insets, setLayerPadding: (applied: Insets) => void): Insets {
+    private fitAbcState(layer: HTMLElement, pad: Insets, base: Insets, setLayerPadding: (applied: Insets) => void): { applied: Insets; lost: boolean } {
         const state = layer.querySelector(".tb-abc-state") as HTMLElement;
         const text = state.querySelector(".tb-abc-state-text") as HTMLElement;
         const brief = this.abcStateShort;
@@ -2118,7 +2246,9 @@ export class Visual implements IVisual {
                 brief.style.display = "none";
             }
         }
-        return applied;
+        // fix round 7 (review 7 F7): no visible line of the message, or the layer still over its box
+        const lost = brief.style.display === "none" || layer.scrollHeight > layer.clientHeight;
+        return { applied, lost };
     }
 
     public getFormattingModel(): powerbi.visuals.FormattingModel {

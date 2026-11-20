@@ -16,7 +16,7 @@ ONLY=" $* "
 . "$HERE/mutate_lib.sh"
 V=src/visual.ts; RR=src/abcRenderers.ts; A=src/abc.ts
 # item 1: the explanatory state is not fitted (centred at the requested padding, as at 11bf1e3)
-mutate state-unfitted $V '            const applied = this.fitAbcState(layer, pad, base, setLayerPadding);' '            const applied = pad;' K01
+mutate state-unfitted $V '            const fitted = this.fitAbcState(layer, pad, base, setLayerPadding);' '            const fitted = { applied: pad, lost: false };' K01
 # item 1: the short form leaves the full message visible beside it
 mutate state-full-stays-visible $V '            text.classList.toggle("tb-abc-sr", shortForm);' '            text.classList.toggle("tb-abc-sr", false);' K01
 # item 1: the short form drops the full message from hover
@@ -34,13 +34,13 @@ mutate fold-amount-naive $A 'valueSum: rawAmount(members.map(m => m.value)), sha
 # item 5: an amount past the number range reads Infinity instead of too large
 mutate amount-overflow-infinity $A '    return Number.isFinite(total) ? total : null;' '    return total;' K05
 # item 2: no share is treated as under half a tenth (Tail=1 beside Main=1000000 reads 0.0%)
-mutate tiny-never-a-bound $RR '    const tiny = raw.map((r, i) => clean[i] > 0 && r < 0.5);' '    const tiny = raw.map((r, i) => clean[i] > 0 && r < 0);' K02
+mutate tiny-never-a-bound $RR '    const bound = raw.map((r, i) => pos[i] && r < 0.5);' '    const bound = raw.map((r, i) => pos[i] && r < 0);' K02
 # item 2: the tenth handed back to a tiny share, taken from the largest (11bf1e3: 99.9% and 0.1%)
-mutate tiny-takes-a-tenth $RR '        if (tiny[i]) return "<0.1%";' '        if (tiny[i]) return "0.1%";' K02
+mutate tiny-takes-a-tenth $RR '        if (bound[i]) return "<0.1%";' '        if (bound[i]) return "0.1%";' K02
 # item 2: a partial share of a set that reaches 100.0 reads a measured 99.9%
-mutate set-upper-bound-dropped $RR 'if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? ">99.9%" : "100%";' 'if (u >= 1000) return clean.some((s, j) => j !== i && s > 0) ? "99.9%" : "100%";' K02
+mutate set-upper-bound-dropped $RR '        if (u >= 1000 || (anyBound && raw[i] >= 999.5)) return others ? ">99.9%" : "100%";' '        if (u >= 1000 || (anyBound && raw[i] >= 999.5)) return others ? "99.9%" : "100%";' K02
 # item 2: pct() (running share, fold interval) reads a measured 99.9% for a share that would read 100.0
 mutate pct-upper-bound-dropped $RR '    if (text === "100.0") return ">99.9%";' '    if (text === "100.0") return "99.9%";' K02
 # fix round 6 (review 6 F1): a share of half to one tenth that lost the hand-out reads "0.0%" again
-mutate band-share-reads-zero $RR '        if (u === 0) return "<0.1%";' '' K02
+mutate band-share-reads-zero $RR '        if (!lost.some(x => x)) break;' '        break;' K02
 mutate_finish
