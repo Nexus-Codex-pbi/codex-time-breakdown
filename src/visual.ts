@@ -2149,11 +2149,14 @@ export class Visual implements IVisual {
             }
         }
         const crosses = (edge: number): boolean => lines.some(([t, b]) => t < edge - 0.5 && b > edge + 0.5);
-        for (let h = Math.floor(full); h >= 1; h--) {
+        const cs = getComputedStyle(body);
+        const inset = cs.boxSizing === "border-box" ? 0 : parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+        // A viewport no taller than its own padding cannot be cut: a negative height is dropped while the flex basis
+        // stays, so the body grew to its content and stopped scrolling (Twin at 140x80 with a title, fix6 L01). With
+        // no whole-line height above the padding the viewport keeps its height and its scrollbar.
+        for (let h = Math.floor(full); h >= Math.max(1, Math.ceil(inset)); h--) {
             if (crosses(h) || crosses(extent - h)) continue;
             if (h < full) {
-                const cs = getComputedStyle(body);
-                const inset = cs.boxSizing === "border-box" ? 0 : parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
                 body.style.flex = "0 0 auto";
                 body.style.height = `${h - inset}px`;
             }

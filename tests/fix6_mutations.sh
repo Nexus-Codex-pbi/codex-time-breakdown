@@ -34,4 +34,6 @@ mutate multiple-reads-zero $RR '    if ((r > 0 || positive) && text === "0.00") 
 mutate state-fits-ignores-layer $V '            if (layer.scrollHeight > layer.clientHeight) return false;' '' L03
 # F4b (review 6 survivor R6-negseg-small-missed): a negative segment above -0.5 is not seen
 mutate negseg-small-missed $A "        readings.forEach((r, k) => { if (r !== null && r < 0) { rowNegative = true; negativeSeen[k] = true; } });" "        readings.forEach((r, k) => { if (r !== null && r < -0.5) { rowNegative = true; negativeSeen[k] = true; } });" L04
+# fix round 7: the whole-line viewport may be cut below its own padding again (Twin 140x80 with a title stops scrolling)
+mutate snap-below-padding $V '        for (let h = Math.floor(full); h >= Math.max(1, Math.ceil(inset)); h--) {' '        for (let h = Math.floor(full); h >= 1; h--) {' L01
 mutate_finish
