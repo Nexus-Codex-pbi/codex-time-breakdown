@@ -147,8 +147,11 @@ export function pctSet(shares: number[], positive?: boolean[]): string[] {
         const budget = bound.some(b => b) ? 999 : 1000;
         units = raw.map((r, i) => (bound[i] ? 0 : Math.min(budget, Math.floor(r))));
         let missing = budget - units.reduce((a, b) => a + b, 0);
+        // remainders equal to 1e-9 tie (the earlier share wins): float noise decided 7997 / 1997 / 6 for the second
+        // share (199.7 - 199 > 799.7 - 799 in doubles), against the exact oracle (fix5 K02)
+        const rem = (i: number): number => raw[i] - Math.floor(raw[i]);
         const order = raw.map((r, i) => i).filter(i => !bound[i])
-            .sort((a, b) => (raw[b] - Math.floor(raw[b])) - (raw[a] - Math.floor(raw[a])) || a - b);
+            .sort((a, b) => (Math.abs(rem(b) - rem(a)) > 1e-9 ? rem(b) - rem(a) : a - b));
         for (let k = 0; missing > 0 && k < order.length; k++, missing--) units[order[k]]++;
         // fix round 6 (review 6 F1): a share of half to one tenth that lost the hand-out floors to 0 units; it reads as
         // the bound, never "0.0%" (round 7: and the others then share 999 tenths)

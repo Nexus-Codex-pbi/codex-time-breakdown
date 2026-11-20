@@ -43,4 +43,6 @@ mutate set-upper-bound-dropped $RR '        if (u >= 1000 || (anyBound && raw[i]
 mutate pct-upper-bound-dropped $RR '    if (text === "100.0") return ">99.9%";' '    if (text === "100.0") return "99.9%";' K02
 # fix round 6 (review 6 F1): a share of half to one tenth that lost the hand-out reads "0.0%" again
 mutate band-share-reads-zero $RR '        if (!lost.some(x => x)) break;' '        break;' K02
+# fix round 7: equal remainders tie by order again only when doubles agree (7997 / 1997 / 6 reads 79.9 / 20.0)
+mutate remainder-float-tie $RR '(Math.abs(rem(b) - rem(a)) > 1e-9 ? rem(b) - rem(a) : a - b)' '(rem(b) - rem(a) || a - b)' K02
 mutate_finish
