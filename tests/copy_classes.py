@@ -8,11 +8,17 @@ from _shared (9109c824). Used by format_check.py (Part A), shipped_check.sh and 
                       head prints the copy's 16 significant digits and zeros after them where the reference printed 17;
                       the two texts agree in every non-digit character and in their first 15 digits
 
+  AUTHOR_COLOUR       (fix round 8 T3) a fixture that sets a Background, title, category or total colour under a forced
+                      Codex mode (the legacy "codex-dark": Dark with a #f4f1ea Background): the author's colour is painted
+                      verbatim and the default inks adapt to it; the DOM is the same line for line except colour values
+
 A case differs "by named classes only" when every head-only text pairs with a reference-only text under one of these
 rules (or both), and nothing is left over on either side.
 """
+import json
 import re
 from collections import Counter
+from pathlib import Path
 
 GROUP_COMMA = re.compile(r'(?<=\d),(?=\d{3})')
 DIGITS = re.compile(r'\d+')
@@ -76,3 +82,33 @@ def copy_classes(ref_dom, head_dom):
         else:
             return None
     return sorted(found) if not left else None
+
+
+COLOUR = re.compile(r'#[0-9a-fA-F]{3,8}\b|rgba?\([^)]*\)')
+_COLOUR_KEYS = (('background', 'backgroundColor'), ('titleSettings', 'titleColor'),
+                ('timeBreakdownStyle', 'categoryColor'), ('timeBreakdownStyle', 'totalColor'))
+
+
+def author_colour_fixtures():
+    """fixtures with an author colour under a forced Codex mode (Dark, Light, Neon)"""
+    out = set()
+    for name, fx in json.loads((Path(__file__).resolve().parent / 'fixtures.json').read_text()).items():
+        o = fx.get('objects') or {}
+        if (o.get('codexTheme') or {}).get('mode', 'auto') != 'auto' and any((o.get(a) or {}).get(b) is not None for a, b in _COLOUR_KEYS):
+            out.add(name)
+    return out
+
+
+def author_colour_only(case, ref_dom, head_dom):
+    """AUTHOR_COLOUR: the case's fixture is one of author_colour_fixtures() and the DOMs differ only in colour values"""
+    if case.split('__')[0] not in author_colour_fixtures() or ref_dom == head_dom:
+        return False
+    ra, hb = ref_dom.splitlines(), head_dom.splitlines()
+    return len(ra) == len(hb) and all(COLOUR.sub('C', x) == COLOUR.sub('C', y) for x, y in zip(ra, hb))
+
+
+def legacy_classes(case, ref_dom, head_dom):
+    """the named classes for a legacy case (text classes, or AUTHOR_COLOUR), else None"""
+    if author_colour_only(case, ref_dom, head_dom):
+        return ['AUTHOR_COLOUR']
+    return copy_classes(ref_dom, head_dom)

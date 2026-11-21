@@ -31,7 +31,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render  # noqa: E402
-from copy_classes import copy_classes  # noqa: E402
+from copy_classes import legacy_classes  # noqa: E402
 
 OUT = Path(os.environ.get('TB_OUT', '/tmp/tb-abc-harness'))
 SIDES = {'shipped': OUT / 'packaged-shipped' / 'bundle' / 'visual.js', 'head': OUT / 'packaged' / 'bundle' / 'visual.js'}
@@ -213,8 +213,8 @@ def part_a(fixtures):
                 same += 1
             elif a[0] is not None and b[0] is not None and huge_percent_only(a[0], b[0]):
                 huge.append(n)
-            elif a[0] is not None and b[0] is not None and copy_classes(a[0], b[0]):
-                named[n] = '+'.join(copy_classes(a[0], b[0]))
+            elif a[0] is not None and b[0] is not None and legacy_classes(n.split('__', 1)[1], a[0], b[0]):
+                named[n] = '+'.join(legacy_classes(n.split('__', 1)[1], a[0], b[0]))
             else:
                 diff.append(n)
         print(f'FORMAT A {fmt!r}: {same}/{len(mine)} identical to the shipped package (DOM + PNG; render findings '

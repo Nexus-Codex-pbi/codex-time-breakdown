@@ -215,6 +215,7 @@ mutants are re-anchored on that copy. Every changed text is a named class, none 
 | Class | Where measured | What changes (customer wording in `format_check.py` DELTAS) |
 | --- | --- | --- |
 | NO_GROUPING_COMMA | Part B no-format, grouping-none, grouping-literal, grouping-sections; Part A '0.00' and the legacy controls (format '0') on the "extreme" fixture | no thousands separator unless the format has a grouping comma |
+| AUTHOR_COLOUR (T3) | legacy "codex-dark" (Dark mode, author Background #f4f1ea): every format and the legacy controls | the Background is painted as set and the default inks adapt to it; DOM line for line the same except colour values |
 | SIGNIFICANT_DIGITS | Part A '#,0.0', '$#,0.00', '#,0;(#,0)', '0.00' and the legacy controls on "extreme" (1.7976931348623157e308) | 16 significant digits then zeros (was 17) |
 | SCALE_COMMA | Part B scale-comma, scale-comma-millions | `#,0.0,"K"` prints `7,734,817.0,K` as Microsoft's FormattingUtils does (was `7,734,817.0`); Desktop is the reference |
 | BINARY_ROUNDING | Part B percent-rounding | 0.1235 at 0.0% reads 12.3% (was 12.4%) |
