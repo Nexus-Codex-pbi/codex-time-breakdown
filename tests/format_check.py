@@ -104,9 +104,11 @@ DELTAS = {
                  ["0"]),
     # fix round 8 (T1): numberFormat.ts 9109c824, measured 2026-11-22 (head 2711167 vs shipped 1.1.0.15, ABC off, narrow light,
     # identical lists in quirks and standards mode). Classes: NO_GROUPING_COMMA, SCALE_COMMA, BINARY_ROUNDING, NAMED_FORMAT.
-    'no-format': ('NO_GROUPING_COMMA', 'A value with no format string prints no thousands separator (4730.5), as Power BI does; it printed one (4,730.5).',
-                 ["2250min", "2500min", "4000.25min", "4730.5 min", "7734.75 min"],
-                 ["2,250min", "2,500min", "4,000.25min", "4,730.5 min", "7,734.75 min"]),
+    # Lists re-measured at ff826cb (fix round 8 T2 routes axis ticks through the shared formatter, so the ticks of a
+    # value with no format string lose the separator too; the 2711167 measurement predates T2).
+    'no-format': ('NO_GROUPING_COMMA', 'A value with no format string prints no thousands separator (4730.5), as Power BI does; it printed one (4,730.5). The axis ticks follow the labels.',
+                 ["1000", "2250min", "2500min", "3000", "4000.25min", "4730.5 min", "5000", "7000", "7734.75 min"],
+                 ["1,000", "2,250min", "2,500min", "3,000", "4,000.25min", "4,730.5 min", "5,000", "7,000", "7,734.75 min"]),
     'grouping-none': ('NO_GROUPING_COMMA', 'A format with no grouping comma, such as 0.00, prints no thousands separator (4730.50), as Power BI does; it printed one (4,730.50). Formats with a grouping comma (#,0.00) are unchanged. The axis ticks follow the narrower labels.',
                      ["2000.00", "4000.00", "4000.25min", "4730.50 min", "6000.00", "7734.75 min"],
                      ["2,000.00", "4,000.00", "4,000.25min", "4,730.50 min", "6,000.00", "7,734.75 min"]),
