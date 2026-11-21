@@ -84,16 +84,19 @@ def n02(rig):
             mult = [t for t in texts if re.search(r'\d,\d+×', t)]
             check(mult, f'ABC twin de-DE: no multiple printed with a decimal comma: {[t for t in texts if "×" in t][:3]}')
         seen.append(f'{style}: {len(texts)} texts, e.g. {shares[0]!r}')
-    p = rig.mount(TB_DECIMALS, {'timeBreakdownStyle': {'showDeltaChip': True}}, vp='wide', locale='de-DE')
+    # the segments and Total at a model format with decimals (with no format they print as rounded durations)
+    p = rig.mount(TB_DECIMALS, {'timeBreakdownStyle': {'showDeltaChip': True}}, vp='wide', locale='de-DE',
+                  formats={k: '0.00' for k in ('s1', 's2', 's3', 'total')})
     healthy(p)
     texts = all_texts(rig)
     bad = [t for t in texts if POINT_BETWEEN_DIGITS.search(t)]
     check(not bad, f'Time breakdown de-DE: {len(bad)} texts print a point between digits: {bad[:3]}')
-    check(any('8,5' in t for t in texts), f'Time breakdown de-DE: total 8,5 not printed: {texts[:12]}')
+    check(any('8,50' in t for t in texts), f'Time breakdown de-DE: total 8,50 not printed: {texts[:12]}')
     chips = [t for t in texts if re.fullmatch(r'[+−]\d+%', t)]
     check(chips, f'Time breakdown de-DE: no delta chip printed: {texts[:20]}')
     seen.append(f'Time breakdown de-DE: {len(texts)} texts, chips {chips}')
-    p = rig.mount(TB_LARGE, {}, vp='wide')
+    # no model format at all (format None; the harness's default is '0')
+    p = rig.mount(TB_LARGE, {}, vp='wide', formats={k: None for k in ('s1', 's2', 's3', 'total')})
     healthy(p)
     texts = all_texts(rig)
     ticks = [t for t in texts if re.fullmatch(r'\d{4,}', t)]
