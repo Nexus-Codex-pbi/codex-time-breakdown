@@ -20,9 +20,11 @@ ONLY=" $* "
 . "$HERE/mutate_lib.sh"
 V=src/visual.ts; RR=src/abcRenderers.ts; A=src/abc.ts; NF=src/shared/numberFormat.ts
 # F1 (step 0): a quoted percent sign is an active percent again (0.0"%" reads 123.0% for 1.23)
-mutate quoted-percent-active $NF '        percent: tokens.some((t) => t.raw && t.text === "%"),' '        percent: tokens.some((t) => t.text === "%"),' M01
+# (fix round 8: re-anchored on the 9109c824 copy, whose pattern scan skips quoted symbols with `if (symbols[i].lit) continue;`)
+mutate quoted-percent-active $NF $'        if (symbols[i].lit) continue;\n        const c = symbols[i].c;\n        if (c === ".") {' $'        const c = symbols[i].c;\n        if (c === ".") {' M01
 # F1 (step 0): a huge finite percentage overflows to infinity again
-mutate huge-percent-infinity $NF '    if (isFinite(scaled) || !isFinite(n)) {' '    if (true) {' M01
+# (fix round 8: re-anchored on the 9109c824 copy, where a scaled product past the double range shifts the digits)
+mutate huge-percent-infinity $NF $'    if (!isFinite(scaled)) {\n        text = shiftedDigits(value, scale, precision);' $'    if (false) {\n        text = shiftedDigits(value, scale, precision);' M01
 # F2: no readings-based choice (164x185 folds the three named rows again). `shed < 0` never holds; a bare `if (false)`
 # fails tsc (the block reads model.rows, which the condition's style test narrows)
 mutate readings-choice-gone $V '            if (alternative && style === "rows" && shed < ABC_ROWS_FIGURELESS && limit < Math.min(settings.rowLimit, model.rows.length)) {' '            if (alternative && style === "rows" && shed < 0 && limit < Math.min(settings.rowLimit, model.rows.length)) {' M02
