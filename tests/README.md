@@ -207,6 +207,25 @@ Open: scale commas (`#,0.0,,"M"` prints 4,567,890.0; shared file, owner decision
 replaces the author's title and background colours; `src/shared/codexThemeSettings.ts`), and the Low (d3-selection's html
 helper ships in the certified package too).
 
+### Fix round 8 (head 381845f)
+
+T1, Step S: `src/shared/numberFormat.ts` copied from `_shared` (9109c824, commit alone). `tests/fix7_mutations.sh`'s two step-0
+mutants are re-anchored on that copy.
+
+| Script | What it proves |
+| --- | --- |
+| `python3 tests/fix8_tests.py [--only N02]` | N02 T2: every printed number goes through the shared `formatModelNumber`: under de-DE no figure prints a point between digits (ABC shares, bounds, multiples, counts, rule cutoffs; Time breakdown totals, delta chips, ticks) and with no model format a tick of 1000 or more prints no thousands separator. |
+| `bash tests/fix8_mutations.sh` | One mutant per fix round 8 item: the named N case must fail. |
+
+T2: `src/numberText.ts` prints every figure the visual derives itself through `formatModelNumber`, with a format written for
+the precision it needs (shares `0.0%`, bounds `<` + `0.1%`, multiples `0.00"×"`, delta chips `0"%"`, counts `#,0`, on-chart
+cutoffs `0.#`, rule cutoffs the places of their shortest round-trip form or `0E+0` past 20 places, ticks with no model format
+`0.00` with no grouping, ticks finer than 20 places `0.00E+0`). In en-US every one of these prints the same text as the old
+`toFixed` / `toLocaleString` / `String` path except: a tick of 1000 or more with no format loses its thousands separator, an
+exponent tick reads `1.00E-25` (was `1.00e-25`), a rule cutoff below 1e-20 reads `1E-21` (was `1e-21`; abc_tests Y1
+updated). Under another locale every figure takes the locale's separators (de-DE `12,3%`). `abc_pure.cjs` transpiles
+`numberText.ts` and the shared formatter beside `abcRenderers.ts`; `host.js` takes `config.locale` (default en-US).
+
 ## Content padding (Phase 2)
 
 | Script | What it proves |

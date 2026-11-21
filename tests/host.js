@@ -112,7 +112,7 @@ const TB_HARNESS_SENTINEL = "TB_HARNESS_SENTINEL_9c1d";
                 hyperlink: { value: '#ffff00' }, foregroundSelected: { value: '#ffff00' },
                 getColor: () => ({ value: '#0078d4' }),
             },
-            locale: 'en-US',
+            locale: config.locale || 'en-US',   // fix round 8: fix8 T2 mounts other locales
             allowInteractions: config.allowInteractions === undefined ? true : config.allowInteractions,
             createSelectionIdBuilder: makeBuilder,
             createSelectionManager: () => selection,

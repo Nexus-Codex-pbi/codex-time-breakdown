@@ -8,6 +8,7 @@
 // The body is in the document when a renderer runs, so layout may be measured.
 
 import { AbcClass, AbcClassAggregate, AbcModel, AbcViewRow, ABC_CLASSES } from "./abc";
+import { cutLabelText, exactText, multipleText, shareText } from "./numberText";
 
 type OkModel = Extract<AbcModel, { status: "ok" }>;
 
@@ -111,13 +112,18 @@ export const ABC_TWIN_FIGURELESS = 8;
  *  Fix round 7 (review 7 F4): `positive` says the share stands for a positive amount (value / max can underflow to 0),
  *  `partial` that a positive amount lies outside it (a share of 1 is then not the whole). */
 export function pct(share: number, positive = false, partial = false): string {
-    if (!(share > 0)) return positive ? "<0.1%" : "0%";
-    if (share >= 1) return partial ? ">99.9%" : "100%";
-    const text = (share * 100).toFixed(1);
-    if (text === "100.0") return ">99.9%";
-    if (text === "0.0") return "<0.1%";
-    return `${text}%`;
+    // fix round 8 (T2): every figure, the bounds' too, through the shared formatter (numberText)
+    if (!(share > 0)) return positive ? BELOW_TENTH() : shareText(0, 0);
+    if (share >= 1) return partial ? ABOVE_LAST_TENTH() : shareText(1, 0);
+    const text = shareText(share);
+    if (text === shareText(1)) return ABOVE_LAST_TENTH();
+    if (text === shareText(0)) return BELOW_TENTH();
+    return text;
 }
+
+/** The bounds "<0.1%" and ">99.9%", printed by the shared formatter like every other figure. */
+const BELOW_TENTH = (): string => `<${shareText(0.001)}`;
+const ABOVE_LAST_TENTH = (): string => `>${shareText(0.999)}`;
 
 /** A SET of shares that make up one whole (the three classes of one bar, the rows of one view)
  *  as one-decimal percentages (review F5: rounding each share alone showed 36.4 + 36.4 + 27.3 = 100.1).
@@ -138,7 +144,7 @@ export function pctSet(shares: number[], positive?: boolean[]): string[] {
     const clean = shares.map(s => (s > 0 && Number.isFinite(s) ? s : 0));
     const pos = clean.map((s, i) => s > 0 || !!(positive && positive[i]));
     const sum = clean.reduce((a, b) => a + b, 0);
-    if (!(sum > 0)) return clean.map((s, i) => (pos[i] ? "<0.1%" : "0%"));
+    if (!(sum > 0)) return clean.map((s, i) => (pos[i] ? BELOW_TENTH() : shareText(0, 0)));
     const raw = clean.map(s => (s / sum) * 1000);
     // a positive share under half a tenth (or underflowed to 0): the bound "<0.1%", never handed a tenth
     const bound = raw.map((r, i) => pos[i] && r < 0.5);
@@ -161,11 +167,11 @@ export function pctSet(shares: number[], positive?: boolean[]): string[] {
     }
     const anyBound = bound.some(b => b);
     return units.map((u, i) => {
-        if (!pos[i]) return "0%";
-        if (bound[i]) return "<0.1%";
+        if (!pos[i]) return shareText(0, 0);
+        if (bound[i]) return BELOW_TENTH();
         const others = pos.some((p, j) => j !== i && p);
-        if (u >= 1000 || (anyBound && raw[i] >= 999.5)) return others ? ">99.9%" : "100%";
-        return `${(u / 10).toFixed(1)}%`;
+        if (u >= 1000 || (anyBound && raw[i] >= 999.5)) return others ? ABOVE_LAST_TENTH() : shareText(1, 0);
+        return shareText(u / 1000);
     });
 }
 
@@ -184,10 +190,10 @@ export function classShareTexts(model: OkModel): { item: Record<AbcClass, string
  *  is still the bound. */
 export function multiple(r: number | null, unavailable: string, positive = false): string {
     if (r === null || !Number.isFinite(r)) return unavailable;
-    const text = r < 1 ? r.toFixed(2) : r.toFixed(1);
+    const text = multipleText(r, r < 1 ? 2 : 1);
     // fix round 6 (review 6 F3): a non-zero multiple that rounds to 0.00 reads as the bound, never "0.00×"
-    if ((r > 0 || positive) && text === "0.00") return "<0.01×";
-    return `${text}×`;
+    if ((r > 0 || positive) && text === multipleText(0, 2)) return `<${multipleText(0.01, 2)}`;
+    return text;
 }
 
 /** A cutoff exactly as configured, for rule text (tooltip, accessible description): the
@@ -195,19 +201,15 @@ export function multiple(r: number | null, unavailable: string, positive = false
  *  100). Below 1e-6 JavaScript writes an exponent; a plain decimal is used only when it still
  *  round-trips, otherwise the exponent form (1e-21), so a non-zero cutoff never reads as 0. */
 export function cutExact(v: number): string {
-    const text = String(v);
-    if (!/e/i.test(text)) return text;
-    const plain = v.toFixed(20).replace(/\.?0+$/, "");
-    return Number(plain) === v ? plain : text;
+    // fix round 8 (T2): the shared formatter prints it (numberText.exactText); the exponent form reads 1E-21
+    return exactText(v);
 }
 
 /** An ON-CHART cutoff label (percent, 0 < v < 100) with at most one decimal, never shown as
  *  0 or 100. Rule text uses cutExact: a rounded cutoff there would misstate the rule. */
 export function cutText(v: number): string {
     const rounded = Math.round(v * 10) / 10;
-    if (rounded <= 0) return "0.1";
-    if (rounded >= 100) return "99.9";
-    return String(rounded);
+    return cutLabelText(rounded <= 0 ? 0.1 : rounded >= 100 ? 99.9 : rounded);
 }
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
@@ -602,7 +604,7 @@ export function renderClassRows(parent: HTMLElement, model: OkModel, view: AbcVi
         scale.style.gridColumn = `1 / ${trackCol + 1}`;
         scale.style.height = `${Math.ceil(small * 1.25)}px`;
         const scaleEl = scale;
-        ticks = [`0`, `${cutText(aCut)}%`, `${cutText(bCut)}%`].map(text => {
+        ticks = [cutLabelText(0), `${cutText(aCut)}%`, `${cutText(bCut)}%`].map(text => {
             const tick = el("span", "tb-abc-scale-tick", scaleEl, text);
             sizeText(tick, small, 600, p.muted);
             return tick;

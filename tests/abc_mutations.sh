@@ -75,7 +75,8 @@ mutate rowlimit-no-max src/settings.ts '            maxValue: { type: powerbi.vi
     });' X05
 # --- Codex re-review round 4: Y1-Y3 ---
 # 25. Y1: a cut-off below 1e-6 prints as a plain decimal even when that rounds it to 0
-mutate cut-exact-zero src/abcRenderers.ts 'return Number(plain) === v ? plain : text;' 'return plain;' X02
+# (fix round 8 T2: cutExact prints through numberText.exactText; the mutant drops its round-trip and 20-place checks)
+mutate cut-exact-zero src/numberText.ts '    if (places <= 20 && Number(formatModelNumber(v, plain, "en-US")) === v) return formatModelNumber(v, plain, hostLocale);' '    return formatModelNumber(v, plain, hostLocale);' X02
 # 26. Y2: foldRows returns nothing at rowLimit 1 (S15 must not take its count from foldRows)
 mutate fold-empty-at-1 src/abc.ts 'const limit = Math.max(0, Math.floor(rowLimit));' 'if (rowLimit === 1) return view; const limit = Math.max(0, Math.floor(rowLimit));' S15
 # 27. Y3: the cut-off tolerance widens to 40 ulps (X06 holds misses within 2x the 16-ulp nominal)

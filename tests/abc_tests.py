@@ -1961,15 +1961,16 @@ def x02(rig):
         check('33.3333333333%' in r and '66.6666666667%' in r, f'{style}: rule tooltip {r!r}')
         rules.append(r)
     # Y1: a non-zero cut-off never reads as 0, and one below 100 never reads as 100 (tooltip and AX description)
+    # fix round 8 (T2): rule text prints through the shared formatter, whose exponent form is 1E-21 (was 1e-21)
     ends = []
-    for a, b, want_a, want_b, want_cls in ((1e-21, 95, '1e-21%', '95%', 'AB'), (80, 99.99999999999999, '80%', '99.99999999999999%', 'AB')):
+    for a, b, want_a, want_b, want_cls in ((1e-21, 95, '1E-21%', '95%', 'AB'), (80, 99.99999999999999, '80%', '99.99999999999999%', 'AB')):
         m = classify([80, 20], rule='before', aCut=a, bCut=b)
         check(classes_by_index(m, 2) == want_cls, f'precondition: [80,20] before {a}/{b} -> {classes_by_index(m, 2)}')
         p = rig.mount([{'category': 'p', 'total': 80}, {'category': 'q', 'total': 20}], abc_objects('rows', abcSettings={'aCut': a, 'bCut': b}), vp='wide')
         healthy(p)
         r = dict(rig.act(0, 'mousemove')['tip'][0]['items']).get(STR['Abc_Tip_Rule'], '')
         check(want_a in r and want_b in r, f'aCut {a} bCut {b}: rule tooltip {r!r}')
-        check(not re.search(r'(?<![\d.e-])0%', r) and '100%' not in r, f'aCut {a} bCut {b}: rule reads 0% or 100%: {r!r}')
+        check(not re.search(r'(?<![\d.eE-])0%', r) and '100%' not in r, f'aCut {a} bCut {b}: rule reads 0% or 100%: {r!r}')
         descs = [d for _, d in ax_buttons(rig)]
         check(descs and all(want_a in d and want_b in d for d in descs), f'aCut {a} bCut {b}: AX description {descs[:1]}')
         ends.append(r)

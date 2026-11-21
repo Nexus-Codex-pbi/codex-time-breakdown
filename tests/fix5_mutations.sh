@@ -36,11 +36,12 @@ mutate amount-overflow-infinity $A '    return Number.isFinite(total) ? total : 
 # item 2: no share is treated as under half a tenth (Tail=1 beside Main=1000000 reads 0.0%)
 mutate tiny-never-a-bound $RR '    const bound = raw.map((r, i) => pos[i] && r < 0.5);' '    const bound = raw.map((r, i) => pos[i] && r < 0);' K02
 # item 2: the tenth handed back to a tiny share, taken from the largest (11bf1e3: 99.9% and 0.1%)
-mutate tiny-takes-a-tenth $RR '        if (bound[i]) return "<0.1%";' '        if (bound[i]) return "0.1%";' K02
+# (fix round 8 T2: the shares print through numberText.shareText; these three are re-anchored on that code)
+mutate tiny-takes-a-tenth $RR '        if (bound[i]) return BELOW_TENTH();' '        if (bound[i]) return shareText(0.001);' K02
 # item 2: a partial share of a set that reaches 100.0 reads a measured 99.9%
-mutate set-upper-bound-dropped $RR '        if (u >= 1000 || (anyBound && raw[i] >= 999.5)) return others ? ">99.9%" : "100%";' '        if (u >= 1000 || (anyBound && raw[i] >= 999.5)) return others ? "99.9%" : "100%";' K02
+mutate set-upper-bound-dropped $RR '        if (u >= 1000 || (anyBound && raw[i] >= 999.5)) return others ? ABOVE_LAST_TENTH() : shareText(1, 0);' '        if (u >= 1000 || (anyBound && raw[i] >= 999.5)) return others ? shareText(0.999) : shareText(1, 0);' K02
 # item 2: pct() (running share, fold interval) reads a measured 99.9% for a share that would read 100.0
-mutate pct-upper-bound-dropped $RR '    if (text === "100.0") return ">99.9%";' '    if (text === "100.0") return "99.9%";' K02
+mutate pct-upper-bound-dropped $RR '    if (text === shareText(1)) return ABOVE_LAST_TENTH();' '    if (text === shareText(1)) return shareText(0.999);' K02
 # fix round 6 (review 6 F1): a share of half to one tenth that lost the hand-out reads "0.0%" again
 mutate band-share-reads-zero $RR '        if (!lost.some(x => x)) break;' '        break;' K02
 # fix round 7: equal remainders tie by order again only when doubles agree (7997 / 1997 / 6 reads 79.9 / 20.0)

@@ -21,6 +21,7 @@ import { VisualFormattingSettingsModel, TimeBreakdownSettings, AxisSettingsCard,
 import { parseDataView, TimeBreakdownData, TimeBreakdownRow } from "./dataParser";
 import { toRgba, compositeOver, surfaceTone, contrastInk, contrastRatio, mutedInk } from "./shared/colorHelpers";
 import { formatModelNumber, fractionDigitsFor } from "./shared/numberFormat";
+import { countText, exponentText, fixedText, percentUnitsText, setNumberLocale } from "./numberText";
 
 // v3 appearance engine (frozen, 01-15) — accent token, dim-theme
 // surfaces, the corner-bracket card signature, the capped/reduced-
@@ -264,6 +265,7 @@ export class Visual implements IVisual {
         if (this.destroyed) return;
         this.events.renderingStarted(options);
         this.lastUpdateOptions = options;
+        setNumberLocale(this.host?.locale);
 
         if (this.licenseGate.blockedThisFrame(options.dataViews)) {
             this.target.style.display = "none";
@@ -690,7 +692,7 @@ export class Visual implements IVisual {
             if (index === 0) return "baseline";
             if (!hasBaseline) return "N/A";
             const delta = ((row.total ?? row.derivedTotal) - baselineTotal) / baselineTotal * 100;
-            return Math.round(delta) === 0 ? "0%" : (delta < 0 ? "−" : "+") + Math.abs(delta).toFixed(0) + "%";
+            return Math.round(delta) === 0 ? percentUnitsText(0) : (delta < 0 ? "−" : "+") + percentUnitsText(Math.abs(delta));
         };
         if (s.showTotalLabel.value) {
             margin.right += Math.max(...data.rows.map((row, index) => 8
@@ -982,18 +984,18 @@ export class Visual implements IVisual {
                     let chipStr: string, chipInk: string, chipFill: string;
                     const delta = hasBaseline ? (totalVal - baselineTotal) / baselineTotal * 100 : null;
                     if (rowIndex === 0 || delta === null || Math.round(delta) === 0) {
-                        chipStr = rowIndex === 0 ? "baseline" : delta === null ? "N/A" : "0%";
+                        chipStr = rowIndex === 0 ? "baseline" : delta === null ? "N/A" : percentUnitsText(0);
                         const grey = mutedInk(this.adaptiveInk(), this.surfaceHex);
                         chipInk = this.isHighContrast ? this.highContrastForeground : grey;
                         chipFill = this.isHighContrast ? "none" : toRgba(grey, 86);
                     } else {
-                        chipStr = (delta <= 0 ? "−" : "+") + Math.abs(delta).toFixed(0) + "%";
+                        chipStr = (delta <= 0 ? "−" : "+") + percentUnitsText(Math.abs(delta));
                         const band = bandColor(delta <= 0 ? "success" : "danger", theme);
                         chipInk = this.isHighContrast ? this.highContrastForeground : band;
                         chipFill = this.isHighContrast ? "none" : toRgba(band, 85);
                     }
                     if (!this.isHighContrast) {
-                        const chipSurface = compositeOver(chipInk, chipStr === "baseline" || chipStr === "N/A" || chipStr === "0%" ? 86 : 85, this.surfaceHex);
+                        const chipSurface = compositeOver(chipInk, chipStr === "baseline" || chipStr === "N/A" || chipStr === percentUnitsText(0) ? 86 : 85, this.surfaceHex);
                         if (contrastRatio(chipInk, chipSurface) < 4.5) {
                             chipInk = contrastInk(chipSurface, "#000000", "#ffffff");
                         }
@@ -1286,15 +1288,14 @@ export class Visual implements IVisual {
      *  seven rounded, repeated "0,0,0,0,0,1,1" labels (NEXUS cycle-13 §4). */
     private formatTick(value: number, decimals: number, format: string | null): string {
         const precision = Math.max(fractionDigitsFor(format).min, decimals - (format?.includes("%") ? 2 : 0), 0);
-        if (precision > 20) return value.toExponential(2);
+        // fix round 8 (T2): both fallbacks through the shared formatter (numberText): an exponent pattern for a step
+        // finer than 20 places, a plain pattern (no grouping, as a value with no format prints) with no model format
+        if (precision > 20) return exponentText(value, 2);
         if (format) {
             const tickFormat = format.replace(/([#0][,#0]*)(?:\.[0#]+)?/, "$1" + (precision ? "." + "0".repeat(precision) : ""));
             return formatModelNumber(value, tickFormat, this.host?.locale || undefined);
         }
-        return value.toLocaleString(this.host?.locale || undefined, {
-            minimumFractionDigits: precision,
-            maximumFractionDigits: precision,
-        });
+        return fixedText(value, precision);
     }
 
     private contrastText(bgHex: string): string {
@@ -1375,7 +1376,7 @@ export class Visual implements IVisual {
     }
 
     private abcCount(n: number): string {
-        return n.toLocaleString(this.host.locale || "en-US");
+        return countText(n);   // fix round 8 (T2): through the shared formatter (#,0)
     }
 
     /** The exclusion notices (also the tooltip / accessible "Excluded" line). Ruling 2026-11-17 s2:

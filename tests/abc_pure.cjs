@@ -12,7 +12,9 @@ const toolchain = path.join(execSync('npm root -g').toString().trim(), 'powerbi-
 const ts = createRequire(path.join(toolchain, 'package.json'))('typescript');
 const out = path.join(path.resolve(process.env.TB_OUT || '/tmp/tb-abc-harness'), 'pure');
 fs.mkdirSync(out, { recursive: true });
-for (const name of ['abc', 'abcRenderers']) {
+// fix round 8: abcRenderers prints through numberText, which imports the shared formatter
+fs.mkdirSync(path.join(out, 'shared'), { recursive: true });
+for (const name of ['abc', 'abcRenderers', 'numberText', 'shared/numberFormat']) {
     const source = fs.readFileSync(path.join(repo, 'src', `${name}.ts`), 'utf8');
     const js = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
     fs.writeFileSync(path.join(out, `${name}.js`), js);
