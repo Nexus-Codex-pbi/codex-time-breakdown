@@ -245,6 +245,10 @@ every update and from `registerOnSelectCallback`, the context menu opens on empt
 high contrast keeps a foreground outline. Missing and added: Shift-click adds to the selection like Ctrl-click (Time
 breakdown rows and ABC marks, mouse and Enter/Space). N04 + two mutants.
 
+T5: the fix round 7 title rung's cut guard (`this.abcCutTexts(yielded) > cutWith`) had no catcher. N05 (Rows, 140x120,
+twelve rows with long names, title 14 and 20 px) is a card where yielding the title gains two rows only by cutting two
+names, so the guard alone keeps the title; `title-rung-cut-guard` in `tests/fix8_mutations.sh` drops the clause.
+
 ## Content padding (Phase 2)
 
 | Script | What it proves |

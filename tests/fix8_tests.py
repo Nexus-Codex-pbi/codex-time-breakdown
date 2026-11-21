@@ -6,6 +6,7 @@
           between digits, and with no model format an axis tick of 1000 or more prints no thousands separator (en-US)
   N03 T3  a colour the author set is drawn verbatim in Automatic, Light, Dark and Neon; high contrast replaces it
   N04 T4  Shift-click adds to the selection like Ctrl-click (Time breakdown rows, ABC marks)
+  N05 T5  the title keeps its place when yielding it gains rows only by cutting names (title-rung cut guard)
 
   python3 tests/fix8_tests.py [--only N02] [--json OUT]
 """
@@ -23,7 +24,7 @@ import render  # noqa: E402
 import abc_tests as at  # noqa: E402
 import fix5_tests as f5  # noqa: E402
 import fix6_tests as f6  # noqa: E402
-from abc_fixtures import abc_objects, pareto_rows  # noqa: E402
+from abc_fixtures import NAMES, abc_objects, pareto_rows  # noqa: E402
 
 check, Fail, healthy = at.check, at.Fail, at.healthy
 STR = render.strings()
@@ -184,6 +185,29 @@ def n04(rig):
         calls = rig.act(1, 'click', **mods)['select']
         check(len(calls) == 1 and calls[0]['multi'] is multi, f'ABC click {mods or "plain"}: select calls {calls}, multi should be {multi}')
         seen.append(f'ABC {list(mods) or ["plain"]}: multi {calls[0]["multi"]}')
+    return '; '.join(seen)
+
+
+# ─── N05 T5: the title-rung cut guard ───────
+
+LONG_ROWS = [{'category': (NAMES[i % len(NAMES)] + ' and Associated Regional Holdings') if i % 2 else NAMES[i % len(NAMES)],
+              'total': round(9000 * 0.8 ** i + 40 - i)} for i in range(12)]
+
+
+@case('N05', 'the title keeps its place when yielding it gains rows only by cutting names (Rows, 140x120, long names): the title shows, no name is cut')
+def n05(rig):
+    seen = []
+    for fs in (14, 20):
+        p = rig.mount(LONG_ROWS, abc_objects('rows', titleSettings={'showTitle': True, 'titleText': 'Regional depots by value', 'titleFontSize': fs}),
+                      vp=(140, 120))
+        healthy(p)
+        got = rig.page.evaluate("""() => { const t = document.querySelector('.time-breakdown-title');
+          return { shown: !!t && getComputedStyle(t).display !== 'none' && t.textContent.length > 0,
+                   yielded: !!document.querySelector('.tb-abc-title-sr') }; }""")
+        text = rig.page.evaluate(at.TEXT_JS)
+        check(got['shown'] and not got['yielded'], f'title {fs}px: the title yielded ({got}) although the rows it gains cut names')
+        check(text['truncatedNames'] == 0, f'title {fs}px: {text["truncatedNames"]} names cut')
+        seen.append(f'title {fs}px shown, names cut {text["truncatedNames"]}')
     return '; '.join(seen)
 
 
