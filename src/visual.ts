@@ -1080,7 +1080,8 @@ export class Visual implements IVisual {
             rowG.attr("aria-label", tooltipItems.map(item => `${item.displayName}: ${item.value}`).join(", "));
             const selectRow = (e: MouseEvent | KeyboardEvent): void => {
                 if (this.host.allowInteractions !== false && identity) {
-                    this.selectionManager.select(identity, e.ctrlKey || e.metaKey).then(() => this.applySelection());
+                    // Fix round 8 (T4): Ctrl, Cmd or Shift adds to the selection, as in Power BI's own visuals
+                    this.selectionManager.select(identity, e.ctrlKey || e.metaKey || e.shiftKey).then(() => this.applySelection());
                 }
                 e.stopPropagation();
             };
@@ -2091,7 +2092,8 @@ export class Visual implements IVisual {
         });
         this.listenAbc(node, "blur", () => this.tooltipService.hide({ isTouchEvent: false, immediately: true }));
         this.listenAbc(node, "click", (e: MouseEvent) => {
-            select(e.ctrlKey || e.metaKey);
+            // Fix round 8 (T4): Ctrl, Cmd or Shift adds to the selection, as in Power BI's own visuals
+            select(e.ctrlKey || e.metaKey || e.shiftKey);
             e.stopPropagation();
         });
         this.listenAbc(node, "contextmenu", (e: MouseEvent) => {
@@ -2101,7 +2103,7 @@ export class Visual implements IVisual {
         });
         this.listenAbc(node, "keydown", (e: KeyboardEvent) => {
             if (e.key === "Enter" || e.key === " ") {
-                select(e.ctrlKey || e.metaKey);
+                select(e.ctrlKey || e.metaKey || e.shiftKey);
             } else if (e.key === "Escape") {
                 // As on a Time breakdown row: Escape clears the selection (and the tooltip).
                 this.tooltipService.hide({ isTouchEvent: false, immediately: true });

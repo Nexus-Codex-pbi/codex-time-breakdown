@@ -5,6 +5,7 @@
           (ABC shares, multiples, bounds, counts, rule cutoffs; Time breakdown delta chips and axis ticks) prints a point
           between digits, and with no model format an axis tick of 1000 or more prints no thousands separator (en-US)
   N03 T3  a colour the author set is drawn verbatim in Automatic, Light, Dark and Neon; high contrast replaces it
+  N04 T4  Shift-click adds to the selection like Ctrl-click (Time breakdown rows, ABC marks)
 
   python3 tests/fix8_tests.py [--only N02] [--json OUT]
 """
@@ -153,6 +154,33 @@ def n03(rig):
         check(rgb(got['bg']) == rgb('#000000'), f'{where}: background painted {got["bg"]}, the high-contrast background is #000000')
         check(rgb(got['title']) == rgb('#ffffff'), f'{where}: title painted {got["title"]}, the high-contrast foreground is #ffffff')
         seen.append(f'{where}: bg {got["bg"]} title {got["title"]}')
+    return '; '.join(seen)
+
+
+# ─── N04 T4: selection as in Power BI's own visuals ───────
+
+TB_ACT = r"""([i, mods]) => { const r = TBH.instances.host.receipts; const b = r.selectCalls.length;
+  const e = document.querySelectorAll('.time-breakdown-hit')[i]; const rect = e.getBoundingClientRect();
+  e.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: rect.x + 2, clientY: rect.y + 2,
+    ctrlKey: !!mods.ctrl, metaKey: !!mods.meta, shiftKey: !!mods.shift }));
+  return r.selectCalls.slice(b); }"""
+
+
+@case('N04', 'Shift-click adds to the selection like Ctrl-click (Time breakdown rows and ABC marks); a plain click replaces it')
+def n04(rig):
+    seen = []
+    p = rig.mount(TB_LARGE, {}, vp='wide')
+    healthy(p)
+    for mods, multi in (({}, False), ({'shift': True}, True), ({'ctrl': True}, True)):
+        calls = rig.page.evaluate(TB_ACT, [1, mods])
+        check(len(calls) == 1 and calls[0]['multi'] is multi, f'Time breakdown click {mods or "plain"}: select calls {calls}, multi should be {multi}')
+        seen.append(f'TB {list(mods) or ["plain"]}: multi {calls[0]["multi"]}')
+    p = rig.mount(pareto_rows(12), abc_objects('rows'), vp=(600, 400))
+    healthy(p)
+    for mods, multi in (({}, False), ({'shift': True}, True), ({'ctrl': True}, True)):
+        calls = rig.act(1, 'click', **mods)['select']
+        check(len(calls) == 1 and calls[0]['multi'] is multi, f'ABC click {mods or "plain"}: select calls {calls}, multi should be {multi}')
+        seen.append(f'ABC {list(mods) or ["plain"]}: multi {calls[0]["multi"]}')
     return '; '.join(seen)
 
 

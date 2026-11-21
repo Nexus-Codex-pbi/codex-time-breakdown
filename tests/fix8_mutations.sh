@@ -21,4 +21,7 @@ mutate tick-own-format $V '        return fixedText(value, precision);' '       
 # T3: the forced mode paints its surface token over the author's Background again; the contrast swap returns for the title
 mutate bg-token-again $V '            if (this.inkOverride && bgSet && !this.isHighContrast) {' '            if (false && bgSet) {' N03
 mutate title-contrast-swap $V '            const adaptiveTitle = authorInk(setTitle, this.adaptiveInk("#1a1a2e"), setTitle === "#1a1a2e");' '            const adaptiveTitle = authorInk(setTitle, this.adaptiveInk("#1a1a2e"), setTitle === "#1a1a2e" || (this.inkOverride && contrastRatio(setTitle, this.surfaceHex) < 4.5));' N03
+# T4: Shift no longer adds to the selection (a Time breakdown row; an ABC mark)
+mutate row-shift-replaces $V '                    this.selectionManager.select(identity, e.ctrlKey || e.metaKey || e.shiftKey).then(() => this.applySelection());' '                    this.selectionManager.select(identity, e.ctrlKey || e.metaKey).then(() => this.applySelection());' N04
+mutate mark-shift-replaces $V $'            // Fix round 8 (T4): Ctrl, Cmd or Shift adds to the selection, as in Power BI\'s own visuals\n            select(e.ctrlKey || e.metaKey || e.shiftKey);' $'            select(e.ctrlKey || e.metaKey);' N04
 mutate_finish

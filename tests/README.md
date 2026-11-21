@@ -239,6 +239,12 @@ reads below 4.5:1 (1.3:1 for chrome) on the Codex surface. This visual keeps aut
 `src/shared`); the shared resolver should take the author's Background (`backgroundColorIsUnset`) and drop the
 contrast swap so every visual draws author colours verbatim.
 
+T4 (owner 2026-11-21, selection as in Power BI's own visuals). Present before this round: the other marks dim to 0.35
+opacity (colours unchanged), a click on empty space or padding clears, Ctrl or Cmd click adds, `applySelection` runs on
+every update and from `registerOnSelectCallback`, the context menu opens on empty space with an empty selection id,
+high contrast keeps a foreground outline. Missing and added: Shift-click adds to the selection like Ctrl-click (Time
+breakdown rows and ABC marks, mouse and Enter/Space). N04 + two mutants.
+
 ## Content padding (Phase 2)
 
 | Script | What it proves |
