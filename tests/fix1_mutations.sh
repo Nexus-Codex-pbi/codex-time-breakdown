@@ -33,8 +33,8 @@ mutate no-mouseleave-hide $V 'this.listenAbc(node, "mouseleave", () => this.tool
 mutate no-aria-pressed $V 'node.setAttribute("aria-pressed", String(selected));' '' Q11
 # F5: every share rounds alone again (no largest-remainder distribution of the missing tenths)
 mutate lr-no-distribution $RR "for (let k = 0; missing > 0 && k < order.length; k++, missing--) units[order[k]]++;" "for (let i = 0; i < n; i++) units[i] = Math.round(raw[i]);" Q05
-# F5: equal remainders go to the LATER class
-mutate lr-ties-later $RR "(raw[b] - Math.floor(raw[b])) - (raw[a] - Math.floor(raw[a])) || a - b);" "(raw[b] - Math.floor(raw[b])) - (raw[a] - Math.floor(raw[a])) || b - a);" Q05
+# F5: equal remainders go to the LATER class (re-anchored on the fix round 7 tie: remainders within 1e-9 tie by order)
+mutate lr-ties-later $RR "rem(b) - rem(a) : a - b));" "rem(b) - rem(a) : b - a));" Q05
 # palette decision: the class ramp is the accent (Segment 1 cyan in dark mode) again
 mutate accent-ramp $V "const fill = valid ? overrides[k] : mix(surface, pole, tiers[k]);" "const fill = valid ? overrides[k] : mix(surface, accent, tiers[k]);" Q14
 # F10: Split bar segments are tab stops again (9 for 3 classes)
