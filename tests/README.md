@@ -210,7 +210,19 @@ helper ships in the certified package too).
 ### Fix round 8 (head 381845f)
 
 T1, Step S: `src/shared/numberFormat.ts` copied from `_shared` (9109c824, commit alone). `tests/fix7_mutations.sh`'s two step-0
-mutants are re-anchored on that copy.
+mutants are re-anchored on that copy. Every changed text is a named class, none re-baselined:
+
+| Class | Where measured | What changes (customer wording in `format_check.py` DELTAS) |
+| --- | --- | --- |
+| NO_GROUPING_COMMA | Part B no-format, grouping-none, grouping-literal, grouping-sections; Part A '0.00' and the legacy controls (format '0') on the "extreme" fixture | no thousands separator unless the format has a grouping comma |
+| SIGNIFICANT_DIGITS | Part A '#,0.0', '$#,0.00', '#,0;(#,0)', '0.00' and the legacy controls on "extreme" (1.7976931348623157e308) | 16 significant digits then zeros (was 17) |
+| SCALE_COMMA | Part B scale-comma, scale-comma-millions | `#,0.0,"K"` prints `7,734,817.0,K` as Microsoft's FormattingUtils does (was `7,734,817.0`); Desktop is the reference |
+| BINARY_ROUNDING | Part B percent-rounding | 0.1235 at 0.0% reads 12.3% (was 12.4%) |
+| NAMED_FORMAT | Part B standard-N, F, C, General Number, Fixed, Standard, Percent | .NET standard formats print as .NET does; Fixed, Standard and Percent print what the shared formatter prints (Desktop is the reference) |
+
+Unchanged: grouping-comma (`#,0.00`) and negative-zero (`-0.0001` at `0.0`, no visible label) are identical. The Part A
+and legacy-control predicate is `tests/copy_classes.py` (planted-digit, planted-unit and planted-text negative controls
+fail it); `control.sh` and `shipped_check.sh` print `NAMED <case> <classes>` for each such case.
 
 | Script | What it proves |
 | --- | --- |

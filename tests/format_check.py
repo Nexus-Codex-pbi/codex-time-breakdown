@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""FORMAT CHECK (fix round 7, step 0). src/shared/numberFormat.ts was copied from _shared (quoted text printed, a quoted
+"""FORMAT CHECK (fix round 7, step 0; fix round 8 T1: numberFormat.ts 9109c824, the classes NO_GROUPING_COMMA,
+SIGNIFICANT_DIGITS (Part A, tests/copy_classes.py), SCALE_COMMA, BINARY_ROUNDING, NAMED_FORMAT (Part B matrix)). src/shared/numberFormat.ts was copied from _shared (quoted text printed, a quoted
 percent sign is text, huge finite percentages print digits, a text-only zero section prints its text). With ABC off
 (the certified Time breakdown mode) the head package is compared with the shipped 1.1.0.15 package:
 
@@ -30,6 +31,7 @@ from playwright.sync_api import sync_playwright
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import render  # noqa: E402
+from copy_classes import copy_classes  # noqa: E402
 
 OUT = Path(os.environ.get('TB_OUT', '/tmp/tb-abc-harness'))
 SIDES = {'shipped': OUT / 'packaged-shipped' / 'bundle' / 'visual.js', 'head': OUT / 'packaged' / 'bundle' / 'visual.js'}
@@ -43,6 +45,14 @@ BASE_ROWS = [{'category': 'Battery Not Available', 's1': 1.12, 's2': 2.5, 's3': 
              {'category': 'Battery Sold', 's1': 0.8, 's2': 1.8, 's3': 3.0, 'total': 5.6},
              {'category': 'Battery Swapped', 's1': 1.23, 's2': 0, 's3': 3.5, 'total': 4.73}]
 HUGE_ROWS = [{'category': 'Depot A', 's1': 1e308, 'total': 1e308}, {'category': 'Depot B', 's1': 5e307, 'total': 5e307}]
+BIG_ROWS = [{'category': 'Depot A', 's1': 1234.5, 's2': 2500, 's3': 4000.25, 'total': 7734.75},
+            {'category': 'Depot B', 's1': 980, 's2': 1500.5, 's3': 2250, 'total': 4730.5}]
+SCALE_ROWS = [{'category': 'Depot A', 's1': 1234567, 's2': 2500000, 's3': 4000250, 'total': 7734817},
+              {'category': 'Depot B', 's1': 980000, 's2': 1500500, 's3': 2250000, 'total': 4730500}]
+PCT_ROWS = [{'category': 'Depot A', 's1': 0.1235, 's2': 0.0045, 's3': 0.2, 'total': 0.328},
+            {'category': 'Depot B', 's1': 0.0625, 's2': 0.1, 's3': 0.0125, 'total': 0.175}]
+NEGZERO_ROWS = [{'category': 'Depot A', 's1': 1.5, 's2': -0.0001, 's3': 2, 'total': 3.4999},
+                {'category': 'Depot B', 's1': 1, 's2': 0.5, 's3': 1.25, 'total': 2.75}]
 MATRIX = {
     'plain': (BASE_ROWS, '0.00'),
     'currency': (BASE_ROWS, '$#,0.00'),
@@ -51,6 +61,23 @@ MATRIX = {
     'quoted-unit': (BASE_ROWS, '0.0" kg"'),
     'huge-percent': (HUGE_ROWS, '0.0%'),
     'sections': (BASE_ROWS, '$#,##0;($#,##0);"-"'),
+    # fix round 8 (T1, numberFormat.ts 9109c824): one case per class of the copy's changes
+    'no-format': (BIG_ROWS, None),
+    'grouping-none': (BIG_ROWS, '0.00'),
+    'grouping-comma': (BIG_ROWS, '#,0.00'),
+    'grouping-literal': (BIG_ROWS, '$0.00'),
+    'grouping-sections': (BIG_ROWS, '0;(0)'),
+    'scale-comma': (SCALE_ROWS, '#,0.0,"K"'),
+    'scale-comma-millions': (SCALE_ROWS, '#,0.0,,"M"'),
+    'percent-rounding': (PCT_ROWS, '0.0%'),
+    'negative-zero': (NEGZERO_ROWS, '0.0'),
+    'standard-N': (BIG_ROWS, 'N'),
+    'standard-F': (BIG_ROWS, 'F'),
+    'standard-C': (BIG_ROWS, 'C'),
+    'standard-General': (BIG_ROWS, 'General Number'),
+    'standard-Fixed': (BIG_ROWS, 'Fixed'),
+    'standard-Standard': (BIG_ROWS, 'Standard'),
+    'standard-Percent': (PCT_ROWS, 'Percent'),
 }
 
 # Registered deltas: case -> (approved class, customer wording, head-only texts, shipped-only texts), measured
@@ -75,11 +102,57 @@ DELTAS = {
                  'zero (-), as Power BI does; it printed 0.',
                  ["-"],
                  ["0"]),
+    # fix round 8 (T1): numberFormat.ts 9109c824, measured 2026-11-22 (head 2711167 vs shipped 1.1.0.15, ABC off, narrow light,
+    # identical lists in quirks and standards mode). Classes: NO_GROUPING_COMMA, SCALE_COMMA, BINARY_ROUNDING, NAMED_FORMAT.
+    'no-format': ('NO_GROUPING_COMMA', 'A value with no format string prints no thousands separator (4730.5), as Power BI does; it printed one (4,730.5).',
+                 ["2250min", "2500min", "4000.25min", "4730.5 min", "7734.75 min"],
+                 ["2,250min", "2,500min", "4,000.25min", "4,730.5 min", "7,734.75 min"]),
+    'grouping-none': ('NO_GROUPING_COMMA', 'A format with no grouping comma, such as 0.00, prints no thousands separator (4730.50), as Power BI does; it printed one (4,730.50). Formats with a grouping comma (#,0.00) are unchanged. The axis ticks follow the narrower labels.',
+                     ["2000.00", "4000.00", "4000.25min", "4730.50 min", "6000.00", "7734.75 min"],
+                     ["2,000.00", "4,000.00", "4,000.25min", "4,730.50 min", "6,000.00", "7,734.75 min"]),
+    'grouping-literal': ('NO_GROUPING_COMMA', 'A format with literal text and no grouping comma, such as $0.00, prints no thousands separator ($4730.50), as Power BI does; it printed one ($4,730.50). The axis ticks follow the narrower labels.',
+                        ["$3000.00", "$4000.25min", "$4730.50 min", "$5000.00", "$7000.00", "$7734.75 min"],
+                        ["$3,000.00", "$4,000.25min", "$4,730.50 min", "$6,000.00", "$7,734.75 min"]),
+    'grouping-sections': ('NO_GROUPING_COMMA', 'A sectioned format with no grouping comma, such as 0;(0), prints no thousands separator (4731), as Power BI does; it printed one (4,731).',
+                         ["1000", "2250min", "2500min", "3000", "4731 min", "5000", "7000", "7735 min", "At scene 4000min"],
+                         ["1,000", "2,250min", "2,500min", "3,000", "4,731 min", "5,000", "7,000", "7,735 min", "At scene 4,000min"]),
+    'scale-comma': ('SCALE_COMMA', 'A format with a scaling comma before quoted text, such as #,0.0,"K", prints what Power BI\'s own formatter prints for it (7,734,817.0,K); it printed the value without the text (7,734,817.0). Power BI Desktop is the reference for this class.',
+                   ["0.0,K", "3,000,000.0,K", "4,730,500.0,K min", "7,000,000.0,K", "7,734,817.0,K min"],
+                   ["0.0", "3,000,000.0", "4,000,250.0min", "4,730,500.0 min", "6,000,000.0", "7,734,817.0 min"]),
+    'scale-comma-millions': ('SCALE_COMMA', 'A format with two scaling commas before quoted text, such as #,0.0,,"M", prints what Power BI\'s own formatter prints for it (7,734,817.0,,M); it printed the value without the text (7,734,817.0). Power BI Desktop is the reference for this class.',
+                            ["0.0,,M", "4,000,000.0,,M", "4,730,500.0,,M min", "7,734,817.0,,M min"],
+                            ["0.0", "3,000,000.0", "4,000,250.0min", "4,730,500.0 min", "6,000,000.0", "7,734,817.0 min"]),
+    'percent-rounding': ('BINARY_ROUNDING', 'A value that sits just below a rounding half in binary, such as 0.1235 at 0.0%, rounds as Power BI rounds it (12.3%); it rounded up (12.4%).',
+                        ["12.3%min"],
+                        ["12.4%min"]),
+    'standard-N': ('NAMED_FORMAT', 'A .NET standard format N prints two decimals with separators (4,730.50), as Power BI does; it printed a whole number (4,731).',
+                  ["0.00", "2,000.00", "4,000.00", "4,000.25min", "4,730.50 min", "6,000.00", "7,734.75 min"],
+                  ["0", "1,000", "2,250min", "2,500min", "3,000", "4,731 min", "5,000", "7,000", "7,735 min", "At scene 4,000min"]),
+    'standard-F': ('NAMED_FORMAT', 'A .NET standard format F prints two decimals with no separator (4730.50), as Power BI does; it printed a whole number with a separator (4,731).',
+                  ["0.00", "2000.00", "4000.00", "4000.25min", "4730.50 min", "6000.00", "7734.75 min"],
+                  ["0", "1,000", "2,250min", "2,500min", "3,000", "4,731 min", "5,000", "7,000", "7,735 min", "At scene 4,000min"]),
+    'standard-C': ('NAMED_FORMAT', 'A .NET standard format C prints currency with two decimals ($4,730.50), as Power BI does; it printed a whole number (4,731).',
+                  ["$0.00", "$3,000.00", "$4,000.25min", "$4,730.50 min", "$6,000.00", "$7,734.75 min"],
+                  ["0", "1,000", "2,250min", "2,500min", "3,000", "4,731 min", "5,000", "7,000", "7,735 min", "At scene 4,000min"]),
+    'standard-General': ('NAMED_FORMAT', 'The named format General Number prints the value with no thousands separator (4730.5), as Power BI does; it printed a rounded whole number with a separator (4,731).',
+                        ["1000", "2250min", "2500min", "3000", "4000.25min", "4730.5 min", "5000", "7000", "7734.75 min"],
+                        ["1,000", "2,250min", "2,500min", "3,000", "4,731 min", "5,000", "7,000", "7,735 min", "At scene 4,000min"]),
+    'standard-Fixed': ('NAMED_FORMAT', 'The named format Fixed prints what the shared formatter prints for it (4730.5); it printed a rounded whole number with a separator (4,731). Power BI Desktop is the reference for this class.',
+                      ["1000", "2250min", "2500min", "3000", "4000.25min", "4730.5 min", "5000", "7000", "7734.75 min"],
+                      ["1,000", "2,250min", "2,500min", "3,000", "4,731 min", "5,000", "7,000", "7,735 min", "At scene 4,000min"]),
+    'standard-Standard': ('NAMED_FORMAT', 'The named format Standard prints what the shared formatter prints for it (4730.5); it printed a rounded whole number with a separator (4,731). Power BI Desktop is the reference for this class.',
+                         ["1000", "2250min", "2500min", "3000", "4000.25min", "4730.5 min", "5000", "7000", "7734.75 min"],
+                         ["1,000", "2,250min", "2,500min", "3,000", "4,731 min", "5,000", "7,000", "7,735 min", "At scene 4,000min"]),
+    'standard-Percent': ('NAMED_FORMAT', 'The named format Percent prints what the shared formatter prints for it (0.175); it printed 0. Power BI Desktop is the reference for this class.',
+                        ["0.05", "0.1", "0.123min", "0.15", "0.175 min", "0.1min", "0.2", "0.25", "0.3", "0.328 min", "At scene 0.2min"],
+                        ["0", "0", "0", "0", "0", "0", "0 min", "0 min", "0min", "At scene 0min", "Dispatch 0min", "Travel 0min"]),
 }
 
 
-CLASSES = {'QUOTED_TEXT', 'QUOTED_PERCENT', 'HUGE_PERCENT', 'TEXT_ZERO_SECTION'}
-assert all(v[0] in CLASSES for v in DELTAS.values()), 'a registered delta outside the four approved classes'
+CLASSES = {'QUOTED_TEXT', 'QUOTED_PERCENT', 'HUGE_PERCENT', 'TEXT_ZERO_SECTION',
+           # fix round 8 (T1; owner 2026-11-21: grouping only where the format has a grouping comma, scale commas as Power BI)
+           'NO_GROUPING_COMMA', 'SIGNIFICANT_DIGITS', 'SCALE_COMMA', 'BINARY_ROUNDING', 'NAMED_FORMAT'}
+assert all(v[0] in CLASSES for v in DELTAS.values()), 'a registered delta outside the approved classes'
 
 
 HUGE_DIGITS = re.compile(r'^\d{20,}')          # a huge finite percentage printed in digits (head; shortened on a tiny card)
@@ -131,7 +204,7 @@ def part_a(fixtures):
     ok_formats = 0
     for i, fmt in enumerate(PLAIN_FORMATS):
         mine = [j[0] for j in jobs if j[0].startswith(f'A{i}__')]
-        same, huge, diff, findings = 0, [], [], []
+        same, huge, named, diff, findings = 0, [], {}, [], []
         for n in mine:
             a, b = res['shipped'][n], res['head'][n]
             if a[2] or b[2]:
@@ -140,10 +213,13 @@ def part_a(fixtures):
                 same += 1
             elif a[0] is not None and b[0] is not None and huge_percent_only(a[0], b[0]):
                 huge.append(n)
+            elif a[0] is not None and b[0] is not None and copy_classes(a[0], b[0]):
+                named[n] = '+'.join(copy_classes(a[0], b[0]))
             else:
                 diff.append(n)
         print(f'FORMAT A {fmt!r}: {same}/{len(mine)} identical to the shipped package (DOM + PNG; render findings '
-              f'{len(findings)}); HUGE_PERCENT only {len(huge)} {sorted({h.split("__")[1] for h in huge})}; other differences {len(diff)}')
+              f'{len(findings)}); HUGE_PERCENT only {len(huge)} {sorted({h.split("__")[1] for h in huge})}; '
+              f'named classes only {len(named)} {sorted({(k.split("__")[1], v) for k, v in named.items()})}; other differences {len(diff)}')
         for n in (diff + findings)[:5]:
             print('  DIFFERS' if n in diff else '  FINDING', n)
         ok_formats += (not diff and not findings)
@@ -190,7 +266,7 @@ def main():
     fixtures = render.load_fixtures()
     a = part_a(fixtures) if 'A' in args.part else (0, 0)
     b = part_b() if 'B' in args.part else (0, 0)
-    print(f'FORMAT CHECK: A {a[0]}/{a[1]} formats identical or HUGE_PERCENT only, B {b[0]}/{b[1]} cases as registered')
+    print(f'FORMAT CHECK: A {a[0]}/{a[1]} formats identical or named classes only, B {b[0]}/{b[1]} cases as registered')
     sys.exit(0 if a[0] == a[1] and b[0] == b[1] else 1)
 
 

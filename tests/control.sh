@@ -47,7 +47,9 @@ manifest = json.loads((base / 'manifest.json').read_text())
 png_control = manifest.get('pngsAreControl', False)
 names = sorted(p.stem for p in (base / 'dom').glob('*.txt'))
 results = {r['case']: r for r in json.loads((run / 'results.json').read_text())}
-identical, different, findings = 0, [], []
+sys.path.insert(0, str(base.parent))
+from copy_classes import copy_classes   # fix round 8 (T1): the named classes of the numberFormat.ts 9109c824 copy
+identical, different, findings, named = 0, [], [], {}
 for n in names:
     a = (base / 'dom' / f'{n}.txt')
     b = (run / 'dom' / f'{n}.txt')
@@ -59,8 +61,11 @@ for n in names:
     if r.get('exception') or r.get('pageErrors') or r.get('renderingFailed'):
         findings.append(n)
     if ok: identical += 1
+    elif b.exists() and copy_classes(a.read_text(), b.read_text()): named[n] = '+'.join(copy_classes(a.read_text(), b.read_text()))
     else: different.append(n)
-print(f'CONTROL {variant}: {identical}/{len(names)} identical (png compared: {png_control}; render findings: {len(findings)})')
+print(f'CONTROL {variant}: {identical}/{len(names)} identical (png compared: {png_control}; render findings: {len(findings)}); '
+      f'named classes only {len(named)} {sorted(set(named.values()))}; other differences {len(different)}')
+for n, c in sorted(named.items()): print('  NAMED', n, c)
 for n in different: print('  DIFFERS', n)
 for n in findings: print('  FINDING', n)
 sys.exit(0 if not different and not findings else 1)
