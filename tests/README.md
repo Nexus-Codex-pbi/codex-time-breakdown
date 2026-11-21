@@ -226,6 +226,19 @@ exponent tick reads `1.00E-25` (was `1.00e-25`), a rule cutoff below 1e-20 reads
 updated). Under another locale every figure takes the locale's separators (de-DE `12,3%`). `abc_pure.cjs` transpiles
 `numberText.ts` and the shared formatter beside `abcRenderers.ts`; `host.js` takes `config.locale` (default en-US).
 
+T3 (owner 2026-11-21, "a colour the author set is drawn verbatim in every theme mode outside high contrast"; there is no
+"Keep report colours" option): `authorInk` in `src/visual.ts` replaces the shared `forcedInk` at the title, category
+and total inks (an author ink is no longer swapped for the mode's default when it reads below 4.5:1 on the Codex
+surface), and a Background colour the author set is painted at the Background card's transparency under Light, Dark and
+Neon (the mode's surface token paints only an unset Background). N03 proves both in all four modes and that high
+contrast still replaces them; renders with no author colour are DOM-identical to the commit before.
+
+For a shared round: the canonical `_shared/theme/codexThemeSettings.ts` (fc410405) still paints the mode's surface token
+over an author-set Background and its `forcedInk` / `forcedChrome` still replace an author ink or chrome colour that
+reads below 4.5:1 (1.3:1 for chrome) on the Codex surface. This visual keeps author colours in its own code (outside
+`src/shared`); the shared resolver should take the author's Background (`backgroundColorIsUnset`) and drop the
+contrast swap so every visual draws author colours verbatim.
+
 ## Content padding (Phase 2)
 
 | Script | What it proves |

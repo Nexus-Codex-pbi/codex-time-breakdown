@@ -18,4 +18,7 @@ V=src/visual.ts; RR=src/abcRenderers.ts
 # T2: one site formats on its own again (the set of shares through toFixed, a no-format tick through toLocaleString)
 mutate share-set-own-format $RR '        return shareText(u / 1000);' '        return `${(u / 10).toFixed(1)}%`;' N02
 mutate tick-own-format $V '        return fixedText(value, precision);' '        return value.toLocaleString(this.host?.locale || "en-US", { minimumFractionDigits: precision, maximumFractionDigits: precision });' N02
+# T3: the forced mode paints its surface token over the author's Background again; the contrast swap returns for the title
+mutate bg-token-again $V '            if (this.inkOverride && bgSet && !this.isHighContrast) {' '            if (false && bgSet) {' N03
+mutate title-contrast-swap $V '            const adaptiveTitle = authorInk(setTitle, this.adaptiveInk("#1a1a2e"), setTitle === "#1a1a2e");' '            const adaptiveTitle = authorInk(setTitle, this.adaptiveInk("#1a1a2e"), setTitle === "#1a1a2e" || (this.inkOverride && contrastRatio(setTitle, this.surfaceHex) < 4.5));' N03
 mutate_finish

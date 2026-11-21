@@ -4,6 +4,7 @@
   N02 T2  every printed number goes through the shared formatModelNumber: under de-DE no figure the visual derives itself
           (ABC shares, multiples, bounds, counts, rule cutoffs; Time breakdown delta chips and axis ticks) prints a point
           between digits, and with no model format an axis tick of 1000 or more prints no thousands separator (en-US)
+  N03 T3  a colour the author set is drawn verbatim in Automatic, Light, Dark and Neon; high contrast replaces it
 
   python3 tests/fix8_tests.py [--only N02] [--json OUT]
 """
@@ -99,6 +100,59 @@ def n02(rig):
     check(ticks, f'Time breakdown en-US, no format: no tick of 1000 or more printed: {texts[:20]}')
     check(not grouped, f'Time breakdown en-US, no format: thousands separators printed: {grouped[:4]}')
     seen.append(f'Time breakdown en-US no format: ticks {ticks}')
+    return '; '.join(seen)
+
+
+# ─── N03 T3: author colours verbatim in every mode outside high contrast ───────
+
+AUTHOR = {'background': {'backgroundColor': {'solid': {'color': '#2d6a4f'}}, 'transparency': 0},
+          'titleSettings': {'showTitle': True, 'titleText': 'Dock times', 'titleColor': {'solid': {'color': '#1d3557'}}},
+          'timeBreakdownStyle': {'categoryColor': {'solid': {'color': '#ffd166'}}, 'totalColor': {'solid': {'color': '#1d3557'}}}}
+PAINTED_JS = r"""() => { const css = e => e ? getComputedStyle(e).fill : null;
+  const texts = {}; document.querySelectorAll('svg text').forEach(e => { const k = e.textContent.trim(); if (k && !(k in texts)) texts[k] = css(e); });
+  return { bg: (document.querySelector('.time-breakdown-bg') || { getAttribute: () => null }).getAttribute('fill'),
+           title: css(document.querySelector('.time-breakdown-title')), texts }; }"""
+
+
+def rgb(text):
+    """'#1d3557' / 'rgb(29, 53, 87)' / 'rgba(29,53,87,1)' -> (29, 53, 87) (alpha dropped, None when absent)"""
+    if not text:
+        return None
+    if text.startswith('#'):
+        return tuple(int(text[i:i + 2], 16) for i in (1, 3, 5))
+    return tuple(int(float(x)) for x in re.findall(r'[\d.]+', text)[:3])
+
+
+def author_objects(mode, abc=False):
+    o = json.loads(json.dumps(AUTHOR))
+    if abc:
+        o.update(abc_objects('rows'))
+    o['codexTheme'] = {'mode': mode}
+    return o
+
+
+@case('N03', 'a colour the author set (background, title, category and total inks) is drawn verbatim in Automatic, Light, Dark and Neon; high contrast replaces it')
+def n03(rig):
+    seen = []
+    for mode in ('auto', 'light', 'dark', 'neon'):
+        for abc in (False, True):
+            p = rig.mount(pareto_rows(12) if abc else TB_LARGE, author_objects(mode, abc), vp=(600, 400))
+            healthy(p)
+            got = rig.page.evaluate(PAINTED_JS)
+            where = f'{"ABC" if abc else "Time breakdown"} {mode}'
+            check(rgb(got['bg']) == rgb('#2d6a4f'), f'{where}: background painted {got["bg"]}, set #2d6a4f')
+            check(rgb(got['title']) == rgb('#1d3557'), f'{where}: title painted {got["title"]}, set #1d3557')
+            if not abc:
+                check(rgb(got['texts'].get('Dock A')) == rgb('#ffd166'), f'{where}: category label painted {got["texts"].get("Dock A")}, set #ffd166')
+            seen.append(f'{where}: bg {got["bg"]} title {got["title"]}')
+    for abc in (False, True):
+        p = rig.mount(pareto_rows(12) if abc else TB_LARGE, author_objects('dark', abc), theme='hc', vp=(600, 400))
+        healthy(p)
+        got = rig.page.evaluate(PAINTED_JS)
+        where = f'{"ABC" if abc else "Time breakdown"} high contrast'
+        check(rgb(got['bg']) == rgb('#000000'), f'{where}: background painted {got["bg"]}, the high-contrast background is #000000')
+        check(rgb(got['title']) == rgb('#ffffff'), f'{where}: title painted {got["title"]}, the high-contrast foreground is #ffffff')
+        seen.append(f'{where}: bg {got["bg"]} title {got["title"]}')
     return '; '.join(seen)
 
 

@@ -37,7 +37,7 @@ import { applyCardSignature } from "./shared/cardSignatureSettings";
 import { resolveBorder } from "./shared/borderSettings";
 import { settle, MOTION_MAX_MS } from "./shared/motion";
 import { applyHighContrast } from "./shared/highContrast";
-import { ResolvedCodexTheme, resolveCodexTheme, neonColorFor, neonFilter, flareHexFor, forcedInk, isFxResolved } from "./shared/codexThemeSettings";
+import { ResolvedCodexTheme, resolveCodexTheme, neonColorFor, neonFilter, flareHexFor, isFxResolved } from "./shared/codexThemeSettings";
 
 import * as d3 from "d3";
 import { LicenseGate } from "./shared/licensing";
@@ -90,6 +90,14 @@ function roundedRectPath(x: number, y: number, w: number, h: number, rTL: number
         `A ${bl} ${bl} 0 0 1 ${x} ${y + h - bl} ` +
         `V ${y + tl} ` +
         `A ${tl} ${tl} 0 0 1 ${x + tl} ${y} Z`;
+}
+
+/** Fix round 8 (T3; owner 2026-11-21, "a colour the author set is drawn verbatim in every theme mode outside high
+ *  contrast"): the untouched swatch takes the mode's own ink (adapted to the painted surface); a swatch the author set
+ *  is drawn as set in Automatic, Light, Dark and Neon alike. The shared forcedInk swapped an author ink below 4.5:1 on
+ *  the Codex surface for the mode default. High contrast is handled at every call site (the HC foreground). */
+function authorInk(userHex: string, modeDefaultHex: string, isDefault: boolean): string {
+    return isDefault ? modeDefaultHex : userHex;
 }
 
 export class Visual implements IVisual {
@@ -320,6 +328,15 @@ export class Visual implements IVisual {
             // re-pointing it at the Codex surface is what makes the forced
             // modes legible — the per-site inkOverride clauses below only
             // handle the swatches that today adapt ONLY at their default.
+            // Fix round 8 (T3; owner 2026-11-21): a Background colour the author set is painted verbatim in every
+            // mode outside high contrast, at the Background card's own transparency; the forced mode's tokens still
+            // paint everything the author left unset. (The shared codexThemeSettings.ts does not keep it: recorded
+            // for a shared round in tests/README.md.)
+            const bgSet = (dv?.metadata?.objects as any)?.background?.backgroundColor != null;
+            if (this.inkOverride && bgSet && !this.isHighContrast) {
+                this.codex = { ...this.codex, bgHex: bgHexForTheme, transparencyPct: bgTransparencyForTheme,
+                    surfaceHex: compositeOver(bgHexForTheme, bgTransparencyForTheme, behindHex) };
+            }
             if (this.inkOverride) this.surfaceHex = this.codex.surfaceHex;
             const hc = applyHighContrast(colorPalette, { fallbackColor: accentToken(theme) });
 
@@ -722,7 +739,7 @@ export class Visual implements IVisual {
         // #819 rule 3: the mode default at the untouched sentinel, the author's
         // own ink under a forced mode whenever it still reads on the Codex
         // surface (legend labels + axis titles).
-        const catFlatColor = forcedInk(s.categoryColor.value.value, this.adaptiveInk(), this.codex,
+        const catFlatColor = authorInk(s.categoryColor.value.value, this.adaptiveInk(),
             s.categoryColor.value.value === "#130064");
 
         let yOffset = margin.top;
@@ -810,7 +827,7 @@ export class Visual implements IVisual {
             // correctly read as a pane ink rather than as data.
             const totalIsFx = isFxResolved(resolvedTotalColor, totalColorDefault);
             if (!this.inkOverride || !totalIsFx) {
-                resolvedTotalColor = forcedInk(resolvedTotalColor, this.adaptiveInk(), this.codex,
+                resolvedTotalColor = authorInk(resolvedTotalColor, this.adaptiveInk(),
                     resolvedTotalColor === "#130064");
             }
             const totalColor = this.isHighContrast ? this.highContrastForeground : resolvedTotalColor;
@@ -823,7 +840,7 @@ export class Visual implements IVisual {
             // #819 pass 2: same shared `isFxResolved` test as the total ink.
             const categoryIsFx = isFxResolved(resolvedCategoryColor, s.categoryColor.value.value);
             if (!this.inkOverride || !categoryIsFx) {
-                resolvedCategoryColor = forcedInk(resolvedCategoryColor, this.adaptiveInk(), this.codex,
+                resolvedCategoryColor = authorInk(resolvedCategoryColor, this.adaptiveInk(),
                     resolvedCategoryColor === "#130064");
             }
             const catColor = this.isHighContrast ? this.highContrastForeground : resolvedCategoryColor;
@@ -1214,7 +1231,7 @@ export class Visual implements IVisual {
             // — feeding a white swatch back in as the "dark ink" candidate
             // would leave the title invisible on the Codex light surface.
             const setTitle = titleFmt.titleColor.value.value;
-            const adaptiveTitle = forcedInk(setTitle, this.adaptiveInk("#1a1a2e"), this.codex, setTitle === "#1a1a2e");
+            const adaptiveTitle = authorInk(setTitle, this.adaptiveInk("#1a1a2e"), setTitle === "#1a1a2e");
             this.titleEl
                 .attr("x", x)
                 .attr("y", titleFontSize + 4)
