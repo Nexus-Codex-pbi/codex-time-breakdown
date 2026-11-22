@@ -258,6 +258,18 @@ every update and from `registerOnSelectCallback`, the context menu opens on empt
 high contrast keeps a foreground outline. Missing and added: Shift-click adds to the selection like Ctrl-click (Time
 breakdown rows and ABC marks, mouse and Enter/Space). N04 + two mutants.
 
+Legacy-baseline cases outside `control.sh` (abc B01, B03; padding P01) accept a difference from their baseline only when
+`copy_classes.legacy_classes` names it, exactly as `control.sh` does; P01 still requires absent == explicit default at
+head for such a case. No baseline was re-taken. abc S03 and fix5 K05 read the ABC total under format `'0'`, which has no
+grouping comma, so they expect the plain digits (`45813`, `10000000000000012`). The format check's no-format delta was
+re-measured after T2 (its ticks lose the separator with the labels).
+
+T6 (fix2 G05 caps): not reached. Instrumented at 381845f's logic (standards mode, two updates per mount): rows/500 distinct
+narrow draws 9 per update (the original fit 3, level 4 two, level 5 two, the winner's redraw two); below minimum (160x70)
+an instrumented 25 per update (a probe counter, not G05's own), of which the original fit alone is 13. 3 and 12 cannot be
+reached without changing what is drawn; the caps stay 9 and 22. The same draws carry the 30,000-row timing against 96cc35a (ratio about 1.7 to 2.0 at 381845f and at every round 8
+commit), so that bar is not met either and is not a round 8 regression.
+
 T5: the fix round 7 title rung's cut guard (`this.abcCutTexts(yielded) > cutWith`) had no catcher. N05 (Rows, 140x120,
 twelve rows with long names, title 14 and 20 px) is a card where yielding the title gains two rows only by cutting two
 names, so the guard alone keeps the title; `title-rung-cut-guard` in `tests/fix8_mutations.sh` drops the clause.
