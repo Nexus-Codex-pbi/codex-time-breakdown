@@ -280,9 +280,22 @@ def p01(rig):
     # F10 tab stops, F2 shedding), so ABC cases compare absent vs explicit default AT HEAD; the
     # legacy cases still compare against the pre-padding head (saved reports' pixels).
     legacy_names = {j[0] for j in jobs if j[5] is TB_DEFAULTS}
+    # fix round 8: a legacy case may differ from the pre-padding head only by the owner-approved named classes
+    # (copy_classes.legacy_classes); such a case must still be identical between absent and explicit default at head
+    from copy_classes import legacy_classes
+    named = {}
     for name in a:
-        pairs = (('absent', a[name], b[name]), ('explicit', a[name], c[name])) if name in legacy_names \
-            else (('absent=explicit (head)', b[name], c[name]),)
+        if name in legacy_names and a[name].get('domSha256') != b[name].get('domSha256'):
+            cls = legacy_classes(name, (root / 'base' / 'dom' / f'{name}.txt').read_text(),
+                                 (root / 'absent' / 'dom' / f'{name}.txt').read_text())
+            if cls:
+                named[name] = '+'.join(cls)
+        if name in named:
+            pairs = (('absent=explicit (head, named)', b[name], c[name]),)
+        elif name in legacy_names:
+            pairs = (('absent', a[name], b[name]), ('explicit', a[name], c[name]))
+        else:
+            pairs = (('absent=explicit (head)', b[name], c[name]),)
         for label, ra, rb in pairs:
             for r in (ra, rb):
                 if r.get('exception') or r.get('pageErrors') or r.get('renderingFailed'):
@@ -293,7 +306,8 @@ def p01(rig):
                 bad.append(f'{label} {name} PNG')
     check(not bad, f'{len(bad)} differences: {bad[:6]}')
     legacy = len(legacy_names)
-    return (f'{len(jobs)} cases: {legacy} legacy x (absent, explicit default) identical to {PAD_BASE} in DOM and PNG bytes; '
+    return (f'{len(jobs)} cases: {legacy} legacy x (absent, explicit default) identical to {PAD_BASE} in DOM and PNG bytes '
+            f'except {len(named)} named-class cases {sorted(set(named.values()))} (absent == explicit default at head); '
             f'{len(jobs) - legacy} ABC: absent identical to explicit default at head (ABC changed in fix round 1)')
 
 

@@ -393,7 +393,18 @@ def baseline_same(rig, fixture_name, theme, vp, overlay):
     r = render.render_case(rig.browser, rig.bundle, name, fx, theme, vp, overlay, out, png=False, dom_out=True)
     base = (HERE / 'baselines' / 'dom' / f'{name}.txt').read_text()
     now = (out / 'dom' / f'{name}.txt').read_text()
-    return now == base, r
+    if now == base:
+        return True, r
+    # fix round 8: a legacy case may differ from the baseline only by the owner-approved named classes
+    # (copy_classes.py: NO_GROUPING_COMMA / SIGNIFICANT_DIGITS text pairs, AUTHOR_COLOUR); the baseline is never re-taken
+    from copy_classes import legacy_classes
+    named = legacy_classes(name, base, now)
+    if named:
+        NAMED_BASELINE[name] = '+'.join(named)
+    return bool(named), r
+
+
+NAMED_BASELINE = {}
 
 
 # ─── B: base cases (scope section 3) ────────────────────────────────
@@ -410,7 +421,8 @@ def b01(rig):
             check(same, f'{fx} {theme} {vp} DOM differs from the main baseline')
             check(not r.get('exception') and not r['pageErrors'], f'{fx} {r}')
             n += 1
-    return f'{n}/{n} DOM identical to baseline (no displayMode object)'
+    named = {k: v for k, v in NAMED_BASELINE.items() if k.split('__')[0] in ('three-seg', 'total-bound', 'styled-a', 'codex-dark')}
+    return f'{n}/{n} DOM identical to baseline or named classes only {sorted(named.items())} (no displayMode object)'
 
 
 @case('B02', 'explicit/invalid mode falls back to Time breakdown; ABC->Time breakdown switch leaks nothing')
@@ -444,7 +456,8 @@ def b03(rig):
             same, _ = baseline_same(rig, fx, theme, vp, {'displayMode': {'mode': 'timeBreakdown'}})
             check(same, f'{fx} {theme} {vp} differs')
             n += 1
-    return f'{n}/{n} DOM identical to baseline'
+    named = {k: v for k, v in NAMED_BASELINE.items() if k.split('__')[0] in ('nocat', 'sort-order', 'total-only', 'dup-seg', 'extreme')}
+    return f'{n}/{n} DOM identical to baseline or named classes only {sorted(named.items())}'
 
 
 BATTERY = [None, '@@undef', '', ' ', 'abc', '@@false', 0, -5, '12', 42, '@@Inf', '@@NaN', '@@true']
@@ -879,8 +892,10 @@ def s03(rig):
     for style in ('split', 'twin'):
         p = rig.mount(rows, abc_objects(style))
         text = rig.page.evaluate("document.querySelector('.tb-abc').textContent")
-        check(f'{total:,}' in text and f'{len(rows)} items' in text, f'{style}: totals {total:,} / {len(rows)} items not shown')
-    return f'split/twin/rows at N=1,6,40 select identical A/B/C sets ({len(expect["A"])}/{len(expect["B"])}/{len(expect["C"])}); split and twin show {len(rows)} items and {total:,}'
+        # fix round 8: the mock host's default measure format is '0', which has no grouping comma, so the total
+        # prints without a thousands separator (owner ruling: grouping only where the format has a grouping comma)
+        check(f'{total}' in text and f'{total:,}' not in text and f'{len(rows)} items' in text, f'{style}: totals {total} / {len(rows)} items not shown')
+    return f'split/twin/rows at N=1,6,40 select identical A/B/C sets ({len(expect["A"])}/{len(expect["B"])}/{len(expect["C"])}); split and twin show {len(rows)} items and {total}'
 
 
 @case('S04', 'before/after crossing: exact-cutoff [80,15,5] and overshoot [90,10]')

@@ -483,7 +483,8 @@ def k05(rig):
     p = rig.mount([{'category': f'C{i}', 'total': v} for i, v in enumerate(values)], abc_objects('twin'), vp=(800, 500), formats={'total': '0'})
     healthy(p)
     text = rig.page.locator('.tb-abc').inner_text()
-    want_text = f'{int(exact_sum(values)):,}'
+    # fix round 8: format '0' has no grouping comma, so the footer prints no thousands separator (owner ruling)
+    want_text = f'{int(exact_sum(values))}'
     check(want_text in text, f'visible total: {want_text} not in {text[-160:]!r}')
     values = TOTAL_FIXTURES['class-c-mixed']
     p = rig.mount([{'category': f'C{i}', 'total': v} for i, v in enumerate(values)], abc_objects('twin'), vp=(800, 500), formats={'total': '0'})
