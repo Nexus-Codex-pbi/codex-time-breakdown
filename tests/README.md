@@ -289,3 +289,10 @@ change from 12, content moved by left - 12 / top - 8); at the defaults no attrib
 
 Regenerate baselines only from main's source (`render.py --out tests/baselines`, then
 `make_manifest.py`); a baseline rendered from a feature branch proves nothing.
+
+The one exception (round 4, coordinator ruling): the 9ad7f2c row fold ("N more") moved 18 legacy cases on purpose
+(battery-seg, battery-total, many-rows x every theme/size). Their dom/png baselines were re-recorded at 9ad7f2c, and
+format_check Part A's 108 such cases (18 per format) carry recorded head DOM/PNG sha256, ONLY for renders that carry
+the "N more" / "N items" line: `tests/baselines/fold_rerecorded.json` names them. control.sh compares them as any
+baseline; padding P01 compares them (absent and explicit default) with the re-recorded files instead of the
+pre-padding head; P05 counts a row left out and counted in "N more" as reported, not lost.

@@ -8,7 +8,8 @@ width narrowed by the sides' change from today's 12 px and the content group mov
 Defaults are today's spacing per mode: Time breakdown 8/12/0/12, ABC 8/12/8/12.
 
   P01  T1  object absent and explicitly at the mode's defaults == the pre-padding head PAD_BASE,
-           DOM and PNG, every legacy baseline case (108) and every ABC overlap/edge case
+           DOM and PNG, every legacy baseline case (108) and every ABC overlap/edge case (round 4: the 18
+           "N more" fold cases == their re-recorded reference, tests/baselines/fold_rerecorded.json)
   P02  T2  each side x mode x N in {0, 8, 32}: that content edge moves by exactly N from N=0, the
            other three do not move (narrow and wide)
   P03  T3  no content box crosses the padded box, padding 0/8/32, at the suite sizes and 240x520;
@@ -17,7 +18,8 @@ Defaults are today's spacing per mode: Time breakdown 8/12/0/12, ABC 8/12/8/12.
            showContextMenu once with no identity; a click there does what an empty-space click
            does today; the root stays edge-to-edge (no padding/margin, scroll box fills it)
   P05  T5  starvation rule: Time breakdown never crosses the degradation-ladder rung the card sits
-           on (260/200/140); ABC keeps min(120x60, today's content box); padding never yields
+           on (260/200/140) and shows the default card's texts (round 4: a row left out and counted in the
+           "N more" line is reported, not lost); ABC keeps min(120x60, today's content box); padding never yields
            below today's total; cards too small for any extra padding render the default DOM
   P06  T6  clamping: negative -> 0, > 64 / +Infinity -> 64, fractions round, NaN/text/null -> default
   P07  T7  composition: no pre-existing padding property (main and here); the title, the rows and
@@ -135,6 +137,18 @@ GEOM_TB = """() => {
     translate: m ? [+m[1], +m[2]] : null, transform: g.getAttribute('transform'), titleTransform: t.getAttribute('transform'),
     title: getComputedStyle(t).display !== 'none' && t.textContent ? { left: tr.left - sr.left, top: tr.top - sr.top } : null,
     texts: Array.from(s.querySelectorAll('text')).filter(e => !e.closest('.tick') && getComputedStyle(e).display !== 'none' && e.textContent.trim()).length,
+    // round 4 (P05 restated): the same texts split into each row's (by data-key), the rest, and the rows the "N more" line counts
+    ...(() => {
+      const shown = Array.from(s.querySelectorAll('text')).filter(e => !e.closest('.tick') && getComputedStyle(e).display !== 'none' && e.textContent.trim());
+      const rowTexts = {}; let other = 0, more = 0;
+      for (const e of shown) {
+        const row = e.closest('g[data-key]');
+        if (row) rowTexts[row.getAttribute('data-key')] = (rowTexts[row.getAttribute('data-key')] || 0) + 1;
+        else if (e.classList.contains('tb-rows-more')) more = parseInt((e.textContent.match(/\d+/) || ['0'])[0], 10);
+        else other++;
+      }
+      return { rowTexts, other, more };
+    })(),
     root: { padding: [rs.paddingTop, rs.paddingRight, rs.paddingBottom, rs.paddingLeft].join(' '), margin: [rs.marginTop, rs.marginRight, rs.marginBottom, rs.marginLeft].join(' '),
             rect: [rr.left, rr.top, rr.width, rr.height], containerRect: [cr.left, cr.top, cr.width, cr.height] },
   };
@@ -284,13 +298,24 @@ def p01(rig):
     # (copy_classes.legacy_classes); such a case must still be identical between absent and explicit default at head
     from copy_classes import legacy_classes
     named = {}
+    # round 4 (coordinator ruling): a legacy case the 9ad7f2c row fold moved on purpose (its render carries the
+    # "N more" line) compares with its re-recorded reference (tests/baselines/fold_rerecorded.json `control`: the
+    # baseline dom/png files re-recorded at 9ad7f2c) instead of the pre-padding head, absent and explicit default both
+    import hashlib
+    fold = json.loads((HERE / 'baselines' / 'fold_rerecorded.json').read_text())['control']
+    refs = {n: {'domSha256': hashlib.sha256((HERE / 'baselines' / 'dom' / f'{n}.txt').read_bytes()).hexdigest(),
+                'pngSha256': hashlib.sha256((HERE / 'baselines' / 'png' / f'{n}.png').read_bytes()).hexdigest()} for n in fold}
     for name in a:
+        if name in legacy_names and name in refs:
+            continue
         if name in legacy_names and a[name].get('domSha256') != b[name].get('domSha256'):
             cls = legacy_classes(name, (root / 'base' / 'dom' / f'{name}.txt').read_text(),
                                  (root / 'absent' / 'dom' / f'{name}.txt').read_text())
             if cls:
                 named[name] = '+'.join(cls)
-        if name in named:
+        if name in legacy_names and name in refs:
+            pairs = (('absent (re-recorded fold)', refs[name], b[name]), ('explicit (re-recorded fold)', refs[name], c[name]))
+        elif name in named:
             pairs = (('absent=explicit (head, named)', b[name], c[name]),)
         elif name in legacy_names:
             pairs = (('absent', a[name], b[name]), ('explicit', a[name], c[name]))
@@ -307,7 +332,8 @@ def p01(rig):
     check(not bad, f'{len(bad)} differences: {bad[:6]}')
     legacy = len(legacy_names)
     return (f'{len(jobs)} cases: {legacy} legacy x (absent, explicit default) identical to {PAD_BASE} in DOM and PNG bytes '
-            f'except {len(named)} named-class cases {sorted(set(named.values()))} (absent == explicit default at head); '
+            f'except {len(named)} named-class cases {sorted(set(named.values()))} (absent == explicit default at head) and '
+            f'{sum(1 for n in legacy_names if n in refs)} "N more" fold cases identical to their re-recorded reference; '
             f'{len(jobs) - legacy} ABC: absent identical to explicit default at head (ABC changed in fix round 1)')
 
 
@@ -674,6 +700,7 @@ def tb_floor(width):
 def p05(rig):
     fx = render.load_fixtures()
     bad, n, f3_yields = [], 0, []
+    folded = []   # round 4: renders where rows left out are counted in "N more" (reported, not lost)
     requests = [{s: 64 for s in SIDES}, {'top': 0, 'right': 64, 'bottom': 40, 'left': 10}, {'top': 30, 'right': 0, 'bottom': 0, 'left': 30}]
     # Time breakdown: left read back from the translate, the ladder state (visible non-tick texts)
     # must equal the default render's at the same width
@@ -701,9 +728,25 @@ def p05(rig):
                 bad.append(f'tb {w}x{h} {req}: content box of a {eq_w} px card crosses the {rung(w)} px rung')
             texts = g['texts']
             rig.mount(fx['styled-a']['rows'], fx['styled-a'].get('objects', {}), 'light', (eq_w, h))
-            eq_texts = rig.geom('tb')['texts']
-            if eq_texts != texts:
+            eq = rig.geom('tb')
+            eq_texts = eq['texts']
+            # Round 4 (coordinator ruling, the 9ad7f2c fold): a row left out and counted in the "N more" line is
+            # REPORTED, not lost. The floor: the texts outside the rows equal the default card's; every row shown
+            # shows as many texts as on the default card; every row of the default card is shown or counted (rows
+            # shown + N more equal on both cards). A row shown with fewer texts, or a row neither shown nor
+            # counted, still fails. Without a fold on either card this is the old equal-count rule.
+            pr, er = g['rowTexts'], eq['rowTexts']
+            if eq_texts != texts and not (g['more'] or eq['more']):
                 bad.append(f'tb {w}x{h} {req}: {texts} visible texts, a default {eq_w} px card shows {eq_texts}')
+            elif eq_texts != texts or g['more'] != eq['more']:
+                if g['other'] != eq['other']:
+                    bad.append(f'tb {w}x{h} {req}: {g["other"]} texts outside the rows, a default {eq_w} px card shows {eq["other"]}')
+                if any(er.get(k) != v for k, v in pr.items()):
+                    bad.append(f'tb {w}x{h} {req}: a row shown with other texts than on a default {eq_w} px card {pr} vs {er}')
+                if len(pr) + g['more'] != len(er) + eq['more']:
+                    bad.append(f'tb {w}x{h} {req}: {len(pr)} rows shown + {g["more"]} more, a default {eq_w} px card {len(er)} + {eq["more"]} more')
+                else:
+                    folded.append(f'{w}x{h} {req["top"]}/{req["right"]}/{req["bottom"]}/{req["left"]}: {len(pr)} rows + {g["more"]} more ({texts} texts) vs {len(er)} + {eq["more"]} ({eq_texts})')
     # ABC: the layer's computed padding against the rule
     for name in ('abc-split', 'abc-state'):
         fixture, objects, _, _ = modes()[name]
@@ -762,7 +805,8 @@ def p05(rig):
     check(not bad, f'{len(bad)} problems: {bad[:6]}')
     return (f'{n} applied-padding checks match the rule (TB at 10 widths lays out like a default card of its content width, same rung, same texts); {same}/{total} modes keep the default DOM '
             f'where 64 px yields back; pure yieldAxis on {len(grid)} points, tbWidthFloor on {len(widths)}; '
-            f'sides held at the 4 px stroke when moved (F1); body yielded further (F3) in {len(f3_yields)}: {f3_yields[:4]}')
+            f'sides held at the 4 px stroke when moved (F1); body yielded further (F3) in {len(f3_yields)}: {f3_yields[:4]}; '
+            f'rows left out counted in "N more" (reported, round 4) in {len(folded)}: {folded[:6]}')
 
 
 # ─── P06 (T6) ───────────────────────────────────────────────────────
