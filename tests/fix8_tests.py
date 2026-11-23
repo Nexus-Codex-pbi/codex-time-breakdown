@@ -17,6 +17,8 @@
           the sample's objects and three docks at 400x250, 300x200, 160x100 and 760x400: no "N more" / "N items" line;
           where the rows are taller than the card the scroll box scrolls, a row in view is partly cut at the bottom edge
           at 400x250 and 300x200 (no whole-row snap), and scrolled to the end the last row shows whole
+  S02     (desk13) at 400x250, 300x200, 160x100 and 760x400 in the real-scrollbar page: no sideways scroll and no
+          legend label past the scroll box's right edge (a shortened label carries its full text as a tooltip)
 
   python3 tests/fix8_tests.py [--only N02] [--json OUT]
 """
@@ -378,6 +380,31 @@ def s01(rig):
         if r['scrolls']:
             check(r['lastWhole'], f'{tag}: scrolled to the end, the last row does not show whole')
         seen.append(f'{tag}: content {r["scrollHeight"]}/{r["clientHeight"]} px, scrolls {r["scrolls"]}, cut {r["cut"]}, last whole at the end {r["lastWhole"]}')
+    return '; '.join(seen)
+
+
+LEGEND_JS = r"""() => { const sc = document.querySelector('.time-breakdown-scroll'); const r = sc.getBoundingClientRect();
+  const leg = [...document.querySelectorAll('svg text')].filter(t => t.previousElementSibling && t.previousElementSibling.tagName === 'rect'
+    && t.getAttribute('font-size') === '10px');
+  return {sw: sc.scrollWidth, cw: sc.clientWidth, right: r.left + sc.clientWidth,
+    legend: leg.map(t => { const b = t.getBoundingClientRect(); return {text: t.textContent, right: b.right, tip: t.querySelector('title')?.textContent || null}; })}; }"""
+
+
+@case('S02', 'desk13: the legend never runs past the card edge and the card never scrolls sideways when the content fits')
+def s02(rig):
+    seen = []
+    # desk13 (SB/desk10b tb-wip_400x250_light.png): at 400x250 the rows scroll, the real vertical scrollbar took 15 px
+    # of the scroll box and the legend laid out at the full width ran under it ("At scen..."), with a sideways scroll.
+    for vp in ((400, 250), (300, 200), (160, 100), (760, 400)):
+        p = rig.mount(SAMPLE_ROWS, SAMPLE_OBJECTS, vp=vp)
+        healthy(p)
+        r = rig.page.evaluate(LEGEND_JS)
+        tag = f'{vp[0]}x{vp[1]}'
+        check(r['sw'] <= r['cw'], f'{tag}: the card scrolls sideways (content {r["sw"]} px in {r["cw"]} px)')
+        for item in r['legend']:
+            check(item['right'] <= r['right'] + 0.5, f'{tag}: legend "{item["text"]}" ends at {item["right"]:.0f} px, past the scroll box edge {r["right"]:.0f}')
+            check(not item['text'].endswith('…') or bool(item['tip']), f'{tag}: legend "{item["text"]}" shortened with no tooltip')
+        seen.append(f'{tag}: content {r["sw"]}/{r["cw"]} px wide, legend right edges {[round(i["right"]) for i in r["legend"]]} within {round(r["right"])}')
     return '; '.join(seen)
 
 

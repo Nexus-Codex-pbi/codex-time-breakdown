@@ -306,3 +306,9 @@ the 18 battery-seg / battery-total / many-rows baselines are the originals again
 `fix8_tests.py --only S01` asserts the cue (no "N more" text, the content scrolls, a row in view is partly cut at the
 bottom edge at 400x225 and 300x150, where the edge falls part-way down a row, the last row is reached whole by scrolling); `fold-back` in `tests/fix8_mutations.sh` must fail it.
 
+## desk13 (legend under the vertical scrollbar)
+`python3 tests/fix8_tests.py --only S02`: at 400x250, 300x200, 160x100 and 760x400 with real scrollbars the card never
+scrolls sideways and no legend label ends past the scroll box's right edge (a shortened label keeps its full text as a
+tooltip). The rows scroll with a real vertical scrollbar (4ac85e0, as main d0280c1); the layout now runs once more in
+the width the bar leaves. 92833f2 (the "N more" fold) never scrolled, so it never showed this; main does. Mutant
+`bar-width-ignored` in `tests/fix8_mutations.sh`.

@@ -30,4 +30,6 @@ mutate title-rung-cut-guard $V '            if (without <= withTitle || !yielded
 mutate restore-by-key $V '                on = !!id && selected.some(s => id.equals(s));' '                on = !!id && selected.some(s => id.getKey() === s.getKey());' N07
 # desk10b: the rows fold behind an "N more" line again (the last kept row is the last row drawn; the rest are removed)
 mutate fold-back $V '            yOffset += rowH + Math.max(4, rowSpacing);' '            yOffset += rowH + Math.max(4, rowSpacing); if (rowIndex > 0 && rowIndex === data.rows.length - 1) { rowG.remove(); this.container.append("text").classed("tb-rows-more", true).text("1 more"); }' S01
+# desk13: the layout ignores the vertical scrollbar's width again (legend under the bar, sideways scroll)
+mutate bar-width-ignored $V '                if (bar > 0 && bar < w) {' '                if (false && bar > 0 && bar < w) {' S02
 mutate_finish

@@ -438,7 +438,22 @@ export class Visual implements IVisual {
             const innerW = Math.max(0, w - dx - (pad.right - TB_PADDING_DEFAULTS.right));
             this.legacyPadDx = dx;
             this.legacyPadLeft = pad.left;
-            const contentH = this.render(data, innerW, theme, hc);
+            let contentH = this.render(data, innerW, theme, hc);
+            // desk13: rows taller than the card scroll with a real vertical scrollbar (4ac85e0, as main), which
+            // takes its width out of the scroll box; laid out at the full width, the legend ran under it ("At scen…"
+            // at 400x250) and the card scrolled sideways. Measure the bar with the content at its real height and
+            // lay out once more in what is left. Where nothing scrolls (or the page hides scrollbars) bar is 0 and
+            // nothing changes.
+            let layoutW = w;
+            const scrollEl = this.scrollContainer.node() as HTMLElement | null;
+            if (scrollEl) {
+                this.svg.attr("width", 0).attr("height", Math.max(contentH + dy + pad.bottom, h));
+                const bar = Math.max(0, scrollEl.offsetWidth - scrollEl.clientWidth);
+                if (bar > 0 && bar < w) {
+                    layoutW = w - bar;
+                    contentH = this.render(data, Math.max(0, innerW - bar), theme, hc);
+                }
+            }
             this.container.attr("transform", padded ? `translate(${dx},${dy})` : null);
             this.titleEl.attr("transform", padded ? `translate(${dx},${this.titleDy(Math.max(dy, -4), reqPad.top !== TB_PADDING_DEFAULTS.top, strokes.top)})` : null);
             this.applySelection();
@@ -448,7 +463,7 @@ export class Visual implements IVisual {
             // bottom strip; when TALLER, keep contentH so the scroll container
             // shows scrollbars.
             const fillH = Math.max(contentH + dy + pad.bottom, h);
-            this.svg.attr("width", w).attr("height", fillH);
+            this.svg.attr("width", layoutW).attr("height", fillH);
 
             // ─── Dedicated background layer (D-05) ─────────────────────
             // Suite-wide shared Background card (Colour + Transparency,
@@ -463,7 +478,7 @@ export class Visual implements IVisual {
             // surface token at the CARD's own Surface Transparency instead
             // of the author's Background fill; Auto is byte-identical to the
             // shipped behaviour (the resolver echoes the fill back).
-            this.paintSurface(w, fillH, options);
+            this.paintSurface(layoutW, fillH, options);
 
             this.events.renderingFinished(options);
         } catch (e) {
