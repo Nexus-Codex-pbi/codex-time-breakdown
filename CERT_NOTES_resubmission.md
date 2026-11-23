@@ -21,3 +21,6 @@ Shared HC rule wired (`src/shared/highContrast.ts`).
 
 ## Pending fixes riding this wave
 None outstanding (PENDING-FIXES: nothing pending).
+
+## Registered changes (sweep 2, 2026-11-23)
+- `SW2-forced-mode-text-ink-guard` (owner ruling 2026-11-23): under a forced Light/Dark/Neon mode, an author-set title, category or total TEXT ink is kept while it reads at 4.5:1 on the mode surface and otherwise takes the mode's default ink (shared `forcedInk`, unchanged); f8537e8 had drawn it verbatim. Data colours (segments, ABC classes, fx results) and an author-set Background stay as set. Release note in CHANGELOG.md.

@@ -4,7 +4,10 @@
   N02 T2  every printed number goes through the shared formatModelNumber: under de-DE no figure the visual derives itself
           (ABC shares, multiples, bounds, counts, rule cutoffs; Time breakdown delta chips and axis ticks) prints a point
           between digits, and with no model format an axis tick of 1000 or more prints no thousands separator (en-US)
-  N03 T3  a colour the author set is drawn verbatim in Automatic, Light, Dark and Neon; high contrast replaces it
+  N03 T3  a background the author set is drawn verbatim in every mode outside high contrast; author TEXT inks follow the
+          owner ruling of 2026-11-23 (sweep 2): kept while they read at 4.5:1 on the mode surface, else the mode ink
+  N06 S2  (sweep 2) forced Dark flips explicit #101018 title / category / total text to a light ink and keeps orange;
+          forced Light flips explicit #f4f4f4 and orange (2.x:1 on Light) and keeps #9b2226; the segment (data) colours stay as set in every mode
   N04 T4  Shift-click adds to the selection like Ctrl-click (Time breakdown rows, ABC marks)
   N05 T5  the title keeps its place when yielding it gains rows only by cutting names (title-rung cut guard)
 
@@ -136,7 +139,30 @@ def author_objects(mode, abc=False):
     return o
 
 
-@case('N03', 'a colour the author set (background, title, category and total inks) is drawn verbatim in Automatic, Light, Dark and Neon; high contrast replaces it')
+def _lum(c):
+    def f(v):
+        v /= 255
+        return v / 12.92 if v <= 0.03928 else ((v + 0.055) / 1.055) ** 2.4
+    return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2])
+
+
+def ratio(a, b):
+    la, lb = _lum(a), _lum(b)
+    return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+
+
+def text_ink_ok(where, what, painted, author, surface, forced):
+    """Automatic: the author's ink as set. Forced Light/Dark/Neon (owner ruling 2026-11-23, sweep 2): the author's ink
+    while it reads at 4.5:1 on the surface it is painted on, else a mode ink that does (never the author's)."""
+    if not forced or ratio(rgb(author), surface) >= 4.5:
+        check(rgb(painted) == rgb(author), f'{where}: {what} painted {painted}, set {author} (reads {ratio(rgb(author), surface):.2f}:1)')
+        return 'kept'
+    check(rgb(painted) != rgb(author) and ratio(rgb(painted), surface) >= 4.5,
+          f'{where}: {what} painted {painted}; set {author} reads {ratio(rgb(author), surface):.2f}:1, so a mode ink at 4.5:1 was due')
+    return 'flipped'
+
+
+@case('N03', 'a background the author set is drawn verbatim in Automatic, Light, Dark and Neon; author text inks are kept unless dark-on-dark / light-on-light in a forced mode (owner ruling 2026-11-23); high contrast replaces both')
 def n03(rig):
     seen = []
     for mode in ('auto', 'light', 'dark', 'neon'):
@@ -146,10 +172,12 @@ def n03(rig):
             got = rig.page.evaluate(PAINTED_JS)
             where = f'{"ABC" if abc else "Time breakdown"} {mode}'
             check(rgb(got['bg']) == rgb('#2d6a4f'), f'{where}: background painted {got["bg"]}, set #2d6a4f')
-            check(rgb(got['title']) == rgb('#1d3557'), f'{where}: title painted {got["title"]}, set #1d3557')
+            surface = rgb('#2d6a4f')
+            t = text_ink_ok(where, 'title', got['title'], '#1d3557', surface, mode != 'auto')
+            c = ''
             if not abc:
-                check(rgb(got['texts'].get('Dock A')) == rgb('#ffd166'), f'{where}: category label painted {got["texts"].get("Dock A")}, set #ffd166')
-            seen.append(f'{where}: bg {got["bg"]} title {got["title"]}')
+                c = text_ink_ok(where, 'category label', got['texts'].get('Dock A'), '#ffd166', surface, mode != 'auto')
+            seen.append(f'{where}: bg {got["bg"]} title {got["title"]} ({t}){" category " + c if c else ""}')
     for abc in (False, True):
         p = rig.mount(pareto_rows(12) if abc else TB_LARGE, author_objects('dark', abc), theme='hc', vp=(600, 400))
         healthy(p)
@@ -159,6 +187,51 @@ def n03(rig):
         check(rgb(got['title']) == rgb('#ffffff'), f'{where}: title painted {got["title"]}, the high-contrast foreground is #ffffff')
         seen.append(f'{where}: bg {got["bg"]} title {got["title"]}')
     return '; '.join(seen)
+
+
+# ─── N06 (sweep 2): forced modes flip unreadable author TEXT; data colours stay as set ───────
+
+N06_JS = r"""() => { const fill = e => e ? getComputedStyle(e).fill : null;
+  let total = null; document.querySelectorAll('svg text').forEach(e => { if (e.textContent.replace(/\D/g, '') === '4800') total = fill(e); });
+  const cat = Array.from(document.querySelectorAll('svg text')).find(e => e.textContent.trim() === 'Dock A');
+  const segs = Array.from(document.querySelectorAll('svg path')).map(e => e.getAttribute('fill')).filter(f => f && f !== 'none');
+  return { title: fill(document.querySelector('.time-breakdown-title')), category: fill(cat), total, segs }; }"""
+N06_SEGS = {'segment1Color': '#101018', 'segment2Color': '#ff8c00', 'segment3Color': '#3a86ff'}
+
+
+def n06_objects(mode, ink):
+    return {'titleSettings': {'showTitle': True, 'titleText': 'Dock times', 'titleColor': {'solid': {'color': ink}}},
+            'timeBreakdownStyle': dict({'categoryColor': {'solid': {'color': ink}}, 'totalColor': {'solid': {'color': ink}}},
+                                       **{k: {'solid': {'color': v}} for k, v in N06_SEGS.items()}),
+            'codexTheme': {'mode': mode}}
+
+
+@case('N06', 'forced Dark flips explicit #101018 title / category / total text to a light ink, keeps explicit orange; forced Light flips explicit #f4f4f4 and orange, keeps #9b2226; segment colours stay as set')
+def n06(rig):
+    seen = []
+    auto = None
+    for mode, ink, flips in (('auto', '#101018', False), ('dark', '#101018', True), ('dark', '#ff8c00', False),
+                             ('light', '#f4f4f4', True), ('light', '#ff8c00', True), ('light', '#9b2226', False)):
+        # orange reads on Dark (kept) but not at 4.5:1 on the Light surface, so forced Light flips it (sweep 2 run)
+        p = rig.mount(TB_LARGE, n06_objects(mode, ink), vp=(600, 400))
+        healthy(p)
+        got = rig.page.evaluate(N06_JS)
+        where = f'Time breakdown {mode} ink {ink}'
+        for what in ('title', 'category', 'total'):
+            painted = rgb(got[what])
+            check(painted is not None, f'{where}: no {what} text painted ({got})')
+            if flips:
+                check(painted != rgb(ink) and (ratio(painted, rgb(ink)) >= 4.5 or ink == '#ff8c00'),
+                      f'{where}: {what} painted {got[what]}, set {ink} is {"dark-on-dark" if mode == "dark" else "light-on-light"}: a {"light" if mode == "dark" else "dark"} mode ink was due')
+            else:
+                check(painted == rgb(ink), f'{where}: {what} painted {got[what]}, set {ink} reads and stays')
+        segs = sorted({rgb(x) for x in got['segs']} & {rgb(v) for v in N06_SEGS.values()})
+        check(len(segs) == 3, f'{where}: segment fills {sorted(set(got["segs"]))[:8]} lost a set data colour {N06_SEGS}')
+        if auto is None:
+            auto = got['segs']
+        check(got['segs'] == auto, f'{where}: segment fills differ from Automatic ({got["segs"][:6]} vs {auto[:6]})')
+        seen.append(f'{where}: title {got["title"]} category {got["category"]} total {got["total"]}')
+    return '; '.join(seen) + f'; segments {sorted(set(auto))}'
 
 
 # ─── N04 T4: selection as in Power BI's own visuals ───────
