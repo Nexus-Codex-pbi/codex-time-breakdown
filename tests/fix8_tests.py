@@ -13,6 +13,10 @@
   N07     (desk4, the VW/AT Desktop restore class) a bookmark restore: the host hands back ids rebuilt from saved
           selectors, equal to the rows' ids with another getKey() text; exactly the restored rows (and ABC marks) stay
           at full strength, from the callback and again after an update with no click
+  S01     (desk10b, owner ruling on 92833f2: "I'd rather it scroll with the last row partly cut, like Power BI's table")
+          the sample's objects and three docks at 400x250, 300x200, 160x100 and 760x400: no "N more" / "N items" line;
+          where the rows are taller than the card the scroll box scrolls, a row in view is partly cut at the bottom edge
+          at 400x250 and 300x200 (no whole-row snap), and scrolled to the end the last row shows whole
 
   python3 tests/fix8_tests.py [--only N02] [--json OUT]
 """
@@ -320,6 +324,60 @@ def n07(rig):
         seen.append(f'ABC {when}: held {sorted({m[0] for m in on})}, dimmed {sum(1 for m in off if m[1] == "0.35")}/{len(off)}')
         rig.page.evaluate('() => TBH.updateVisual("host", {})')
         rig.page.evaluate('() => TBH.settle()')
+    return '; '.join(seen)
+
+
+# ─── S01: rows scroll, the last row in view partly cut (desk10b) ───────
+
+SAMPLE_OBJECTS = {
+    'titleSettings': {'titleText': 'CODEX TIME BREAKDOWN', 'showTitle': True, 'titleAlign': 'center'},
+    'timeBreakdownStyle': {'showSegmentLabels': False, 'showLegend': True, 'deadTimeSegment': 'none', 'legendAlign': 'right',
+                           'showTotalLabel': True, 'showDeltaChip': True, 'valueUnit': 'mins'},
+    'axisSettings': {'showAxisTitles': True, 'xAxisTitle': 'Hours', 'yAxisTitle': ''},
+    'visualBorder': {'show': True, 'radius': 10},
+}
+SAMPLE_ROWS = [{'category': 'Standard Delivery', 's1': 30, 's2': 24, 's3': 12, 'total': 66},
+               {'category': 'Express', 's1': 12, 's2': 18, 's3': 9, 'total': 39},
+               {'category': 'Same Day', 's1': 5, 's2': 10, 's3': 6, 'total': 21}]
+SCROLL_JS = r"""() => {
+  const sc = document.querySelector('.time-breakdown-scroll');
+  const box = sc.getBoundingClientRect();
+  const bottom = box.top + sc.clientHeight;
+  const rows = () => Array.from(document.querySelectorAll('g[data-key]')).map(g => {
+    const r = g.getBoundingClientRect(); return {key: g.getAttribute('data-key'), top: r.top, bottom: r.bottom}; });
+  const more = Array.from(document.querySelectorAll('svg text')).filter(t => t.classList.contains('tb-rows-more')
+    || /^\d+ (more|items)$/.test(t.textContent.trim())).map(t => t.textContent);
+  const before = rows();
+  const cut = before.filter(r => r.top < bottom - 0.5 && r.bottom > bottom + 0.5).map(r => r.key);
+  const scrolls = sc.scrollHeight > sc.clientHeight + 1;
+  sc.scrollTop = sc.scrollHeight;
+  const after = rows(), last = after[after.length - 1];
+  const lastWhole = !!last && last.top >= box.top - 0.5 && last.bottom <= box.top + sc.clientHeight + 0.5;
+  sc.scrollTop = 0;
+  return {more, rows: before.length, scrolls, cut, lastWhole, scrollHeight: sc.scrollHeight, clientHeight: sc.clientHeight};
+}"""
+
+
+@case('S01', 'rows taller than the card scroll with the last row in view partly cut (no "N more" line); scrolled to the end the last row shows whole')
+def s01(rig):
+    seen = []
+    # 400x225 and 300x150 put the card's bottom edge part-way down a row (rows sit at a fixed 68 px pitch), so a
+    # partly cut row there proves no whole-row snap; 400x250 / 300x200 / 160x100 / 760x400 are the owner's sizes
+    # (with this sample at 400x250 all three rows fit and only the axis scrolls; at 300x200 the edge falls between rows).
+    for vp in ((400, 250), (300, 200), (160, 100), (760, 400), (400, 225), (300, 150)):
+        p = rig.mount(SAMPLE_ROWS, SAMPLE_OBJECTS, vp=vp)
+        healthy(p)
+        r = rig.page.evaluate(SCROLL_JS)
+        tag = f'{vp[0]}x{vp[1]}'
+        check(not r['more'], f'{tag}: an overflow line {r["more"]} (owner ruling: scroll, not "N more")')
+        check(r['rows'] == 3, f'{tag}: {r["rows"]} rows drawn, want all 3')
+        if vp in ((400, 225), (300, 150), (400, 250), (300, 200), (160, 100)):
+            check(r['scrolls'], f'{tag}: content {r["scrollHeight"]} px in {r["clientHeight"]} px does not scroll (this case needs an overflow)')
+        if vp in ((400, 225), (300, 150)):
+            check(r['cut'], f'{tag}: no row in view is partly cut at the bottom edge (whole-row snap)')
+        if r['scrolls']:
+            check(r['lastWhole'], f'{tag}: scrolled to the end, the last row does not show whole')
+        seen.append(f'{tag}: content {r["scrollHeight"]}/{r["clientHeight"]} px, scrolls {r["scrolls"]}, cut {r["cut"]}, last whole at the end {r["lastWhole"]}')
     return '; '.join(seen)
 
 

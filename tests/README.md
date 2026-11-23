@@ -290,13 +290,6 @@ change from 12, content moved by left - 12 / top - 8); at the defaults no attrib
 Regenerate baselines only from main's source (`render.py --out tests/baselines`, then
 `make_manifest.py`); a baseline rendered from a feature branch proves nothing.
 
-The one exception (round 4, coordinator ruling): the 9ad7f2c row fold ("N more") moved 18 legacy cases on purpose
-(battery-seg, battery-total, many-rows x every theme/size). Their dom/png baselines were re-recorded at 9ad7f2c, and
-format_check Part A's 108 such cases (18 per format) carry recorded head DOM/PNG sha256, ONLY for renders that carry
-the "N more" / "N items" line: `tests/baselines/fold_rerecorded.json` names them. control.sh compares them as any
-baseline; padding P01 compares them (absent and explicit default) with the re-recorded files instead of the
-pre-padding head; P05 counts a row left out and counted in "N more" as reported, not lost.
-
 ## desk4: bookmark restore (the VW/AT Desktop class)
 
 Desktop restores a bookmark's selection as ids rebuilt from the saved selectors: equal to the rows' ids, with another
@@ -304,3 +297,12 @@ Desktop restores a bookmark's selection as ids rebuilt from the saved selectors:
 not the key text) and keeps the restored ids for `getSelectionIds()`. `fix8_tests.py --only N07` judges Time breakdown
 rows and ABC marks after the callback and after an update with no click; `restore-by-key` in `tests/fix8_mutations.sh`
 matches by key text again and N07 must fail.
+
+## desk10b: rows scroll again (the "N more" fold is retired)
+
+Owner ruling (Desktop report on 92833f2): rows taller than the card scroll with the last row in view partly cut,
+as Power BI's table does; "1 more" could not be clicked. The 9ad7f2c fold and the a802d97 re-record are reverted:
+the 18 battery-seg / battery-total / many-rows baselines are the originals again and `fold_rerecorded.json` is gone.
+`fix8_tests.py --only S01` asserts the cue (no "N more" text, the content scrolls, a row in view is partly cut at the
+bottom edge at 400x225 and 300x150, where the edge falls part-way down a row, the last row is reached whole by scrolling); `fold-back` in `tests/fix8_mutations.sh` must fail it.
+

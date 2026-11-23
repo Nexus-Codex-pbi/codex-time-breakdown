@@ -438,7 +438,7 @@ export class Visual implements IVisual {
             const innerW = Math.max(0, w - dx - (pad.right - TB_PADDING_DEFAULTS.right));
             this.legacyPadDx = dx;
             this.legacyPadLeft = pad.left;
-            const contentH = this.render(data, innerW, theme, hc, Math.max(0, h - dy - pad.bottom));
+            const contentH = this.render(data, innerW, theme, hc);
             this.container.attr("transform", padded ? `translate(${dx},${dy})` : null);
             this.titleEl.attr("transform", padded ? `translate(${dx},${this.titleDy(Math.max(dy, -4), reqPad.top !== TB_PADDING_DEFAULTS.top, strokes.top)})` : null);
             this.applySelection();
@@ -580,8 +580,7 @@ export class Visual implements IVisual {
         });
     }
 
-    private render(data: TimeBreakdownData, width: number, theme: Theme = "dark", hc: ReturnType<typeof applyHighContrast> = applyHighContrast(null),
-        availH = Infinity): number {
+    private render(data: TimeBreakdownData, width: number, theme: Theme = "dark", hc: ReturnType<typeof applyHighContrast> = applyHighContrast(null)): number {
         this.container.selectAll("*").on(".timeBreakdown", null).remove();
 
         const s = this.formattingSettings.timeBreakdownCard;
@@ -813,9 +812,6 @@ export class Visual implements IVisual {
         }
 
         // Rows
-        const rowTops: number[] = [];
-        const rowBottoms: number[] = [];
-        const rowEls: Array<d3.Selection<SVGGElement, unknown, null, undefined>> = [];
         data.rows.forEach((row: TimeBreakdownRow, rowIndex: number) => {
             const identity = this.rowSelectionIds[row.categoryIndex];
             const rowKey = identity?.getKey() ?? "";
@@ -824,8 +820,6 @@ export class Visual implements IVisual {
                 .attr("data-key", rowKey)
                 .attr("role", "option").attr("tabindex", this.host.allowInteractions === false ? -1 : 0)
                 .attr("transform", `translate(${margin.left}, ${yOffset})`);
-            rowTops.push(yOffset);
-            rowEls.push(rowG as unknown as d3.Selection<SVGGElement, unknown, null, undefined>);
 
             // Per-row Total Colour resolution (TRANS-04 fx): reads the
             // rule-evaluated fill (if a rule is set) via the official
@@ -1145,38 +1139,8 @@ export class Visual implements IVisual {
                 rowG.style("outline", null);
             });
 
-            rowBottoms.push(yOffset + rowH);
             yOffset += rowH + Math.max(4, rowSpacing);
         });
-
-        // A row is drawn whole or not at all (owner sample 2026-11-23: at 400x250 the last row's label showed
-        // with its bar below the card edge; at 160x100 the second row was cut in half). When the rows and the
-        // scale below them are taller than the card, the rows that do not fit whole are left out and a muted
-        // italic "N more" line says so, as the ABC rows fold does ("N items" when no row fits). A card whose
-        // content fits draws exactly as before.
-        {
-            const axisCard = this.formattingSettings.axisSettingsCard;
-            const footerH = (!degradeLabels && maxTotal > 0 ? 20 : 0)
-                + (axisCard.showAxisTitles.value && !degradeLabels && axisCard.xAxisTitle.value ? 18 + catFontSize : 0);
-            if (rowEls.length > 0 && yOffset + footerH > availH) {
-                // The line sits 4px under the last row kept (not a whole row spacing below it).
-                const moreH = Math.ceil(catFontSize * 1.2) + 2;
-                const moreTop = (kept: number): number => kept > 0 ? rowBottoms[kept - 1] + 4 : rowTops[0];
-                let keep = rowEls.length - 1;
-                while (keep > 0 && moreTop(keep) + moreH + footerH > availH) keep--;
-                const hidden = rowEls.length - keep;
-                rowEls.slice(keep).forEach(el => el.on(".timeBreakdown", null).remove());
-                yOffset = moreTop(keep);
-                this.container.append("text")
-                    .classed("tb-rows-more", true)
-                    .attr("x", margin.left).attr("y", yOffset).attr("dy", "0.9em")
-                    .attr("font-size", `${catFontSize}px`).attr("font-family", catFontFamily)
-                    .style("font-weight", "400").style("font-style", "italic")
-                    .attr("fill", this.isHighContrast ? this.highContrastForeground : mutedInk(this.adaptiveInk(), this.surfaceHex))
-                    .text(keep > 0 ? this.t("Abc_More", this.abcCount(hidden)) : this.t("Abc_Items", this.abcCount(hidden)));
-                yOffset += moreH;
-            }
-        }
 
         // Numeric x-axis tick VALUES on the shared scale (board: 0 · 3 · 6 …).
         // Missing before this pass — the design's key "shared hours scale" cue.

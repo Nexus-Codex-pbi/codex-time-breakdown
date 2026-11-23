@@ -20,7 +20,6 @@ Prints "FORMAT A <format>: N/108 identical ..." per format, "FORMAT B <case>: ..
 "FORMAT CHECK: A x/y formats identical, B p/q cases as registered". Exit 1 on any failure, 2 on a harness error.
 """
 import argparse
-import hashlib
 import json
 import os
 import re
@@ -35,7 +34,6 @@ import render  # noqa: E402
 from copy_classes import legacy_classes  # noqa: E402
 
 OUT = Path(os.environ.get('TB_OUT', '/tmp/tb-abc-harness'))
-FOLD_A = json.loads((Path(__file__).resolve().parent / 'baselines' / 'fold_rerecorded.json').read_text())['formatA']
 SIDES = {'shipped': OUT / 'packaged-shipped' / 'bundle' / 'visual.js', 'head': OUT / 'packaged' / 'bundle' / 'visual.js'}
 MEASURES = ('s1', 's2', 's3', 'total', 'total2')
 
@@ -208,19 +206,12 @@ def part_a(fixtures):
     ok_formats = 0
     for i, fmt in enumerate(PLAIN_FORMATS):
         mine = [j[0] for j in jobs if j[0].startswith(f'A{i}__')]
-        same, huge, named, diff, findings, fold = 0, [], {}, [], [], []
+        same, huge, named, diff, findings = 0, [], {}, [], []
         for n in mine:
             a, b = res['shipped'][n], res['head'][n]
             if a[2] or b[2]:
                 findings.append(n)
-            if n in FOLD_A:
-                # round 4 (coordinator ruling): the 9ad7f2c "N more" fold moved this case on purpose; it compares with
-                # its re-recorded head reference (tests/baselines/fold_rerecorded.json), not the shipped package
-                if b[0] is not None and hashlib.sha256(b[0].encode()).hexdigest() == FOLD_A[n]['dom'] and b[1] == FOLD_A[n]['png']:
-                    fold.append(n)
-                else:
-                    diff.append(n)
-            elif a[0] is not None and a[0] == b[0] and a[1] == b[1]:
+            if a[0] is not None and a[0] == b[0] and a[1] == b[1]:
                 same += 1
             elif a[0] is not None and b[0] is not None and huge_percent_only(a[0], b[0]):
                 huge.append(n)
@@ -230,8 +221,7 @@ def part_a(fixtures):
                 diff.append(n)
         print(f'FORMAT A {fmt!r}: {same}/{len(mine)} identical to the shipped package (DOM + PNG; render findings '
               f'{len(findings)}); HUGE_PERCENT only {len(huge)} {sorted({h.split("__")[1] for h in huge})}; '
-              f'named classes only {len(named)} {sorted({(k.split("__")[1], v) for k, v in named.items()})}; '
-              f'"N more" fold == re-recorded {len(fold)}; other differences {len(diff)}')
+              f'named classes only {len(named)} {sorted({(k.split("__")[1], v) for k, v in named.items()})}; other differences {len(diff)}')
         for n in (diff + findings)[:5]:
             print('  DIFFERS' if n in diff else '  FINDING', n)
         ok_formats += (not diff and not findings)

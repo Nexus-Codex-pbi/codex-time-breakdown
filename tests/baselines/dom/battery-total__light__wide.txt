@@ -1,7 +1,7 @@
 <div id="host" style="width: 1024px; height: 560px;">
   <div class="time-breakdown-scroll" style="width: 1024px; height: 560px; overflow: auto; position: relative;">
-    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="560" role="listbox" style="display: block;" width="1024">
-      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="560" width="1024">
+    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="868" role="listbox" style="display: block;" width="1024">
+      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="868" width="1024">
       <text class="time-breakdown-title" style="display: none;">
       <g>
         <g transform="translate(12, 8)">
@@ -123,17 +123,95 @@
           <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="377.23" y="26">
             "−100%"
           <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
-        <text class="tb-rows-more" dy="0.9em" fill="#66599a" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 400; font-style: italic;" x="12" y="480">
-          "5 more"
-        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="start" x="12" y="509">
+        <g aria-label="Category: r7, Dispatch: 5min, Travel: 10min, Total: -5min, Data quality: Total -5min differs from segment sum 15min." aria-selected="false" data-key="cat:7" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 508)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r7"
+          <g>
+            <path d="M 4 16 H 103.18 A 2 2 0 0 1 105.18 18 V 34 A 2 2 0 0 1 103.18 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 108.18 16 H 314.55 A 4 4 0 0 1 318.55 20 V 32 A 4 4 0 0 1 314.55 36 H 108.18 A 2 2 0 0 1 106.18 34 V 18 A 2 2 0 0 1 108.18 16 Z" fill="#b9a7ff" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="52.59" y="26">
+            "Dispatch 5min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="212.37" y="26">
+            "Travel 10min"
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="326.55" y="26">
+            "-5 min !"
+          <rect fill="rgba(31,138,59,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="375.23" y="18">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="381.23" y="26">
+            "−133%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
+        <g aria-label="Category: r8, Dispatch: 5min, Travel: 10min, Total: 12min, Data quality: Total 12min differs from segment sum 15min." aria-selected="false" data-key="cat:8" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 576)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r8"
+          <g>
+            <path d="M 4 16 H 103.18 A 2 2 0 0 1 105.18 18 V 34 A 2 2 0 0 1 103.18 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 108.18 16 H 314.55 A 4 4 0 0 1 318.55 20 V 32 A 4 4 0 0 1 314.55 36 H 108.18 A 2 2 0 0 1 106.18 34 V 18 A 2 2 0 0 1 108.18 16 Z" fill="#b9a7ff" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="52.59" y="26">
+            "Dispatch 5min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="212.37" y="26">
+            "Travel 10min"
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="326.55" y="26">
+            "12 min !"
+          <rect fill="rgba(31,138,59,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="40.66" x="377.91" y="18">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="383.91" y="26">
+            "−20%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
+        <g aria-label="Category: r9, Dispatch: 5min, Travel: 10min, Total: 42min, Data quality: Total 42min differs from segment sum 15min." aria-selected="false" data-key="cat:9" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 644)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r9"
+          <g>
+            <path d="M 4 16 H 103.18 A 2 2 0 0 1 105.18 18 V 34 A 2 2 0 0 1 103.18 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 108.18 16 H 314.55 A 4 4 0 0 1 318.55 20 V 32 A 4 4 0 0 1 314.55 36 H 108.18 A 2 2 0 0 1 106.18 34 V 18 A 2 2 0 0 1 108.18 16 Z" fill="#b9a7ff" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="52.59" y="26">
+            "Dispatch 5min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="212.37" y="26">
+            "Travel 10min"
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="326.55" y="26">
+            "42 min !"
+          <rect fill="rgba(200,29,107,0.15)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="46.78" x="377.91" y="18">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="383.91" y="26">
+            "+180%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
+        <g aria-label="Category: r10, Dispatch: 5min, Travel: 10min, Total: 15min" aria-selected="false" data-key="cat:10" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 712)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r10"
+          <g>
+            <path d="M 4 16 H 103.18 A 2 2 0 0 1 105.18 18 V 34 A 2 2 0 0 1 103.18 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 108.18 16 H 314.55 A 4 4 0 0 1 318.55 20 V 32 A 4 4 0 0 1 314.55 36 H 108.18 A 2 2 0 0 1 106.18 34 V 18 A 2 2 0 0 1 108.18 16 Z" fill="#b9a7ff" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="52.59" y="26">
+            "Dispatch 5min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="212.37" y="26">
+            "Travel 10min"
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="326.55" y="26">
+            "15 min"
+          <rect fill="rgba(102,89,154,0.14)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="28.12" x="370.57" y="18">
+          <text dy="0.35em" fill="#66599a" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="376.57" y="26">
+            "0%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
+        <g aria-label="Category: r11, Dispatch: 5min, Travel: 10min, Total: 15min" aria-selected="false" data-key="cat:11" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 780)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "r11"
+          <g>
+            <path d="M 4 16 H 103.18 A 2 2 0 0 1 105.18 18 V 34 A 2 2 0 0 1 103.18 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 108.18 16 H 314.55 A 4 4 0 0 1 318.55 20 V 32 A 4 4 0 0 1 314.55 36 H 108.18 A 2 2 0 0 1 106.18 34 V 18 A 2 2 0 0 1 108.18 16 Z" fill="#b9a7ff" opacity="0.75">
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="52.59" y="26">
+            "Dispatch 5min"
+          <text dy="0.35em" fill="#000000" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 500; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" text-anchor="middle" x="212.37" y="26">
+            "Travel 10min"
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="326.55" y="26">
+            "15 min"
+          <rect fill="rgba(102,89,154,0.14)" height="16" rx="8" ry="8" stroke="none" stroke-width="0" width="28.12" x="370.57" y="18">
+          <text dy="0.35em" fill="#66599a" font-family="Segoe UI, sans-serif" font-size="11px" style="font-weight: 700; font-feature-settings: "tnum";" x="376.57" y="26">
+            "0%"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="1000" x="0" y="0">
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="start" x="12" y="860">
           "0"
-        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="224.37" y="509">
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="224.37" y="860">
           "10"
-        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="436.74" y="509">
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="436.74" y="860">
           "20"
-        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="649.11" y="509">
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="649.11" y="860">
           "30"
-        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="861.48" y="509">
+        <text fill="#66599a" font-family="Segoe UI, sans-serif" font-size="10px" text-anchor="middle" x="861.48" y="860">
           "40"
       <rect class="time-breakdown-border" fill="none" style="display: none;">
     <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(3, 132, 163) currentcolor currentcolor rgb(3, 132, 163); border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 10px 0px 0px; top: 0px; left: 0px;">

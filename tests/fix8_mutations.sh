@@ -28,4 +28,6 @@ mutate mark-shift-replaces $V $'            // Fix round 8 (T4): Ctrl, Cmd or Sh
 mutate title-rung-cut-guard $V '            if (without <= withTitle || !yielded || this.abcCutTexts(yielded) > cutWith) this.renderAbc(options, dv, theme, hc, "keep");' '            if (without <= withTitle || !yielded) this.renderAbc(options, dv, theme, hc, "keep");' N05
 # desk4 (VW/AT Desktop restore class): a selected id matched by its getKey() text again (a bookmark restore dims everything)
 mutate restore-by-key $V '                on = !!id && selected.some(s => id.equals(s));' '                on = !!id && selected.some(s => id.getKey() === s.getKey());' N07
+# desk10b: the rows fold behind an "N more" line again (the last kept row is the last row drawn; the rest are removed)
+mutate fold-back $V '            yOffset += rowH + Math.max(4, rowSpacing);' '            yOffset += rowH + Math.max(4, rowSpacing); if (rowIndex > 0 && rowIndex === data.rows.length - 1) { rowG.remove(); this.container.append("text").classed("tb-rows-more", true).text("1 more"); }' S01
 mutate_finish

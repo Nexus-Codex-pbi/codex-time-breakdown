@@ -1,7 +1,7 @@
 <div id="host" style="width: 190px; height: 360px;">
   <div class="time-breakdown-scroll" style="width: 190px; height: 360px; overflow: auto; position: relative;">
-    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="360" role="listbox" style="display: block;" width="190">
-      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="360" width="190">
+    <svg aria-label="Time breakdown" aria-multiselectable="true" class="time-breakdown" height="2728" role="listbox" style="display: block;" width="190">
+      <rect class="time-breakdown-bg" fill="rgba(255,255,255,0)" height="2728" width="190">
       <text class="time-breakdown-title" style="display: none;">
       <g>
         <g aria-label="Category: Station 00, Dispatch: 5min, Travel: 10min, At scene: 8min, Total: 23min" aria-selected="false" data-key="cat:0" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 8)">
@@ -54,8 +54,356 @@
           <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="71.26" y="26">
             "29 min"
           <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
-        <text class="tb-rows-more" dy="0.9em" fill="#66599a" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 400; font-style: italic;" x="12" y="320">
-          "35 more"
+        <g aria-label="Category: Station 05, Dispatch: 14min, Travel: 18min, At scene: 12min, Total: 44min" aria-selected="false" data-key="cat:5" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 348)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 05"
+          <g>
+            <path d="M 4 16 H 27.54 A 2 2 0 0 1 29.54 18 V 34 A 2 2 0 0 1 27.54 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 32.54 16 H 66.81 A 2 2 0 0 1 68.81 18 V 34 A 2 2 0 0 1 66.81 36 H 32.54 A 2 2 0 0 1 30.54 34 V 18 A 2 2 0 0 1 32.54 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 71.81 16 H 91.99 A 4 4 0 0 1 95.99 20 V 32 A 4 4 0 0 1 91.99 36 H 71.81 A 2 2 0 0 1 69.81 34 V 18 A 2 2 0 0 1 71.81 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="103.99" y="26">
+            "44 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 06, Dispatch: 8min, Travel: 23min, At scene: 15min, Total: 46min" aria-selected="false" data-key="cat:6" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 416)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 06"
+          <g>
+            <path d="M 4 16 H 14.45 A 2 2 0 0 1 16.45 18 V 34 A 2 2 0 0 1 14.45 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 19.45 16 H 64.63 A 2 2 0 0 1 66.63 18 V 34 A 2 2 0 0 1 64.63 36 H 19.45 A 2 2 0 0 1 17.45 34 V 18 A 2 2 0 0 1 19.45 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 69.63 16 H 96.35 A 4 4 0 0 1 100.35 20 V 32 A 4 4 0 0 1 96.35 36 H 69.63 A 2 2 0 0 1 67.63 34 V 18 A 2 2 0 0 1 69.63 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="108.35" y="26">
+            "46 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 07, Dispatch: 15min, Travel: 11min, At scene: 18min, Total: 44min" aria-selected="false" data-key="cat:7" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 484)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 07"
+          <g>
+            <path d="M 4 16 H 29.72 A 2 2 0 0 1 31.72 18 V 34 A 2 2 0 0 1 29.72 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 34.72 16 H 53.72 A 2 2 0 0 1 55.72 18 V 34 A 2 2 0 0 1 53.72 36 H 34.72 A 2 2 0 0 1 32.72 34 V 18 A 2 2 0 0 1 34.72 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 58.72 16 H 91.99 A 4 4 0 0 1 95.99 20 V 32 A 4 4 0 0 1 91.99 36 H 58.72 A 2 2 0 0 1 56.72 34 V 18 A 2 2 0 0 1 58.72 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="103.99" y="26">
+            "44 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 08, Dispatch: 9min, Travel: 16min, At scene: 10min, Total: 35min" aria-selected="false" data-key="cat:8" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 552)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 08"
+          <g>
+            <path d="M 4 16 H 16.63 A 2 2 0 0 1 18.63 18 V 34 A 2 2 0 0 1 16.63 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 21.63 16 H 51.54 A 2 2 0 0 1 53.54 18 V 34 A 2 2 0 0 1 51.54 36 H 21.63 A 2 2 0 0 1 19.63 34 V 18 A 2 2 0 0 1 21.63 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 56.54 16 H 72.35 A 4 4 0 0 1 76.35 20 V 32 A 4 4 0 0 1 72.35 36 H 56.54 A 2 2 0 0 1 54.54 34 V 18 A 2 2 0 0 1 56.54 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="84.35" y="26">
+            "35 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 09, Dispatch: 16min, Travel: 21min, At scene: 13min, Total: 50min" aria-selected="false" data-key="cat:9" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 620)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 09"
+          <g>
+            <path d="M 4 16 H 31.9 A 2 2 0 0 1 33.9 18 V 34 A 2 2 0 0 1 31.9 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 36.9 16 H 77.72 A 2 2 0 0 1 79.72 18 V 34 A 2 2 0 0 1 77.72 36 H 36.9 A 2 2 0 0 1 34.9 34 V 18 A 2 2 0 0 1 36.9 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 82.72 16 H 105.08 A 4 4 0 0 1 109.08 20 V 32 A 4 4 0 0 1 105.08 36 H 82.72 A 2 2 0 0 1 80.72 34 V 18 A 2 2 0 0 1 82.72 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="117.08" y="26">
+            "50 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 10, Dispatch: 10min, Travel: 26min, At scene: 16min, Total: 52min" aria-selected="false" data-key="cat:10" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 688)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 10"
+          <g>
+            <path d="M 4 16 H 18.82 A 2 2 0 0 1 20.82 18 V 34 A 2 2 0 0 1 18.82 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 23.82 16 H 75.54 A 2 2 0 0 1 77.54 18 V 34 A 2 2 0 0 1 75.54 36 H 23.82 A 2 2 0 0 1 21.82 34 V 18 A 2 2 0 0 1 23.82 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 80.54 16 H 109.44 A 4 4 0 0 1 113.44 20 V 32 A 4 4 0 0 1 109.44 36 H 80.54 A 2 2 0 0 1 78.54 34 V 18 A 2 2 0 0 1 80.54 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="121.44" y="26">
+            "52 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 11, Dispatch: 17min, Travel: 14min, At scene: 8min, Total: 39min" aria-selected="false" data-key="cat:11" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 756)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 11"
+          <g>
+            <path d="M 4 16 H 34.09 A 2 2 0 0 1 36.09 18 V 34 A 2 2 0 0 1 34.09 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 39.09 16 H 64.63 A 2 2 0 0 1 66.63 18 V 34 A 2 2 0 0 1 64.63 36 H 39.09 A 2 2 0 0 1 37.09 34 V 18 A 2 2 0 0 1 39.09 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 69.63 16 H 81.08 A 4 4 0 0 1 85.08 20 V 32 A 4 4 0 0 1 81.08 36 H 69.63 A 2 2 0 0 1 67.63 34 V 18 A 2 2 0 0 1 69.63 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="93.08" y="26">
+            "39 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 12, Dispatch: 11min, Travel: 19min, At scene: 11min, Total: 41min" aria-selected="false" data-key="cat:12" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 824)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 12"
+          <g>
+            <path d="M 4 16 H 21 A 2 2 0 0 1 23 18 V 34 A 2 2 0 0 1 21 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 26 16 H 62.45 A 2 2 0 0 1 64.45 18 V 34 A 2 2 0 0 1 62.45 36 H 26 A 2 2 0 0 1 24 34 V 18 A 2 2 0 0 1 26 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 67.45 16 H 85.44 A 4 4 0 0 1 89.44 20 V 32 A 4 4 0 0 1 85.44 36 H 67.45 A 2 2 0 0 1 65.45 34 V 18 A 2 2 0 0 1 67.45 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="97.44" y="26">
+            "41 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 13, Dispatch: 5min, Travel: 24min, At scene: 14min, Total: 43min" aria-selected="false" data-key="cat:13" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 892)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 13"
+          <g>
+            <path d="M 4 16 H 7.91 A 2 2 0 0 1 9.91 18 V 34 A 2 2 0 0 1 7.91 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 12.91 16 H 60.26 A 2 2 0 0 1 62.26 18 V 34 A 2 2 0 0 1 60.26 36 H 12.91 A 2 2 0 0 1 10.91 34 V 18 A 2 2 0 0 1 12.91 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 65.26 16 H 89.81 A 4 4 0 0 1 93.81 20 V 32 A 4 4 0 0 1 89.81 36 H 65.26 A 2 2 0 0 1 63.26 34 V 18 A 2 2 0 0 1 65.26 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="101.81" y="26">
+            "43 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 14, Dispatch: 12min, Travel: 12min, At scene: 17min, Total: 41min" aria-selected="false" data-key="cat:14" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 960)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 14"
+          <g>
+            <path d="M 4 16 H 23.18 A 2 2 0 0 1 25.18 18 V 34 A 2 2 0 0 1 23.18 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 28.18 16 H 49.36 A 2 2 0 0 1 51.36 18 V 34 A 2 2 0 0 1 49.36 36 H 28.18 A 2 2 0 0 1 26.18 34 V 18 A 2 2 0 0 1 28.18 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 54.36 16 H 85.44 A 4 4 0 0 1 89.44 20 V 32 A 4 4 0 0 1 85.44 36 H 54.36 A 2 2 0 0 1 52.36 34 V 18 A 2 2 0 0 1 54.36 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="97.44" y="26">
+            "41 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 15, Dispatch: 6min, Travel: 17min, At scene: 9min, Total: 32min" aria-selected="false" data-key="cat:15" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1028)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 15"
+          <g>
+            <path d="M 4 16 H 10.09 A 2 2 0 0 1 12.09 18 V 34 A 2 2 0 0 1 10.09 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 15.09 16 H 47.18 A 2 2 0 0 1 49.18 18 V 34 A 2 2 0 0 1 47.18 36 H 15.09 A 2 2 0 0 1 13.09 34 V 18 A 2 2 0 0 1 15.09 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 52.18 16 H 65.81 A 4 4 0 0 1 69.81 20 V 32 A 4 4 0 0 1 65.81 36 H 52.18 A 2 2 0 0 1 50.18 34 V 18 A 2 2 0 0 1 52.18 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="77.81" y="26">
+            "32 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 16, Dispatch: 13min, Travel: 22min, At scene: 12min, Total: 47min" aria-selected="false" data-key="cat:16" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1096)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 16"
+          <g>
+            <path d="M 4 16 H 25.36 A 2 2 0 0 1 27.36 18 V 34 A 2 2 0 0 1 25.36 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 30.36 16 H 73.35 A 2 2 0 0 1 75.35 18 V 34 A 2 2 0 0 1 73.35 36 H 30.36 A 2 2 0 0 1 28.36 34 V 18 A 2 2 0 0 1 30.36 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 78.35 16 H 98.53 A 4 4 0 0 1 102.53 20 V 32 A 4 4 0 0 1 98.53 36 H 78.35 A 2 2 0 0 1 76.35 34 V 18 A 2 2 0 0 1 78.35 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="110.53" y="26">
+            "47 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 17, Dispatch: 7min, Travel: 10min, At scene: 15min, Total: 32min" aria-selected="false" data-key="cat:17" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1164)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 17"
+          <g>
+            <path d="M 4 16 H 12.27 A 2 2 0 0 1 14.27 18 V 34 A 2 2 0 0 1 12.27 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 17.27 16 H 34.09 A 2 2 0 0 1 36.09 18 V 34 A 2 2 0 0 1 34.09 36 H 17.27 A 2 2 0 0 1 15.27 34 V 18 A 2 2 0 0 1 17.27 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 39.09 16 H 65.81 A 4 4 0 0 1 69.81 20 V 32 A 4 4 0 0 1 65.81 36 H 39.09 A 2 2 0 0 1 37.09 34 V 18 A 2 2 0 0 1 39.09 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="77.81" y="26">
+            "32 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 18, Dispatch: 14min, Travel: 15min, At scene: 18min, Total: 47min" aria-selected="false" data-key="cat:18" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1232)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 18"
+          <g>
+            <path d="M 4 16 H 27.54 A 2 2 0 0 1 29.54 18 V 34 A 2 2 0 0 1 27.54 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 32.54 16 H 60.26 A 2 2 0 0 1 62.26 18 V 34 A 2 2 0 0 1 60.26 36 H 32.54 A 2 2 0 0 1 30.54 34 V 18 A 2 2 0 0 1 32.54 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 65.26 16 H 98.53 A 4 4 0 0 1 102.53 20 V 32 A 4 4 0 0 1 98.53 36 H 65.26 A 2 2 0 0 1 63.26 34 V 18 A 2 2 0 0 1 65.26 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="110.53" y="26">
+            "47 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 19, Dispatch: 8min, Travel: 20min, At scene: 10min, Total: 38min" aria-selected="false" data-key="cat:19" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1300)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 19"
+          <g>
+            <path d="M 4 16 H 14.45 A 2 2 0 0 1 16.45 18 V 34 A 2 2 0 0 1 14.45 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 19.45 16 H 58.08 A 2 2 0 0 1 60.08 18 V 34 A 2 2 0 0 1 58.08 36 H 19.45 A 2 2 0 0 1 17.45 34 V 18 A 2 2 0 0 1 19.45 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 63.08 16 H 78.9 A 4 4 0 0 1 82.9 20 V 32 A 4 4 0 0 1 78.9 36 H 63.08 A 2 2 0 0 1 61.08 34 V 18 A 2 2 0 0 1 63.08 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="90.9" y="26">
+            "38 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 20, Dispatch: 15min, Travel: 25min, At scene: 13min, Total: 53min" aria-selected="false" data-key="cat:20" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1368)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 20"
+          <g>
+            <path d="M 4 16 H 29.72 A 2 2 0 0 1 31.72 18 V 34 A 2 2 0 0 1 29.72 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 34.72 16 H 84.26 A 2 2 0 0 1 86.26 18 V 34 A 2 2 0 0 1 84.26 36 H 34.72 A 2 2 0 0 1 32.72 34 V 18 A 2 2 0 0 1 34.72 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 89.26 16 H 111.62 A 4 4 0 0 1 115.62 20 V 32 A 4 4 0 0 1 111.62 36 H 89.26 A 2 2 0 0 1 87.26 34 V 18 A 2 2 0 0 1 89.26 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="123.62" y="26">
+            "53 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 21, Dispatch: 9min, Travel: 13min, At scene: 16min, Total: 38min" aria-selected="false" data-key="cat:21" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1436)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 21"
+          <g>
+            <path d="M 4 16 H 16.63 A 2 2 0 0 1 18.63 18 V 34 A 2 2 0 0 1 16.63 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 21.63 16 H 44.99 A 2 2 0 0 1 46.99 18 V 34 A 2 2 0 0 1 44.99 36 H 21.63 A 2 2 0 0 1 19.63 34 V 18 A 2 2 0 0 1 21.63 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 49.99 16 H 78.9 A 4 4 0 0 1 82.9 20 V 32 A 4 4 0 0 1 78.9 36 H 49.99 A 2 2 0 0 1 47.99 34 V 18 A 2 2 0 0 1 49.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="90.9" y="26">
+            "38 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 22, Dispatch: 16min, Travel: 18min, At scene: 8min, Total: 42min" aria-selected="false" data-key="cat:22" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1504)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 22"
+          <g>
+            <path d="M 4 16 H 31.9 A 2 2 0 0 1 33.9 18 V 34 A 2 2 0 0 1 31.9 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 36.9 16 H 71.17 A 2 2 0 0 1 73.17 18 V 34 A 2 2 0 0 1 71.17 36 H 36.9 A 2 2 0 0 1 34.9 34 V 18 A 2 2 0 0 1 36.9 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 76.17 16 H 87.62 A 4 4 0 0 1 91.62 20 V 32 A 4 4 0 0 1 87.62 36 H 76.17 A 2 2 0 0 1 74.17 34 V 18 A 2 2 0 0 1 76.17 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="99.62" y="26">
+            "42 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 23, Dispatch: 10min, Travel: 23min, At scene: 11min, Total: 44min" aria-selected="false" data-key="cat:23" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1572)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 23"
+          <g>
+            <path d="M 4 16 H 18.82 A 2 2 0 0 1 20.82 18 V 34 A 2 2 0 0 1 18.82 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 23.82 16 H 68.99 A 2 2 0 0 1 70.99 18 V 34 A 2 2 0 0 1 68.99 36 H 23.82 A 2 2 0 0 1 21.82 34 V 18 A 2 2 0 0 1 23.82 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 73.99 16 H 91.99 A 4 4 0 0 1 95.99 20 V 32 A 4 4 0 0 1 91.99 36 H 73.99 A 2 2 0 0 1 71.99 34 V 18 A 2 2 0 0 1 73.99 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="103.99" y="26">
+            "44 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 24, Dispatch: 17min, Travel: 11min, At scene: 14min, Total: 42min" aria-selected="false" data-key="cat:24" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1640)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 24"
+          <g>
+            <path d="M 4 16 H 34.09 A 2 2 0 0 1 36.09 18 V 34 A 2 2 0 0 1 34.09 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 39.09 16 H 58.08 A 2 2 0 0 1 60.08 18 V 34 A 2 2 0 0 1 58.08 36 H 39.09 A 2 2 0 0 1 37.09 34 V 18 A 2 2 0 0 1 39.09 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 63.08 16 H 87.62 A 4 4 0 0 1 91.62 20 V 32 A 4 4 0 0 1 87.62 36 H 63.08 A 2 2 0 0 1 61.08 34 V 18 A 2 2 0 0 1 63.08 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="99.62" y="26">
+            "42 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 25, Dispatch: 11min, Travel: 16min, At scene: 17min, Total: 44min" aria-selected="false" data-key="cat:25" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1708)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 25"
+          <g>
+            <path d="M 4 16 H 21 A 2 2 0 0 1 23 18 V 34 A 2 2 0 0 1 21 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 26 16 H 55.9 A 2 2 0 0 1 57.9 18 V 34 A 2 2 0 0 1 55.9 36 H 26 A 2 2 0 0 1 24 34 V 18 A 2 2 0 0 1 26 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 60.9 16 H 91.99 A 4 4 0 0 1 95.99 20 V 32 A 4 4 0 0 1 91.99 36 H 60.9 A 2 2 0 0 1 58.9 34 V 18 A 2 2 0 0 1 60.9 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="103.99" y="26">
+            "44 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 26, Dispatch: 5min, Travel: 21min, At scene: 9min, Total: 35min" aria-selected="false" data-key="cat:26" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1776)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 26"
+          <g>
+            <path d="M 4 16 H 7.91 A 2 2 0 0 1 9.91 18 V 34 A 2 2 0 0 1 7.91 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 12.91 16 H 53.72 A 2 2 0 0 1 55.72 18 V 34 A 2 2 0 0 1 53.72 36 H 12.91 A 2 2 0 0 1 10.91 34 V 18 A 2 2 0 0 1 12.91 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 58.72 16 H 72.35 A 4 4 0 0 1 76.35 20 V 32 A 4 4 0 0 1 72.35 36 H 58.72 A 2 2 0 0 1 56.72 34 V 18 A 2 2 0 0 1 58.72 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="84.35" y="26">
+            "35 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 27, Dispatch: 12min, Travel: 26min, At scene: 12min, Total: 50min" aria-selected="false" data-key="cat:27" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1844)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 27"
+          <g>
+            <path d="M 4 16 H 23.18 A 2 2 0 0 1 25.18 18 V 34 A 2 2 0 0 1 23.18 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 28.18 16 H 79.9 A 2 2 0 0 1 81.9 18 V 34 A 2 2 0 0 1 79.9 36 H 28.18 A 2 2 0 0 1 26.18 34 V 18 A 2 2 0 0 1 28.18 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 84.9 16 H 105.08 A 4 4 0 0 1 109.08 20 V 32 A 4 4 0 0 1 105.08 36 H 84.9 A 2 2 0 0 1 82.9 34 V 18 A 2 2 0 0 1 84.9 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="117.08" y="26">
+            "50 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 28, Dispatch: 6min, Travel: 14min, At scene: 15min, Total: 35min" aria-selected="false" data-key="cat:28" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1912)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 28"
+          <g>
+            <path d="M 4 16 H 10.09 A 2 2 0 0 1 12.09 18 V 34 A 2 2 0 0 1 10.09 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 15.09 16 H 40.63 A 2 2 0 0 1 42.63 18 V 34 A 2 2 0 0 1 40.63 36 H 15.09 A 2 2 0 0 1 13.09 34 V 18 A 2 2 0 0 1 15.09 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 45.63 16 H 72.35 A 4 4 0 0 1 76.35 20 V 32 A 4 4 0 0 1 72.35 36 H 45.63 A 2 2 0 0 1 43.63 34 V 18 A 2 2 0 0 1 45.63 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="84.35" y="26">
+            "35 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 29, Dispatch: 13min, Travel: 19min, At scene: 18min, Total: 50min" aria-selected="false" data-key="cat:29" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 1980)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 29"
+          <g>
+            <path d="M 4 16 H 25.36 A 2 2 0 0 1 27.36 18 V 34 A 2 2 0 0 1 25.36 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 30.36 16 H 66.81 A 2 2 0 0 1 68.81 18 V 34 A 2 2 0 0 1 66.81 36 H 30.36 A 2 2 0 0 1 28.36 34 V 18 A 2 2 0 0 1 30.36 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 71.81 16 H 105.08 A 4 4 0 0 1 109.08 20 V 32 A 4 4 0 0 1 105.08 36 H 71.81 A 2 2 0 0 1 69.81 34 V 18 A 2 2 0 0 1 71.81 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="117.08" y="26">
+            "50 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 30, Dispatch: 7min, Travel: 24min, At scene: 10min, Total: 41min" aria-selected="false" data-key="cat:30" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2048)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 30"
+          <g>
+            <path d="M 4 16 H 12.27 A 2 2 0 0 1 14.27 18 V 34 A 2 2 0 0 1 12.27 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 17.27 16 H 64.63 A 2 2 0 0 1 66.63 18 V 34 A 2 2 0 0 1 64.63 36 H 17.27 A 2 2 0 0 1 15.27 34 V 18 A 2 2 0 0 1 17.27 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 69.63 16 H 85.44 A 4 4 0 0 1 89.44 20 V 32 A 4 4 0 0 1 85.44 36 H 69.63 A 2 2 0 0 1 67.63 34 V 18 A 2 2 0 0 1 69.63 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="97.44" y="26">
+            "41 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 31, Dispatch: 14min, Travel: 12min, At scene: 13min, Total: 39min" aria-selected="false" data-key="cat:31" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2116)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 31"
+          <g>
+            <path d="M 4 16 H 27.54 A 2 2 0 0 1 29.54 18 V 34 A 2 2 0 0 1 27.54 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 32.54 16 H 53.72 A 2 2 0 0 1 55.72 18 V 34 A 2 2 0 0 1 53.72 36 H 32.54 A 2 2 0 0 1 30.54 34 V 18 A 2 2 0 0 1 32.54 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 58.72 16 H 81.08 A 4 4 0 0 1 85.08 20 V 32 A 4 4 0 0 1 81.08 36 H 58.72 A 2 2 0 0 1 56.72 34 V 18 A 2 2 0 0 1 58.72 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="93.08" y="26">
+            "39 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 32, Dispatch: 8min, Travel: 17min, At scene: 16min, Total: 41min" aria-selected="false" data-key="cat:32" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2184)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 32"
+          <g>
+            <path d="M 4 16 H 14.45 A 2 2 0 0 1 16.45 18 V 34 A 2 2 0 0 1 14.45 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 19.45 16 H 51.54 A 2 2 0 0 1 53.54 18 V 34 A 2 2 0 0 1 51.54 36 H 19.45 A 2 2 0 0 1 17.45 34 V 18 A 2 2 0 0 1 19.45 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 56.54 16 H 85.44 A 4 4 0 0 1 89.44 20 V 32 A 4 4 0 0 1 85.44 36 H 56.54 A 2 2 0 0 1 54.54 34 V 18 A 2 2 0 0 1 56.54 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="97.44" y="26">
+            "41 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 33, Dispatch: 15min, Travel: 22min, At scene: 8min, Total: 45min" aria-selected="false" data-key="cat:33" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2252)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 33"
+          <g>
+            <path d="M 4 16 H 29.72 A 2 2 0 0 1 31.72 18 V 34 A 2 2 0 0 1 29.72 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 34.72 16 H 77.72 A 2 2 0 0 1 79.72 18 V 34 A 2 2 0 0 1 77.72 36 H 34.72 A 2 2 0 0 1 32.72 34 V 18 A 2 2 0 0 1 34.72 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 82.72 16 H 94.17 A 4 4 0 0 1 98.17 20 V 32 A 4 4 0 0 1 94.17 36 H 82.72 A 2 2 0 0 1 80.72 34 V 18 A 2 2 0 0 1 82.72 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="106.17" y="26">
+            "45 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 34, Dispatch: 9min, Travel: 10min, At scene: 11min, Total: 30min" aria-selected="false" data-key="cat:34" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2320)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 34"
+          <g>
+            <path d="M 4 16 H 16.63 A 2 2 0 0 1 18.63 18 V 34 A 2 2 0 0 1 16.63 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 21.63 16 H 38.45 A 2 2 0 0 1 40.45 18 V 34 A 2 2 0 0 1 38.45 36 H 21.63 A 2 2 0 0 1 19.63 34 V 18 A 2 2 0 0 1 21.63 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 43.45 16 H 61.45 A 4 4 0 0 1 65.45 20 V 32 A 4 4 0 0 1 61.45 36 H 43.45 A 2 2 0 0 1 41.45 34 V 18 A 2 2 0 0 1 43.45 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="73.45" y="26">
+            "30 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 35, Dispatch: 16min, Travel: 15min, At scene: 14min, Total: 45min" aria-selected="false" data-key="cat:35" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2388)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 35"
+          <g>
+            <path d="M 4 16 H 31.9 A 2 2 0 0 1 33.9 18 V 34 A 2 2 0 0 1 31.9 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 36.9 16 H 64.63 A 2 2 0 0 1 66.63 18 V 34 A 2 2 0 0 1 64.63 36 H 36.9 A 2 2 0 0 1 34.9 34 V 18 A 2 2 0 0 1 36.9 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 69.63 16 H 94.17 A 4 4 0 0 1 98.17 20 V 32 A 4 4 0 0 1 94.17 36 H 69.63 A 2 2 0 0 1 67.63 34 V 18 A 2 2 0 0 1 69.63 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="106.17" y="26">
+            "45 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 36, Dispatch: 10min, Travel: 20min, At scene: 17min, Total: 47min" aria-selected="false" data-key="cat:36" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2456)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 36"
+          <g>
+            <path d="M 4 16 H 18.82 A 2 2 0 0 1 20.82 18 V 34 A 2 2 0 0 1 18.82 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 23.82 16 H 62.45 A 2 2 0 0 1 64.45 18 V 34 A 2 2 0 0 1 62.45 36 H 23.82 A 2 2 0 0 1 21.82 34 V 18 A 2 2 0 0 1 23.82 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 67.45 16 H 98.53 A 4 4 0 0 1 102.53 20 V 32 A 4 4 0 0 1 98.53 36 H 67.45 A 2 2 0 0 1 65.45 34 V 18 A 2 2 0 0 1 67.45 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="110.53" y="26">
+            "47 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 37, Dispatch: 17min, Travel: 25min, At scene: 9min, Total: 51min" aria-selected="false" data-key="cat:37" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2524)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 37"
+          <g>
+            <path d="M 4 16 H 34.09 A 2 2 0 0 1 36.09 18 V 34 A 2 2 0 0 1 34.09 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 39.09 16 H 88.62 A 2 2 0 0 1 90.62 18 V 34 A 2 2 0 0 1 88.62 36 H 39.09 A 2 2 0 0 1 37.09 34 V 18 A 2 2 0 0 1 39.09 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 93.62 16 H 107.26 A 4 4 0 0 1 111.26 20 V 32 A 4 4 0 0 1 107.26 36 H 93.62 A 2 2 0 0 1 91.62 34 V 18 A 2 2 0 0 1 93.62 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="119.26" y="26">
+            "51 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 38, Dispatch: 11min, Travel: 13min, At scene: 12min, Total: 36min" aria-selected="false" data-key="cat:38" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2592)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 38"
+          <g>
+            <path d="M 4 16 H 21 A 2 2 0 0 1 23 18 V 34 A 2 2 0 0 1 21 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 26 16 H 49.36 A 2 2 0 0 1 51.36 18 V 34 A 2 2 0 0 1 49.36 36 H 26 A 2 2 0 0 1 24 34 V 18 A 2 2 0 0 1 26 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 54.36 16 H 74.54 A 4 4 0 0 1 78.54 20 V 32 A 4 4 0 0 1 74.54 36 H 54.36 A 2 2 0 0 1 52.36 34 V 18 A 2 2 0 0 1 54.36 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="86.54" y="26">
+            "36 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
+        <g aria-label="Category: Station 39, Dispatch: 5min, Travel: 18min, At scene: 15min, Total: 38min" aria-selected="false" data-key="cat:39" role="option" style="opacity: 1;" tabindex="0" transform="translate(12, 2660)">
+          <text dy="0.9em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 600; font-style: normal; text-decoration: none;" x="0" y="0">
+            "Station 39"
+          <g>
+            <path d="M 4 16 H 7.91 A 2 2 0 0 1 9.91 18 V 34 A 2 2 0 0 1 7.91 36 H 4 A 4 4 0 0 1 0 32 V 20 A 4 4 0 0 1 4 16 Z" fill="#00d9ff" opacity="0.75">
+            <path d="M 12.91 16 H 47.18 A 2 2 0 0 1 49.18 18 V 34 A 2 2 0 0 1 47.18 36 H 12.91 A 2 2 0 0 1 10.91 34 V 18 A 2 2 0 0 1 12.91 16 Z" fill="#b9a7ff" opacity="0.75">
+            <path d="M 52.18 16 H 78.9 A 4 4 0 0 1 82.9 20 V 32 A 4 4 0 0 1 78.9 36 H 52.18 A 2 2 0 0 1 50.18 34 V 18 A 2 2 0 0 1 52.18 16 Z" fill="#8aff2b" opacity="0.75">
+          <text dy="0.35em" fill="#130064" font-family="Segoe UI, sans-serif" font-size="12px" style="font-weight: 700; font-style: normal; text-decoration: none; font-feature-settings: "tnum";" x="90.9" y="26">
+            "38 min"
+          <rect class="time-breakdown-hit" fill="transparent" height="36" stroke="none" stroke-width="0" style="cursor: pointer;" width="166" x="0" y="0">
       <rect class="time-breakdown-border" fill="none" style="display: none;">
     <div class="codex-card-signature codex-card-signature-tl" style="position: absolute; pointer-events: none; background: none; border-width: 4px medium medium 4px; border-style: solid none none solid; border-color: rgb(3, 132, 163) currentcolor currentcolor rgb(3, 132, 163); border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 10px 0px 0px; top: 0px; left: 0px;">
     <div class="codex-card-signature codex-card-signature-br" style="position: absolute; pointer-events: none; background: none; border-width: medium 4px 4px medium; border-style: none solid solid none; border-color: currentcolor rgb(3, 132, 163) rgb(3, 132, 163) currentcolor; border-image: none; width: 52px; height: 52px; opacity: 1; filter: none; border-radius: 0px 0px 10px; right: 0px; bottom: 0px;">
