@@ -266,7 +266,9 @@ def g05(rig):
             # fix round 7 (review 7 F2): a Rows layout that folded rows by height also lays out the levels without
             # tracks (4) and without Share figures (5), each a full-limit draw plus one height step (+2 each), and
             # lays the winner out again when it was not the last drawn (+2): measured 9 per update, cap 3 -> 9
-            ('rows/500 distinct', rows_n(n), 'rows', 500, 9 * 500 + 120, 9, 'narrow'),
+            # tail round: the winner is drawn again once from its recorded layout (not fitted again from 500 rows) and
+            # a list already compact by its width skips the level-1 redraw: measured 7 per update, cap 9 -> 7
+            ('rows/500 distinct', rows_n(n), 'rows', 500, 9 * 500 + 120, 7, 'narrow'),
             ('rows/6 equal', rows_n(n, True), 'rows', 6, 200, 2, 'narrow'),
             ('split distinct', rows_n(n), 'split', 6, 200, 5, 'narrow'),
             ('twin equal', rows_n(n, True), 'twin', 6, 200, 6, 'narrow'),
@@ -275,7 +277,8 @@ def g05(rig):
             # per fit at most maxShed + 1 draws (+1 Rows height step), two fits (rows 2 x 6, twin 2 x 8)
             # fix round 7 (review 7 F2): + the level-5 candidate (4 draws: its own ladder and short notices) and the
             # original laid out again when it wins the tie (6): measured 22 per update, cap 12 -> 22
-            ('rows/500 below minimum', rows_n(n), 'rows', 500, 200, 22, (160, 70)),
+            # tail round (same two changes): measured 15 per update, cap 22 -> 15
+            ('rows/500 below minimum', rows_n(n), 'rows', 500, 200, 15, (160, 70)),
             ('twin below minimum', rows_n(n, True), 'twin', 6, 200, 16, (160, 70))):
         p = rig.mount(data, abc_objects(style, abcSettings={'rowLimit': limit}), vp=vp, before=COUNT_JS)
         healthy(p)
