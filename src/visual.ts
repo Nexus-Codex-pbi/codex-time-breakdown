@@ -1758,7 +1758,14 @@ export class Visual implements IVisual {
             const ladder = (): boolean => {
                 shed = floor;
                 let over = draw(applied, shed, limit);
-                while (over && shed < chromeShed) over = draw(applied, ++shed, limit);
+                while (over && shed < chromeShed) {
+                    shed++;
+                    // Rows level 1 only makes the list compact (renderClassRows reads no other part of it): a list
+                    // already compact by its width draws the same at level 1, so that draw is not repeated (tail
+                    // round: at 30,000 rows on a narrow card it was a second 500-row draw).
+                    if (style === "rows" && shed === 1 && body.querySelector(".tb-abc-rows-compact")) continue;
+                    over = draw(applied, shed, limit);
+                }
                 return over;
             };
             let over = ladder();
@@ -1836,18 +1843,28 @@ export class Visual implements IVisual {
             // wins: level 4 never stacks names, so at 240 px it truncated names that this layout gives their own line).
             if (alternative && style === "rows" && shed < ABC_ROWS_FIGURELESS && limit < Math.min(settings.rowLimit, model.rows.length)) {
                 const all = Math.min(settings.rowLimit, model.rows.length);
-                let best = { kept: readings(), cut: this.abcCutTexts(body), over, floor, notices: layer.querySelector(".tb-abc-notices-short") ? "short" : "full" };
-                let drawn = best, result = { over, shed, limit };
+                // Each layout's settled draw is recorded (level, row limit, caption, notices, the scrollbar width it
+                // was laid out beside) so the winner is drawn again ONCE from that record, not fitted again from the
+                // full row limit (tail round: at 30,000 rows the winner's re-fit was a second 500-row draw).
+                const settled = (r: { over: boolean; shed: number; limit: number }) => ({
+                    kept: readings(), cut: this.abcCutTexts(body), over: r.over, shed: r.shed, limit: r.limit, bar: drawnBar,
+                    caption: caption.style.display, notices: layer.querySelector(".tb-abc-notices-short") ? "short" : "full",
+                });
+                let best = settled({ over, shed, limit });
+                let drawn = best;
                 for (const level of [ABC_ROWS_BARE, ABC_ROWS_FIGURELESS]) {
                     if (level <= shed) continue;
-                    const r = fit(applied, "full", level, false);
-                    const candidate = { kept: readings(), cut: this.abcCutTexts(body), over: r.over, floor: level, notices: "full" };
+                    const candidate = settled(fit(applied, "full", level, false));
                     drawn = candidate;
-                    if (candidate.kept > best.kept && candidate.cut <= best.cut && (!r.over || best.over)) { best = candidate; result = r; }
-                    if (r.limit >= all) break;
+                    if (candidate.kept > best.kept && candidate.cut <= best.cut && (!candidate.over || best.over)) best = candidate;
+                    if (candidate.limit >= all) break;
                 }
-                if (drawn === best && best.floor !== floor) return result;
-                return fit(applied, best.notices, best.floor, false);
+                if (drawn !== best) {
+                    this.compactAbcNotices(best.notices === "short");
+                    caption.style.display = best.caption;
+                    draw(applied, best.shed, best.limit, best.bar);
+                }
+                return { over: best.over, shed: best.shed, limit: best.limit };
             }
             return { over, shed, limit };
         };
