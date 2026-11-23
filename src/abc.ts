@@ -7,6 +7,8 @@
 // `index` carried on every row (the ORIGINAL category index, never a display
 // position: a sort desyncs the display index from the category array).
 
+import { categoryText } from "./numberText";
+
 /** 1180.2.4: blank, boolean and non-finite readings are not values (the same rule as
  *  dataParser.ts asNumberOrNull); a numeric string ("12") reads as its number. */
 export function safeNumber(v: unknown): number | null {
@@ -94,6 +96,8 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
     if (categories.length > 1) return { status: "multiCategory" };
     const withRole = (role: string) => values.filter(c => !!c.source?.roles?.[role]);
     const labels = categories[0].values;
+    // class sweep (registered): a numeric caption prints in its model format, else General (was String())
+    const labelFormat = categories[0].source?.format;
     const rows: AbcInputRow[] = [];
     let excluded = 0;
     let overflow = 0;
@@ -104,7 +108,7 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
         for (let i = 0; i < labels.length; i++) {
             const value = safeNumber(readings[i]);
             if (value === null) { excluded++; continue; }
-            rows.push({ index: i, label: labels[i] == null ? "" : String(labels[i]), value });
+            rows.push({ index: i, label: categoryText(labels[i], labelFormat), value });
         }
         return { status: "ok", rows, excluded, overflow, received: labels.length, format: totals[0].source.format,
             inputs: [{ role: "totalValue", name: totals[0].source.displayName ?? "" }], negative: 0, negativeRoles: [],
@@ -136,7 +140,7 @@ export function bindAbc(categorical: AbcCategoricalLike | undefined): AbcBinding
         for (const r of finite) sum.add(r);
         const value = sum.value;
         if (!Number.isFinite(value)) { excluded++; overflow++; continue; }
-        rows.push({ index: i, label: labels[i] == null ? "" : String(labels[i]), value });
+        rows.push({ index: i, label: categoryText(labels[i], labelFormat), value });
     }
     // Ruling 2026-11-17 s3: one segment keeps its model format; several keep the format they all
     // share, else neutral numbers (a first segment's currency or percent must not label a sum).

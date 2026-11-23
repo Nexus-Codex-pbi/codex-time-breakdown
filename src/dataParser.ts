@@ -1,5 +1,6 @@
 import powerbi from "powerbi-visuals-api";
 import DataView = powerbi.DataView;
+import { categoryText } from "./numberText";
 
 export interface SegmentData {
     value: number;
@@ -64,6 +65,8 @@ export function parseDataView(dv: DataView): TimeBreakdownData | null {
     if (!dv?.categorical?.categories?.[0]?.values?.length) return null;
 
     const cats = dv.categorical.categories[0].values;
+    // class sweep (registered): a numeric category prints in its model format, else General (was String())
+    const catFormat = dv.categorical.categories[0].source?.format;
     const vals = dv.categorical.values || [];
 
     // Map role names to value column indices
@@ -149,7 +152,7 @@ export function parseDataView(dv: DataView): TimeBreakdownData | null {
         if (scaleExtent > maxTotal) maxTotal = scaleExtent;
 
         rows.push({
-            category: String(cats[r] ?? ""),
+            category: categoryText(cats[r], catFormat),
             categoryIndex: r,
             segments,
             readings,

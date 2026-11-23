@@ -33,6 +33,10 @@ const TB_HARNESS_SENTINEL = "TB_HARNESS_SENTINEL_9c1d";
         for (const [key, queryName] of catKeys) {
             if (!rows.some(r => has(r, key))) continue;
             const source = { displayName: key === 'category' ? 'Scenario' : 'Scenario 2', queryName, roles: { category: true }, type: { text: true } };
+            // class sweep (2026-11-23): options.categoryNumeric types the category column numeric, options.categoryFormat
+            // gives it a model format string (absent: text, no format, as before)
+            if (options.categoryNumeric) source.type = { numeric: true };
+            if (options.categoryFormat !== undefined) source.format = options.categoryFormat;
             columns.push(source);
             categories.push({ source, values: rows.map(r => decode(r[key])), identity: rows.map((r, i) => ({ index: i })), objects: options.categoryObjects });
         }

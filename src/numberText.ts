@@ -39,6 +39,14 @@ export function percentUnitsText(n: number): string {
     return formatModelNumber(n, "0\"%\"", hostLocale);
 }
 
+/** A category caption (class sweep 2026-11-23, registered): a numeric category prints through its column's model format,
+ *  or with none through the shared formatter's General rule (1234.56789 -> "1234.568", "1234,568" under de-DE), in the
+ *  host locale; text and every other value print as before (String). Identity never reads this text. */
+export function categoryText(raw: unknown, format?: string | null): string {
+    if (typeof raw === "number") return formatModelNumber(raw, format || undefined, hostLocale);
+    return raw == null ? "" : String(raw);
+}
+
 /** A count of items, rows or segments: grouped, as a count reads ("1,234 rows"). */
 export function countText(n: number): string {
     return formatModelNumber(n, "#,0", hostLocale);
