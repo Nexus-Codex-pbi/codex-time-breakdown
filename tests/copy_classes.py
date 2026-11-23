@@ -12,6 +12,16 @@ from _shared (9109c824). Used by format_check.py (Part A), shipped_check.sh and 
                       Codex mode (the legacy "codex-dark": Dark with a #f4f1ea Background): the author's colour is painted
                       verbatim and the default inks adapt to it; the DOM is the same line for line except colour values
 
+  COLOR_MIX           (sweep 2, 2026-11-23) the Chrome serialisation of color-mix(): the source writes
+                      "color-mix(in srgb, C N%, transparent)", the Chrome that recorded tests/baselines kept that text,
+                      the current Chrome writes the complement ("transparent 45%"). Same CSS, same paint (a DOM-only
+                      difference, not a defect). Only that trailing percentage is masked, on both sides, before the
+                      other classes are judged; a case equal after the mask is COLOR_MIX alone.
+
+The AUTHOR_COLOUR fixture's TEXT inks follow the owner ruling of 2026-11-23 (sweep 2): under a forced mode an author
+text ink is kept while it reads at 4.5:1 on the surface, else the mode ink (shared forcedInk); the class still only
+admits colour values.
+
 A case differs "by named classes only" when every head-only text pairs with a reference-only text under one of these
 rules (or both), and nothing is left over on either side.
 """
@@ -107,8 +117,21 @@ def author_colour_only(case, ref_dom, head_dom):
     return len(ra) == len(hb) and all(COLOUR.sub('C', x) == COLOUR.sub('C', y) for x, y in zip(ra, hb))
 
 
+COLOR_MIX_TAIL = re.compile(r'(color-mix\(in srgb, (?:rgb\([^)]*\)|#[0-9a-fA-F]{3,8}) \d+%, transparent) \d+%\)')
+
+
+def strip_color_mix(dom):
+    """COLOR_MIX: drop the trailing 'transparent N%' percentage the current Chrome writes inside color-mix()"""
+    return COLOR_MIX_TAIL.sub(r'\1)', dom)
+
+
 def legacy_classes(case, ref_dom, head_dom):
-    """the named classes for a legacy case (text classes, or AUTHOR_COLOUR), else None"""
-    if author_colour_only(case, ref_dom, head_dom):
-        return ['AUTHOR_COLOUR']
-    return copy_classes(ref_dom, head_dom)
+    """the named classes for a legacy case (COLOR_MIX, then text classes or AUTHOR_COLOUR), else None"""
+    ref2, head2 = strip_color_mix(ref_dom), strip_color_mix(head_dom)
+    mix = ['COLOR_MIX'] if (ref2 != ref_dom or head2 != head_dom) and ref_dom != head_dom else []
+    if mix and ref2 == head2:
+        return mix
+    if author_colour_only(case, ref2, head2):
+        return sorted(['AUTHOR_COLOUR'] + mix)
+    inner = copy_classes(ref2, head2)
+    return sorted(inner + mix) if inner else None
