@@ -26,4 +26,6 @@ mutate row-shift-replaces $V '                    this.selectionManager.select(i
 mutate mark-shift-replaces $V $'            // Fix round 8 (T4): Ctrl, Cmd or Shift adds to the selection, as in Power BI\'s own visuals\n            select(e.ctrlKey || e.metaKey || e.shiftKey);' $'            select(e.ctrlKey || e.metaKey);' N04
 # T5: the title-rung cut guard is gone (fix round 7 F2: a yielded title that cuts more names must not win)
 mutate title-rung-cut-guard $V '            if (without <= withTitle || !yielded || this.abcCutTexts(yielded) > cutWith) this.renderAbc(options, dv, theme, hc, "keep");' '            if (without <= withTitle || !yielded) this.renderAbc(options, dv, theme, hc, "keep");' N05
+# desk4 (VW/AT Desktop restore class): a selected id matched by its getKey() text again (a bookmark restore dims everything)
+mutate restore-by-key $V '                on = !!id && selected.some(s => id.equals(s));' '                on = !!id && selected.some(s => id.getKey() === s.getKey());' N07
 mutate_finish

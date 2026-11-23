@@ -296,3 +296,11 @@ format_check Part A's 108 such cases (18 per format) carry recorded head DOM/PNG
 the "N more" / "N items" line: `tests/baselines/fold_rerecorded.json` names them. control.sh compares them as any
 baseline; padding P01 compares them (absent and explicit default) with the re-recorded files instead of the
 pre-padding head; P05 counts a row left out and counted in "N more" as reported, not lost.
+
+## desk4: bookmark restore (the VW/AT Desktop class)
+
+Desktop restores a bookmark's selection as ids rebuilt from the saved selectors: equal to the rows' ids, with another
+`getKey()` text. `tests/host.js` now plays that (`receipts.hostRestore(indices)`; identity equality compares `canon`,
+not the key text) and keeps the restored ids for `getSelectionIds()`. `fix8_tests.py --only N07` judges Time breakdown
+rows and ABC marks after the callback and after an update with no click; `restore-by-key` in `tests/fix8_mutations.sh`
+matches by key text again and N07 must fail.

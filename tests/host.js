@@ -62,11 +62,14 @@ const TB_HARNESS_SENTINEL = "TB_HARNESS_SENTINEL_9c1d";
     function makeHost(config, receipts) {
         const constant = !!config.constantIdentity;
         const keyOf = index => constant ? 'row0' : `cat:${index}`;
+        // `canon` is the identity; getKey() is only its serialised text. Equality compares identities, so a restored id
+        // (receipts.hostRestore, below) whose getKey() text differs still equals the row's own id, as in Desktop (desk4).
+        const canonOf = o => o.canon !== undefined ? o.canon : o.getKey();
         const makeIdentity = (index, measure) => ({
-            index,
+            index, canon: measure ? `measure:${measure}` : keyOf(index),
             getKey: () => { receipts.keyCalls++; return measure ? `measure:${measure}` : keyOf(index); },
-            equals: o => !!o && o.getKey() === (measure ? `measure:${measure}` : keyOf(index)),
-            includes: o => !!o && o.getKey() === (measure ? `measure:${measure}` : keyOf(index)),
+            equals: o => !!o && canonOf(o) === (measure ? `measure:${measure}` : keyOf(index)),
+            includes: o => !!o && canonOf(o) === (measure ? `measure:${measure}` : keyOf(index)),
             hasIdentity: () => true,
             getSelector: () => ({ data: [{ index }] }),
             getSelectorsByColumn: () => ({}),
@@ -89,6 +92,7 @@ const TB_HARNESS_SENTINEL = "TB_HARNESS_SENTINEL_9c1d";
         // The mock keeps the selection the visual asked for, so getSelectionIds() and the
         // visual's own applySelection() see the same state a host would report.
         let current = [];
+        let onSelect = null;
         const selection = {
             select: (id, multi) => {
                 receipts.selectCalls.push({ keys: keysOf(id), isArray: Array.isArray(id), multi: !!multi });
@@ -104,7 +108,16 @@ const TB_HARNESS_SENTINEL = "TB_HARNESS_SENTINEL_9c1d";
             clear: () => { receipts.clearCalls++; current = []; return Promise.resolve([]); },
             getSelectionIds: () => current.slice(),
             showContextMenu: (id, position) => { receipts.contextMenus.push({ keys: id && id.getKey ? [id.getKey()] : [], empty: !(id && id.getKey), position: position || null }); return Promise.resolve(); },
-            registerOnSelectCallback: () => {}, hasSelection: () => current.length > 0,
+            registerOnSelectCallback: cb => { onSelect = cb; }, hasSelection: () => current.length > 0,
+        };
+        // desk4 (the VW/AT Desktop restore class): a bookmark restore hands back ids REBUILT from the saved selectors,
+        // equal to the rows' ids with a different getKey() text. They go to the registered callback and stay for
+        // getSelectionIds() on the next update.
+        receipts.hostRestore = indices => {
+            current = indices.map(index => ({ index, canon: keyOf(index), getKey: () => `restored|${keyOf(index)}`,
+                equals: o => !!o && canonOf(o) === keyOf(index), includes: o => !!o && canonOf(o) === keyOf(index),
+                hasIdentity: () => true, getSelector: () => ({ data: [{ index }] }), getSelectorsByColumn: () => ({}) }));
+            if (onSelect) onSelect(current.slice());
         };
         const hc = !!config.highContrast;
         const page = config.pageBackground || '#ffffff';

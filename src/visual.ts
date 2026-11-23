@@ -169,6 +169,10 @@ export class Visual implements IVisual {
     private abcDescription: HTMLElement | null = null;
     /** Member selection keys of every ABC mark this render (selection state, no DOM attribute). */
     private abcMarkKeys: Map<HTMLElement, string[]> = new Map();
+    /** The selection id behind every key a row (data-key) or ABC mark member carries, so a selection is matched by
+     *  identity (ISelectionId.equals), never by getKey() text (desk4, certified bug class: a bookmark restore hands
+     *  back ids rebuilt from saved selectors, equal to the marks' ids with another getKey() text). */
+    private idByKey: Map<string, ISelectionId> = new Map();
     // The notices of this render: full and short text (fix round 4, item 1: compactAbcNotices).
     private abcNoticeTexts: Array<{ line: HTMLElement; full: string; short: string }> = [];
     // The explanatory state's short form of this render (fix round 5, item 1: fitAbcState).
@@ -363,6 +367,7 @@ export class Visual implements IVisual {
             const categories = dv.categorical?.categories?.[0];
             this.categoricalCategories = categories;
             this.rowSelectionIds = [];
+            this.idByKey.clear();
             if (categories) {
                 for (let i = 0; i < categories.values.length; i++) {
                     this.rowSelectionIds.push(
@@ -498,7 +503,22 @@ export class Visual implements IVisual {
 
     private applySelection(ids = this.selectionManager.getSelectionIds()): void {
         if (this.destroyed) return;
-        const keys = new Set(ids.map(id => (id as ISelectionId).getKey()));
+        // desk4 (certified bug class, owner Desktop report on VW/AT 2026-11-23): a bookmark restore hands back ids
+        // rebuilt from the saved selectors, EQUAL to the marks' own ids but with another getKey() text, so matching by
+        // key dimmed everything. A key is held when one selected id equals the id behind it (Power BI's comparison).
+        const selected = ((ids || []) as ISelectionId[]).filter(Boolean);
+        const memo = new Map<string, boolean>();
+        const held = (key: string | null): boolean => {
+            if (!key) return false;
+            let on = memo.get(key);
+            if (on === undefined) {
+                const id = this.idByKey.get(key);
+                on = !!id && selected.some(s => id.equals(s));
+                memo.set(key, on);
+            }
+            return on;
+        };
+        const keys = { size: selected.length, has: held };
         const hc = this.isHighContrast;
         const selectedInk = (this.host.colorPalette as any).foregroundSelected?.value ?? this.highContrastForeground;
         this.container?.selectAll<SVGGElement, unknown>("g[data-key]").each(function() {
@@ -523,6 +543,7 @@ export class Visual implements IVisual {
         const w = Math.max(0, options.viewport.width), h = Math.max(0, options.viewport.height);
         this.container.selectAll("*").on(".timeBreakdown", null).remove();
         this.rowSelectionIds = [];
+        this.idByKey.clear();
         this.categoricalCategories = undefined;
         this.categoryColorHelper = this.totalColorHelper = null;
         this.segmentColorHelpers = [];
@@ -797,8 +818,10 @@ export class Visual implements IVisual {
         const rowEls: Array<d3.Selection<SVGGElement, unknown, null, undefined>> = [];
         data.rows.forEach((row: TimeBreakdownRow, rowIndex: number) => {
             const identity = this.rowSelectionIds[row.categoryIndex];
+            const rowKey = identity?.getKey() ?? "";
+            if (identity) this.idByKey.set(rowKey, identity);
             const rowG = this.container.append("g")
-                .attr("data-key", identity?.getKey() ?? "")
+                .attr("data-key", rowKey)
                 .attr("role", "option").attr("tabindex", this.host.allowInteractions === false ? -1 : 0)
                 .attr("transform", `translate(${margin.left}, ${yOffset})`);
             rowTops.push(yOffset);
@@ -1488,6 +1511,7 @@ export class Visual implements IVisual {
         this.clearAbc();
         this.container.selectAll("*").on(".timeBreakdown", null).remove();
         this.rowSelectionIds = [];
+        this.idByKey.clear();
         this.categoricalCategories = undefined;
         this.categoryColorHelper = this.totalColorHelper = null;
         this.segmentColorHelpers = [];
@@ -1631,6 +1655,7 @@ export class Visual implements IVisual {
                 const id = idOf(index) as ISelectionId & { getKey?: () => string };
                 key = typeof id.getKey === "function" ? String(id.getKey()) : "";
                 keys.set(index, key);
+                if (key) this.idByKey.set(key, id);
             }
             return key;
         };
@@ -2364,6 +2389,7 @@ export class Visual implements IVisual {
         this.scrollContainer?.remove();
         this.lastTotalByCategory.clear();
         this.rowSelectionIds = [];
+        this.idByKey.clear();
         this.categoricalCategories = undefined;
         this.categoryColorHelper = this.totalColorHelper = null;
         this.segmentColorHelpers = [];

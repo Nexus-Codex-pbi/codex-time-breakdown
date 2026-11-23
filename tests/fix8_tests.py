@@ -10,6 +10,9 @@
           forced Light flips explicit #f4f4f4 and orange (2.x:1 on Light) and keeps #9b2226; the segment (data) colours stay as set in every mode
   N04 T4  Shift-click adds to the selection like Ctrl-click (Time breakdown rows, ABC marks)
   N05 T5  the title keeps its place when yielding it gains rows only by cutting names (title-rung cut guard)
+  N07     (desk4, the VW/AT Desktop restore class) a bookmark restore: the host hands back ids rebuilt from saved
+          selectors, equal to the rows' ids with another getKey() text; exactly the restored rows (and ABC marks) stay
+          at full strength, from the callback and again after an update with no click
 
   python3 tests/fix8_tests.py [--only N02] [--json OUT]
 """
@@ -281,6 +284,42 @@ def n05(rig):
         check(got['shown'] and not got['yielded'], f'title {fs}px: the title yielded ({got}) although the rows it gains cut names')
         check(text['truncatedNames'] == 0, f'title {fs}px: {text["truncatedNames"]} names cut')
         seen.append(f'title {fs}px shown, names cut {text["truncatedNames"]}')
+    return '; '.join(seen)
+
+
+# ─── N07: bookmark restore (desk4) ───────
+
+ROW_STATE_JS = r"""() => Array.from(document.querySelectorAll('g[data-key]')).map(g =>
+  [g.getAttribute('data-key'), g.style.opacity || '', g.getAttribute('aria-selected')])"""
+MARK_STATE_JS = r"""() => Array.from(document.querySelectorAll('.tb-abc-mark')).map(m =>
+  [m.dataset.abcName, m.style.opacity || '', m.getAttribute('aria-pressed')])"""
+
+
+@case('N07', 'a bookmark restore (ids rebuilt from saved selectors: equal identity, another getKey() text) dims exactly the rows and ABC marks it does not hold, from the callback and after an update with no click')
+def n07(rig):
+    seen = []
+    p = rig.mount(TB_LARGE, {}, vp='wide')
+    healthy(p)
+    rig.page.evaluate('() => TBH.instances.host.receipts.hostRestore([1])')
+    for when in ('after the restore callback', 'after an update with no click'):
+        state = rig.page.evaluate(ROW_STATE_JS)
+        want = [[k, '1' if k == 'cat:1' else '0.35', 'true' if k == 'cat:1' else 'false'] for k, _, _ in state]
+        check(len(state) == 3 and state == want, f'Time breakdown {when}: rows {state}, want {want}')
+        seen.append(f'TB {when}: {[s[1] for s in state]}')
+        rig.page.evaluate('() => TBH.updateVisual("host", {})')
+        rig.page.evaluate('() => TBH.settle()')
+    p = rig.mount(pareto_rows(12), abc_objects('rows'), vp=(600, 400))
+    healthy(p)
+    rig.page.evaluate('() => TBH.instances.host.receipts.hostRestore([0])')
+    for when in ('after the restore callback', 'after an update with no click'):
+        marks = rig.page.evaluate(MARK_STATE_JS)
+        on = [m for m in marks if m[2] == 'true']
+        off = [m for m in marks if m[2] != 'true']
+        check(len({m[0] for m in on}) == 1 and all(m[1] == '' for m in on) and off and all(m[1] == '0.35' for m in off),
+              f'ABC {when}: held {on}, others {off[:3]} (want the one restored item held at full strength, every other mark at 0.35)')
+        seen.append(f'ABC {when}: held {sorted({m[0] for m in on})}, dimmed {sum(1 for m in off if m[1] == "0.35")}/{len(off)}')
+        rig.page.evaluate('() => TBH.updateVisual("host", {})')
+        rig.page.evaluate('() => TBH.settle()')
     return '; '.join(seen)
 
 
