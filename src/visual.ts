@@ -772,6 +772,13 @@ export class Visual implements IVisual {
         const catFlatColor = forcedInk(s.categoryColor.value.value, this.adaptiveInk(), this.codex,
             s.categoryColor.value.value === "#130064");
 
+        const resolveSegmentColor = (roleIndex: number, categoryIndex: number): string => {
+            const fallback = (segmentConfigs[roleIndex] || segmentConfigs[0]).color;
+            if (this.isHighContrast || roleIndex === deadTimeIndex) return fallback;
+            const objects = this.categoricalCategories?.objects?.[categoryIndex];
+            return this.segmentColorHelpers[roleIndex]?.getColorForMeasure(objects, `segment${roleIndex + 1}Color`) ?? fallback;
+        };
+
         let yOffset = margin.top;
 
         // ─── Legend (board v2: TOP of the card, above the rows) ─────────
@@ -781,17 +788,29 @@ export class Visual implements IVisual {
         // entirely (invisible). Rendering it up here reserves its height so
         // the rows flow beneath it, matching the design board's placement.
         if (showLegendResolved) {
-            const usedSegments = new Set<number>();
-            data.rows.forEach(row => row.segments.forEach(seg => usedSegments.add(seg.roleIndex)));
+            const colorsByRole = new Map<number, Set<string>>();
+            for (const row of data.rows) {
+                for (const seg of row.segments) {
+                    let colors = colorsByRole.get(seg.roleIndex);
+                    if (!colors) {
+                        colors = new Set<string>();
+                        colorsByRole.set(seg.roleIndex, colors);
+                    }
+                    colors.add(resolveSegmentColor(seg.roleIndex, row.categoryIndex));
+                }
+            }
 
             const legendG = this.container.append("g");
 
             let lx = 0;
             let ly = 0;
             let legendW = 0;
-            usedSegments.forEach((idx) => {
+            colorsByRole.forEach((colors, idx) => {
                 const cfg = segmentConfigs[idx];
                 if (!cfg) return;
+                // All rendered bars share this colour for a global wildcard swatch.
+                // Mixed conditional fills retain the series' configured legend colour.
+                const swatch = colors.size === 1 ? colors.values().next().value ?? cfg.color : cfg.color;
                 const itemWidth = Math.min(rowWidth, 14 + measure(cfg.label, 10, "Segoe UI, sans-serif", "400"));
                 if (lx > 0 && lx + itemWidth > rowWidth) {
                     lx = 0;
@@ -801,7 +820,7 @@ export class Visual implements IVisual {
                 legendG.append("rect")
                     .attr("x", lx).attr("y", ly)
                     .attr("width", 10).attr("height", 10).attr("rx", 2)
-                    .attr("fill", cfg.color).attr("opacity", opacity);
+                    .attr("fill", swatch).attr("opacity", opacity);
 
                 const label = legendG.append("text")
                     .attr("x", lx + 14).attr("y", ly + 5).attr("dy", "0.35em")
@@ -921,9 +940,7 @@ export class Visual implements IVisual {
                 const baseConfig = segmentConfigs[seg.roleIndex] || segmentConfigs[0];
                 const cfg = {
                     ...baseConfig,
-                    color: this.isHighContrast ? this.highContrastForeground
-                        : deadTimeIndex === seg.roleIndex ? deadTimeGrey
-                        : this.segmentColorHelpers[seg.roleIndex]?.getColorForMeasure(instanceObjects, `segment${seg.roleIndex + 1}Color`) ?? baseConfig.color,
+                    color: resolveSegmentColor(seg.roleIndex, row.categoryIndex),
                 };
                 const isFirst = segIdx === 0;
                 const isLast = segIdx === row.segments.length - 1;
