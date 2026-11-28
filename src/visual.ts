@@ -139,6 +139,10 @@ export class Visual implements IVisual {
     // Conditional formatting (fx) state — Category label colour (TEXT-02).
     private categoryColorHelper: ColorHelper | null = null;
     private segmentColorHelpers: ColorHelper[] = [];
+    // Desktop 2026-11-28 wildcard constant: pane metadata objects of the
+    // current dataView, and the per-dataView cache of wildcardConstantInk.
+    private metadataObjects: powerbi.DataViewObjects | undefined;
+    private wildcardInkCache: { src: unknown; inks: Map<string, string> } = { src: null, inks: new Map() };
 
     // v3 card signature — one accent-tinted corner-bracket pair for the
     // whole card (a multi-row list visual, like Progress Bar Card/Now vs
@@ -366,6 +370,7 @@ export class Visual implements IVisual {
             // Build selection IDs per row
             const categories = dv.categorical?.categories?.[0];
             this.categoricalCategories = categories;
+            this.metadataObjects = dv.metadata?.objects;
             this.rowSelectionIds = [];
             this.idByKey.clear();
             if (categories) {
@@ -870,13 +875,21 @@ export class Visual implements IVisual {
             // ink while it still reads on the Codex surface) — but a per-row fx
             // RULE result is data, not a pane ink ("the author's fx colours stay
             // the author's"), and a resolved colour that differs from the static
-            // swatch can only have come from a rule or a per-instance override,
-            // so it is exempt from the forced-mode override entirely.
+            // swatch is exempt from the forced-mode override entirely. That
+            // difference does NOT prove a rule: Power BI Desktop saves a
+            // CONSTANT swatch on this wildcard-selector slice only as
+            // per-instance objects (metadata.objects empty, every row the same
+            // colour), so a forced mode first asks wildcardConstantInk whether
+            // the "rule" is really the author's constant (Desktop 2026-11-28).
             // #819 pass 2: that test is now the ONE suite-wide `isFxResolved`
             // (shared), not a local `!==` — which also makes it hex-case
             // insensitive, so a rule echoing the pane swatch in upper case is
             // correctly read as a pane ink rather than as data.
-            const totalIsFx = isFxResolved(resolvedTotalColor, totalColorDefault);
+            // Desktop 2026-11-28 wildcard constant: one colour on every row with
+            // nothing saved in metadata.objects is the author's constant swatch,
+            // so it takes the same forcedInk guard as a metadata-saved swatch.
+            const totalIsWildcardConstant = !!this.wildcardConstantInk("totalColor", data.rows);
+            const totalIsFx = !totalIsWildcardConstant && isFxResolved(resolvedTotalColor, totalColorDefault);
             if (!this.inkOverride || !totalIsFx) {
                 resolvedTotalColor = forcedInk(resolvedTotalColor, this.adaptiveInk(), this.codex,
                     resolvedTotalColor === "#130064");
@@ -889,7 +902,9 @@ export class Visual implements IVisual {
             // #819 rule 3: same split as the total ink above — forced mode
             // guards the card-level swatch, an fx-rule result stays the author's.
             // #819 pass 2: same shared `isFxResolved` test as the total ink.
-            const categoryIsFx = isFxResolved(resolvedCategoryColor, s.categoryColor.value.value);
+            // Desktop 2026-11-28 wildcard constant: same test as the total ink.
+            const categoryIsWildcardConstant = !!this.wildcardConstantInk("categoryColor", data.rows);
+            const categoryIsFx = !categoryIsWildcardConstant && isFxResolved(resolvedCategoryColor, s.categoryColor.value.value);
             if (!this.inkOverride || !categoryIsFx) {
                 resolvedCategoryColor = forcedInk(resolvedCategoryColor, this.adaptiveInk(), this.codex,
                     resolvedCategoryColor === "#130064");
@@ -1368,6 +1383,33 @@ export class Visual implements IVisual {
     private contrastText(bgHex: string): string {
         if (this.isHighContrast) return this.highContrastBackground;
         return contrastInk(bgHex, "#000000", "#ffffff");
+    }
+
+    /** Desktop 2026-11-28 wildcard constant (Lyra, Desktop QA): Power BI Desktop saves a CONSTANT text-colour swatch
+     *  for a wildcard-selector slice only as per-instance objects, so metadata.objects carries nothing and every
+     *  category row arrives with the same colour, which the fx path painted verbatim (#F5F5F5 rows on forced Light at
+     *  1.09:1). Under a forced mode, a colour identical (case-insensitive) on every row, with the property absent from
+     *  metadata.objects, is the author's constant: the caller routes it through forcedInk like a saved swatch.
+     *  "" when the mode is Automatic, the pane property is saved, any row lacks it, or the rows differ (a real rule,
+     *  painted verbatim). Cached per dataView (keyed on the category column). */
+    private wildcardConstantInk(propertyName: "totalColor" | "categoryColor", rows: TimeBreakdownRow[]): string {
+        if (!this.inkOverride || rows.length === 0) return "";
+        if (this.wildcardInkCache.src !== this.categoricalCategories) {
+            this.wildcardInkCache = { src: this.categoricalCategories, inks: new Map() };
+        }
+        const hit = this.wildcardInkCache.inks.get(propertyName);
+        if (hit !== undefined) return hit;
+        let common = "";
+        const saved = (this.metadataObjects as any)?.timeBreakdownStyle?.[propertyName] != null;
+        if (!saved) {
+            for (const row of rows) {
+                const c = (this.categoricalCategories?.objects?.[row.categoryIndex]?.timeBreakdownStyle?.[propertyName] as powerbi.Fill | undefined)?.solid?.color;
+                if (typeof c !== "string" || !c || (common && c.toLowerCase() !== common.toLowerCase())) { common = ""; break; }
+                common = c;
+            }
+        }
+        this.wildcardInkCache.inks.set(propertyName, common);
+        return common;
     }
 
     private adaptiveInk(darkInk = "#130064"): string {
