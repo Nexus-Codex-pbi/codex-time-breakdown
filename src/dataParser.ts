@@ -1,6 +1,7 @@
 import powerbi from "powerbi-visuals-api";
 import DataView = powerbi.DataView;
 import { categoryText } from "./numberText";
+import { limitRows } from "./rowLimit";
 
 export interface SegmentData {
     value: number;
@@ -42,6 +43,8 @@ export interface TimeBreakdownData {
     /** Model format string for total values (the Total measure's own, falling
      *  back to the first bound segment measure's). NEXUS cycle-13 §4. */
     totalFormat: string | null;
+    /** 1180.2.4 Many Rows: rows received before the draw limit (rows.length when not limited). */
+    receivedRows: number;
 }
 
 /**
@@ -92,6 +95,7 @@ export function parseDataView(dv: DataView): TimeBreakdownData | null {
 
     const rows: TimeBreakdownRow[] = [];
     let maxTotal = 0;
+    const extents: number[] = [];   // 1180.2.4: each row's scale extent, kept for the draw limit
 
     for (let r = 0; r < cats.length; r++) {
         const segments: SegmentData[] = [];
@@ -150,6 +154,7 @@ export function parseDataView(dv: DataView): TimeBreakdownData | null {
         // stretch the axis exactly as it did before.
         const scaleExtent = Math.max(sawInvalidReading ? 0 : segmentSum, total ?? 0);
         if (scaleExtent > maxTotal) maxTotal = scaleExtent;
+        extents.push(scaleExtent);
 
         rows.push({
             category: categoryText(cats[r], catFormat),
@@ -165,6 +170,8 @@ export function parseDataView(dv: DataView): TimeBreakdownData | null {
         });
     }
 
+    const extentOf = new Map<TimeBreakdownRow, number>(rows.map((row, i): [TimeBreakdownRow, number] => [row, extents[i]]));
+
     // Sort by sortOrder ascending if any row has a sort order value
     const hasSortOrder = rows.some(r => r.sortOrder !== null);
     if (hasSortOrder) {
@@ -175,5 +182,13 @@ export function parseDataView(dv: DataView): TimeBreakdownData | null {
         });
     }
 
-    return { rows, maxTotal, totalFormat };
+    // 1180.2.4 Many Rows (src/rowLimit.ts): only the first ROW_RENDER_LIMIT rows in display order are
+    // drawn; the shared scale covers the rows drawn. At or below the limit nothing changes.
+    const receivedRows = rows.length;
+    const limited = limitRows(rows);
+    if (limited.limited) {
+        maxTotal = 0;
+        for (const row of limited.rows) maxTotal = Math.max(maxTotal, extentOf.get(row) ?? 0);
+    }
+    return { rows: limited.rows, maxTotal, totalFormat, receivedRows };
 }

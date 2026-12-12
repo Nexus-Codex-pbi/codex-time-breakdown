@@ -1,4 +1,5 @@
 {
+    "Visual_RowLimit": "Showing the first {0} of {1} rows.",
   "Visual_Short_Description": "Side-by-side horizontal stacked bar comparison showing time segments for different event outcomes.",
   "Visual_Long_Description": "A horizontal stacked bar chart that breaks down time into configurable segments, comparing across categories with totals and legend.",
   "TimeBreakdown_Card": "Time Breakdown",

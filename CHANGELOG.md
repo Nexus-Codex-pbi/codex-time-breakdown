@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.0.20 (local pre-fix, not submitted)
+- 1180.2.4 Many Rows: draw at most the first 1,000 rows in display order; the shared scale covers the drawn rows and a notice states "Showing the first N of M rows." 30,000 rows: first frame 7.6 s (1.1.0.19: >240 s).
+
 ## Unreleased
 
 - Time breakdown: when the rows scroll, the card lays out inside the scrollbar, so the legend no longer runs under it ("At scen…" at 400x250) and the card no longer scrolls sideways (as in the certified release, which scrolled the same way); a card whose rows fit is unchanged.

@@ -360,6 +360,8 @@ export class Visual implements IVisual {
             }
             if (this.abcLayer) this.clearAbc();
 
+            // 1180.2.4 Many Rows: the row-limit notice belongs to the previous update only.
+            this.scrollContainer.selectAll(".tb-row-limit-notice").remove();
             const data = parseDataView(dv);
             if (!data || data.rows.length === 0) {
                 this.renderEmpty(options, theme, hc);
@@ -469,6 +471,17 @@ export class Visual implements IVisual {
             // shows scrollbars.
             const fillH = Math.max(contentH + dy + pad.bottom, h);
             this.svg.attr("width", layoutW).attr("height", fillH);
+            // 1180.2.4 Many Rows (src/rowLimit.ts): more rows were received than are drawn; say so under the rows.
+            if (data.receivedRows > data.rows.length) {
+                const count = (v: number): string => v.toLocaleString(this.host?.locale || undefined);
+                this.scrollContainer.append("div")
+                    .classed("tb-row-limit-notice", true)
+                    .style("font", "11px Segoe UI, Tahoma, Geneva, Verdana, sans-serif")
+                    .style("padding", "6px 12px 8px")
+                    .style("color", this.isHighContrast ? this.highContrastForeground : mutedInk(this.adaptiveInk(), this.surfaceHex))
+                    .text(this.localizationManager.getDisplayName("Visual_RowLimit")
+                        .replace("{0}", count(data.rows.length)).replace("{1}", count(data.receivedRows)));
+            }
 
             // ─── Dedicated background layer (D-05) ─────────────────────
             // Suite-wide shared Background card (Colour + Transparency,
