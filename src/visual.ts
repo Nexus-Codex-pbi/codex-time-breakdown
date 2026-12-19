@@ -14,7 +14,7 @@ import VisualTooltipDataItem = powerbi.extensibility.VisualTooltipDataItem;
 import ILocalizationManager = powerbi.extensibility.ILocalizationManager;
 import DataView = powerbi.DataView;
 
-import { FormattingSettingsService } from "powerbi-visuals-utils-formattingmodel";
+import { PaneFormattingService } from "./paneLayout";
 import { dataViewWildcard } from "powerbi-visuals-utils-dataviewutils";
 import { ColorHelper } from "powerbi-visuals-utils-colorutils";
 import { VisualFormattingSettingsModel, TimeBreakdownSettings, AxisSettingsCard, textAlignFor } from "./settings";
@@ -102,7 +102,7 @@ export class Visual implements IVisual {
     private titleEl: d3.Selection<SVGTextElement, unknown, null, undefined>;
     private container: d3.Selection<SVGGElement, unknown, null, undefined>;
     private formattingSettings: VisualFormattingSettingsModel = new VisualFormattingSettingsModel();
-    private formattingSettingsService: FormattingSettingsService;
+    private formattingSettingsService: PaneFormattingService;
     private events: IVisualEventService;
     private selectionManager: ISelectionManager;
     private localizationManager: ILocalizationManager;
@@ -204,7 +204,7 @@ export class Visual implements IVisual {
         this.localizationManager = this.host.createLocalizationManager();
         // The localization manager resolves displayNameKey (Content padding's names come from
         // the resource strings); no card before Content padding carries a displayNameKey.
-        this.formattingSettingsService = new FormattingSettingsService(this.localizationManager);
+        this.formattingSettingsService = new PaneFormattingService(this.localizationManager);
 
         this.scrollContainer = d3.select(options.element)
             .append("div")

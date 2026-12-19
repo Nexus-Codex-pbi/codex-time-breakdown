@@ -101,5 +101,21 @@
   "ContentPadding_Top": "Top",
   "ContentPadding_Right": "Right",
   "ContentPadding_Bottom": "Bottom",
-  "ContentPadding_Left": "Left"
+  "ContentPadding_Left": "Left",
+  "appearanceTheme": "Theme",
+  "appearanceTitle": "Visual Title",
+  "appearanceBackground": "Background",
+  "appearanceBorder": "Border",
+  "appearanceCornerAccents": "Corner Accents",
+  "appearancePadding": "Content padding",
+  "chartDisplayMode": "Display mode",
+  "chartAbc": "ABC Classification",
+  "chartAxisTitles": "Axis Titles",
+  "chart_tbBars": "Bars",
+  "chart_tbSegments": "Segments",
+  "chart_tbLabels": "Category & values",
+  "chart_tbTotals": "Total & delta",
+  "chart_tbLegend": "Legend",
+  "appearance": "Appearance",
+  "chartSettings": "Chart settings"
 }

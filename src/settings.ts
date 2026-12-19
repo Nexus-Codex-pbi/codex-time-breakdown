@@ -12,6 +12,7 @@ import { LicenceSettings } from "./shared/licenceSettings";
 import { alignSlice, alignSelfFor, textAlignFor, makeFontControl } from "./shared/textFormatting";
 import { CardSignatureSettings } from "./shared/cardSignatureSettings";
 import { BorderSettings } from "./shared/borderSettings";
+import { groupFromCard, groupFromGroup, PaneCard } from "./paneLayout";
 import { ABC_PADDING_DEFAULTS, PADDING_MAX, PADDING_MIN, TB_PADDING_DEFAULTS } from "./padding";
 
 const ConstantOrRule = powerbi.VisualEnumerationInstanceKinds.ConstantOrRule;
@@ -516,9 +517,22 @@ export class VisualFormattingSettingsModel extends FormattingSettingsModel {
         for (const slice of [tb.categoryColor, tb.showSegmentLabels, tb.showSegmentValues, tb.valueFont]) slice.visible = false;
     }
 
-    cards = [this.titleSettings, this.displayModeCard, this.abcSettingsCard, this.timeBreakdownCard, this.axisSettingsCard, this.background,
-        this.codexTheme, this.cardSignature, this.visualBorder, this.contentPadding,
-
-        this.licence
-    ];
+    // Grouped Format pane (#1184 standard, required for every submission from 2026-12-18): Appearance (Theme first) >
+    // Chart settings > Licence. Pane-only: paneLayout.ts pins every slice to the capabilities object it has always
+    // lived on, so saved reports bind exactly as on 1.1.0.20 (tests/pane_grouped.py).
+    appearanceCard = new PaneCard("appearance", "Appearance", [
+        groupFromCard(this.codexTheme, { name: "appearanceTheme", displayNameKey: "appearanceTheme", displayName: "Theme" }),
+        groupFromCard(this.titleSettings, { name: "appearanceTitle", displayNameKey: "appearanceTitle", toggle: this.titleSettings.showTitle }),
+        groupFromCard(this.background, { name: "appearanceBackground", displayNameKey: "appearanceBackground" }),
+        groupFromCard(this.visualBorder, { name: "appearanceBorder", displayNameKey: "appearanceBorder" }),
+        groupFromCard(this.cardSignature, { name: "appearanceCornerAccents", displayNameKey: "appearanceCornerAccents" }),
+        groupFromCard(this.contentPadding, { name: "appearancePadding", displayNameKey: "appearancePadding" }),
+    ]);
+    chartSettingsCard = new PaneCard("chartSettings", "Chart settings", [
+        groupFromCard(this.displayModeCard, { name: "chartDisplayMode", displayNameKey: "chartDisplayMode" }),
+        groupFromCard(this.abcSettingsCard, { name: "chartAbc", displayNameKey: "chartAbc" }),
+        ...this.timeBreakdownCard.groups.map(g => groupFromGroup(this.timeBreakdownCard, g, { name: `chart_${g.name}`, displayNameKey: `chart_${g.name}` })),
+        groupFromCard(this.axisSettingsCard, { name: "chartAxisTitles", displayNameKey: "chartAxisTitles" }),
+    ]);
+    cards: formattingSettings.Cards[] = [this.appearanceCard, this.chartSettingsCard, this.licence];
 }
